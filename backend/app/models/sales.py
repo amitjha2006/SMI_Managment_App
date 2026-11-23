@@ -242,5 +242,6 @@ class CustomerPayment(Base):
     is_archived = Column(Boolean, default=False, nullable=False)
     archived_at = Column(DateTime(timezone=True), nullable=True)
     archived_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    archive_reason = Column(Text, nullable=True)
 
     challan = relationship("SalesChallan", back_populates="payments")

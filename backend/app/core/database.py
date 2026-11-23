@@ -241,6 +241,7 @@ def _ensure_columns():
         pending.append((table, "is_archived", "BOOLEAN NOT NULL DEFAULT 0"))
         pending.append((table, "archived_at", "DATETIME"))
         pending.append((table, "archived_by", "INTEGER"))
+        pending.append((table, "archive_reason", "TEXT"))
     # GST rate per product, feeding the sales invoice (a tax document that
     # extracts GST from GST-inclusive challan amounts). NOT NULL DEFAULT 0 is
     # safe on existing rows: 0 means "not configured", and invoice creation

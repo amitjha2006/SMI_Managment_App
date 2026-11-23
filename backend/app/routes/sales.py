@@ -283,6 +283,7 @@ def list_challan_payments(challan_id: int, db: Session = Depends(get_db)):
             "payment_date": p.payment_date.isoformat() if p.payment_date else None,
             "created_at": p.created_at.isoformat() if p.created_at else None,
             "is_archived": p.is_archived,
+            "archive_reason": p.archive_reason,
         }
         for p in payments
     ]
@@ -1000,6 +1001,7 @@ def delete_payment(payment_id: int, request: Request, db: Session = Depends(get_
         raise HTTPException(status_code=404, detail="Payment not found")
     reason = _change_reason(request)
     pay.is_archived = True
+    pay.archive_reason = reason
     _audit(db, request, "sales", "archive", record=pay, record_type="customer_payment",
            old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
 
@@ -1017,7 +1019,7 @@ def delete_payment(payment_id: int, request: Request, db: Session = Depends(get_
             ch.status = ChallanStatus.CONFIRMED
         db.add(ch)
     db.commit()
-    return {"status": "archived", "id": payment_id}
+    return {"status": "archived", "id": payment_id, "archive_reason": reason}
 
 
 @router.post("/customer-payments/{payment_id}/restore")
@@ -1030,6 +1032,7 @@ def restore_customer_payment(payment_id: int, request: Request, db: Session = De
     reason = _change_reason(request)
     if not _restore_record(db, request, pay, "sales", "customer_payment"):
         raise HTTPException(status_code=409, detail="Payment is not archived")
+    pay.archive_reason = None
     _audit(db, request, "sales", "restore", record=pay, record_type="customer_payment",
            old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
 

@@ -281,13 +281,13 @@ class PaymentStatusSchema(str, enum.Enum):
 class PurchaseInvoiceItemBase(BaseModel):
     raw_material_id: int = Field(..., ge=1)
     quantity: Decimal = Field(..., ge=0)
-    unit: UnitType = Field(...)
+    unit: UnitType = Field(default=UnitType.KG)
     rate: Decimal = Field(..., ge=0)
     gst_percent: Decimal = Field(0, ge=0)
     cgst_amount: Decimal = Field(0, ge=0)
     sgst_amount: Decimal = Field(0, ge=0)
     igst_amount: Decimal = Field(0, ge=0)
-    amount: Decimal = Field(..., ge=0)
+    amount: Decimal = Field(default=Decimal("0"), ge=0)
     # Line's pro-rata share of the invoice's transport / other charges,
     # plus the derived landed cost per kg (see create_purchase_invoice).
     # Defaults are Decimal("0") (not int 0): when a response path ever falls
@@ -315,7 +315,7 @@ class PurchaseInvoiceItemSchema(PurchaseInvoiceItemBase):
 
 
 class PurchaseInvoiceBase(BaseModel):
-    invoice_number: str = Field(..., min_length=1, max_length=50)
+    invoice_number: str = Field(default="", max_length=50)
     invoice_date: datetime
     supplier_id: int = Field(..., ge=1)
     gst_percent: Decimal = Field(0, ge=0)

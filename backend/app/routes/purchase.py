@@ -28,7 +28,7 @@ from backend.app.models import (
     Supplier,
     SupplierPayment,
 )
-from backend.app.schemas import PurchaseInvoiceSchema, SupplierPaymentSchema
+from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceSchema, SupplierPaymentSchema
 from backend.app.core.shared import (
     _audit,
     _change_reason,
@@ -168,7 +168,7 @@ def get_purchase_invoice(invoice_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/purchase-invoices", response_model=PurchaseInvoiceSchema)
-def create_purchase_invoice(invoice: PurchaseInvoiceSchema, request: Request, db: Session = Depends(get_db)):
+def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db: Session = Depends(get_db)):
     # Accept both schema objects and plain dicts (tests call directly with dicts)
     if isinstance(invoice, dict):
         gid = invoice.get("supplier_id")
@@ -197,10 +197,10 @@ def create_purchase_invoice(invoice: PurchaseInvoiceSchema, request: Request, db
         inv_date = invoice.invoice_date
         transport = D(str(invoice.transport_charges or 0))
         other = D(str(invoice.other_charges or 0))
-        total = D(str(invoice.total_amount)) if invoice.total_amount else None
-        status = invoice.status
+        total = None  # server-computed from items + charges after the loop
+        status = None  # model default (PENDING) for a new invoice
         items = invoice.items or []
-        paid = D(str(invoice.paid_amount or 0))
+        paid = D("0")  # nothing paid on a new invoice
 
     if transport < 0 or other < 0:
         raise HTTPException(status_code=400, detail="Charges cannot be negative")

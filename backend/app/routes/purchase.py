@@ -219,7 +219,12 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
     db.flush()
 
     # Add items: GST-inclusive amount, pro-rata transport/other allocation.
-    total_kg = sum(float(it.get("quantity") or 0) for it in items)
+    # Items arrive as dicts (direct calls/tests) or PurchaseInvoiceItemCreate
+    # schema objects (HTTP via FastAPI); read quantity either way.
+    total_kg = sum(
+        float(it.get("quantity") or 0) if isinstance(it, dict) else float(it.quantity or 0)
+        for it in items
+    )
     tp_kg = (transport / D(str(total_kg))) if total_kg else D("0")
     op_kg = (other / D(str(total_kg))) if total_kg else D("0")
 

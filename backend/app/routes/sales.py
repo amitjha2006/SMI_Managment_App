@@ -609,10 +609,8 @@ def update_challan_status(challan_id: int, payload: dict, request: Request, db: 
         c.confirmed_at = _ist_wall()
         c.outstanding_amount = c.total_price
     elif new_status == ChallanStatus.DISPATCHED:
-        c.dispatched = True
         c.dispatched_at = _ist_wall()
     elif new_status == ChallanStatus.DELIVERED:
-        c.delivered = True
         c.delivered_at = _ist_wall()
 
     c.status = new_status
@@ -940,8 +938,9 @@ def create_customer_payment(payload: dict, request: Request, db: Session = Depen
     db.add(pay)
     
     # Update outstanding amount
-    ch.outstanding_amount = max(D("0"), (ch.outstanding_amount or D("0")) - amount)
-    ch.paid_amount = (ch.paid_amount or D("0")) + amount
+    amt = D(str(amount or 0))
+    ch.outstanding_amount = max(D("0"), (ch.outstanding_amount or D("0")) - amt)
+    ch.paid_amount = (ch.paid_amount or D("0")) + amt
     if ch.outstanding_amount == D("0"):
         ch.status = ChallanStatus.PAID
     elif ch.outstanding_amount < ch.total_price:

@@ -282,6 +282,7 @@ def list_challan_payments(challan_id: int, db: Session = Depends(get_db)):
             "transaction_ref": p.transaction_ref or "",
             "payment_date": p.payment_date.isoformat() if p.payment_date else None,
             "created_at": p.created_at.isoformat() if p.created_at else None,
+            "is_archived": p.is_archived,
         }
         for p in payments
     ]

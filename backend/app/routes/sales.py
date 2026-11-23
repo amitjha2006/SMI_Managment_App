@@ -1019,6 +1019,39 @@ def delete_payment(payment_id: int, request: Request, db: Session = Depends(get_
     return {"status": "archived", "id": payment_id}
 
 
+@router.post("/customer-payments/{payment_id}/restore")
+def restore_customer_payment(payment_id: int, request: Request, db: Session = Depends(get_db)):
+    """Restore (un-archive) a customer payment; reverses the archive's effect
+    on the challan balance."""
+    pay = db.query(CustomerPayment).filter(CustomerPayment.id == payment_id).first()
+    if not pay:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    reason = _change_reason(request)
+    if not _restore_record(db, request, pay, "sales", "customer_payment"):
+        raise HTTPException(status_code=409, detail="Payment is not archived")
+    _audit(db, request, "sales", "restore", record=pay, record_type="customer_payment",
+           old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
+
+    # Re-apply the payment's effect on the challan balance.
+    ch = db.query(SalesChallan).filter(SalesChallan.id == pay.challan_id).first()
+    if ch:
+        amt = pay.amount or D("0")
+        headroom = (ch.total_price or D("0")) - (ch.paid_amount or D("0"))
+        if amt > headroom:
+            raise HTTPException(status_code=400, detail="Payment exceeds challan total")
+        ch.paid_amount = max(D("0"), (ch.paid_amount or D("0")) + amt)
+        ch.outstanding_amount = max(D("0"), (ch.total_price or D("0")) - ch.paid_amount)
+        if ch.outstanding_amount == D("0"):
+            ch.status = ChallanStatus.PAID
+        elif ch.outstanding_amount < ch.total_price:
+            ch.status = ChallanStatus.PARTIALLY_PAID
+        else:
+            ch.status = ChallanStatus.CONFIRMED
+        db.add(ch)
+    db.commit()
+    return {"status": "restored", "id": payment_id}
+
+
 @router.get("/finished-stock")
 def list_finished_stock(db: Session = Depends(get_db)):
     """Reconciles with /finished-stock/balance: the balance rows' totals must

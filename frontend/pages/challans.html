@@ -1661,8 +1661,13 @@
   };
 
   window.restoreChallanPayment = async function (payId, challanId) {
+    const reason = prompt("Reason for restoring this payment (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     try {
-      const res = await fetch("/payments/" + payId + "/restore", { method: "POST" });
+      const res = await fetch("/customer-payments/" + payId + "/restore?reason=" + encodeURIComponent(reason.trim()), { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error("Failed");
       window.UI.notify(data.detail || (data.status === "not archived"

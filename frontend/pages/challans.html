@@ -1645,7 +1645,7 @@
   window.deleteChallanPayment = async function (payId, challanId) {
     if (!confirm("Archive this payment? Balances and reports stay unchanged.")) return;
     try {
-      const res = await fetch("/payments/" + payId, { method: "DELETE" });
+      const res = await fetch("/customer-payments/" + payId, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed");
       window.UI.notify("Payment archived, balances unchanged", "success");
       loadChallans();

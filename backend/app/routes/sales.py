@@ -1002,6 +1002,20 @@ def delete_payment(payment_id: int, request: Request, db: Session = Depends(get_
     pay.is_archived = True
     _audit(db, request, "sales", "archive", record=pay, record_type="customer_payment",
            old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
+
+    # Reverse the payment's effect on the challan balance (mirrors update_payment).
+    ch = db.query(SalesChallan).filter(SalesChallan.id == pay.challan_id).first()
+    if ch:
+        old_amount = pay.amount or D("0")
+        ch.paid_amount = max(D("0"), (ch.paid_amount or D("0")) - old_amount)
+        ch.outstanding_amount = max(D("0"), (ch.total_price or D("0")) - ch.paid_amount)
+        if ch.outstanding_amount == D("0"):
+            ch.status = ChallanStatus.PAID
+        elif ch.outstanding_amount < ch.total_price:
+            ch.status = ChallanStatus.PARTIALLY_PAID
+        else:
+            ch.status = ChallanStatus.CONFIRMED
+        db.add(ch)
     db.commit()
     return {"status": "archived", "id": payment_id}
 

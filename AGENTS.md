@@ -113,6 +113,13 @@ session, e.g. `main.finished_stock_balance(db)`. No `TestClient`.
   `include_archived` filter, ordered by id desc.
 - `_ChallanRow` (`sales.py`) passes `None` (not `""`) for null `status`;
   `SalesChallanSchema.challan_date`/`status`/`created_at` are optional.
+- **Route handler params must use `*Create` input schemas, never `*Schema`**
+  **response schemas.** E.g. `create_purchase_invoice` uses
+  `PurchaseInvoiceCreate` (not `PurchaseInvoiceSchema`), and
+  `create_supplier_payment` uses `SupplierPaymentCreate` (not
+  `SupplierPaymentSchema`). Response schemas require server-generated fields
+  (`id`, `total_amount`, `created_at`, `is_confirmed`, etc.) that clients never
+  send, so using them as input raises 422/500.
 
 ## Tests
 
@@ -157,6 +164,21 @@ session, e.g. `main.finished_stock_balance(db)`. No `TestClient`.
   `components.js?v=N` cache-buster matches, and `data\` timestamps untouched.
 - `python scripts/build_release.py` builds clean into `release/` and fails if a
   database or secret leaked. Operator setup guide: `docs/SETUP_NEW_LAPTOP.md`.
+
+## Deploy playbook (build → redeploy → restart)
+
+1. **Close the running app.** `Get-Process ShresthMasalaIndustry*` — must be
+   empty before touching `_internal\`.
+2. **Rebuild.** `python scripts/build.py` from the repo root. Verifies the
+   live `data\` is stashed before the `dist\` wipe and restored after.
+3. **Swap.** Copy `ShresthMasalaIndustry.exe`, `_internal\`, `run-*.bat`,
+   `HELP.txt` into each deployment folder (`C:\...\ShresthMasala-Laptop\` and
+   any `D:\ShresthMasala-Laptop*` on the removable drive). Never touch
+   `data\` inside a deployment folder. Never copy `dist\` itself.
+4. **Restart.** Launch `ShresthMasalaIndustry.exe` from the deployment folder.
+5. **Verify.** Check `components.js?v=N` matches `frontend\index.html`, check
+   `app.log` for clean startup (no tracebacks), and confirm `data\`
+   timestamps are untouched.
 
 ## Live-data repairs & QA servers
 

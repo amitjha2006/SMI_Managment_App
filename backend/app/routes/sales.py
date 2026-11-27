@@ -382,9 +382,13 @@ def create_challan(challan: SalesChallanCreate, request: Request, db: Session = 
             amount = weight * rate
         total_weight += weight
         total_price += amount
+        prod = db.query(Product).filter(Product.id == item.get("product_id")).first()
+        size_row = db.query(PackagingSize).filter(PackagingSize.id == item.get("packaging_size_id")).first()
         rows.append({
             "product_id": item.get("product_id"),
             "packaging_size_id": item.get("packaging_size_id"),
+            "product_name": prod.name if prod else "",
+            "size_name": size_row.size_name if size_row else "",
             "quantity": qty,
             "weight": weight,
             "rate_per_kg": rate,
@@ -454,10 +458,14 @@ def update_challan(challan_id: int, challan, request: Request, db: Session = Dep
             weight = _ch_dec(item.get("weight"))
             rate = _ch_dec(item.get("rate_per_kg", item.get("rate", 0)))
             amount = _ch_dec(item.get("amount")) or weight * rate
+            prod = db.query(Product).filter(Product.id == item.get("product_id")).first()
+            size_row = db.query(PackagingSize).filter(PackagingSize.id == item.get("packaging_size_id")).first()
             db.add(SalesChallanItem(
                 challan_id=c.id,
                 product_id=item.get("product_id"),
                 packaging_size_id=item.get("packaging_size_id"),
+                product_name=prod.name if prod else "",
+                size_name=size_row.size_name if size_row else "",
                 quantity=qty,
                 weight=weight,
                 rate_per_kg=rate,

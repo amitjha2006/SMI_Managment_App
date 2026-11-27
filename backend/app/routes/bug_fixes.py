@@ -177,15 +177,22 @@ def _load_seed():
 
 def _get_registry(db):
     raw = _get_setting(db, _REGISTRY_KEY)
-    if not raw:
-        return _load_seed()
+    seed = _load_seed()
     try:
-        data = json.loads(raw)
-        if isinstance(data, dict) and "bugs" in data:
-            return data
+        data = json.loads(raw) if raw else None
     except Exception:
-        pass
-    return _load_seed()
+        data = None
+    if not data or not isinstance(data, dict) or "bugs" not in data:
+        return seed
+    # Merge new bugs from seed into DB registry (for deployed apps where
+    # the DB already has an older registry and seed data has new bugs).
+    existing_ids = {b.get("id") for b in data.get("bugs", [])}
+    seed_bugs = seed.get("bugs", [])
+    new_bugs = [b for b in seed_bugs if b.get("id") not in existing_ids]
+    if new_bugs:
+        data["bugs"].extend(new_bugs)
+        _save_registry(db, data)
+    return data
 
 
 def _save_registry(db, registry):

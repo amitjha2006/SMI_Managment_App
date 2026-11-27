@@ -15,7 +15,7 @@ from backend.app.models import (
     SalaryPayment,
 )
 from backend.app.models.employee import EmployeeStatus
-from backend.app.schemas import EmployeeCreate, EmployeeSchema
+from backend.app.schemas import EmployeeCreate, EmployeeSchema, EmployeeUpdate
 from backend.app.core.shared import (
     _audit,
     _change_reason,
@@ -37,25 +37,19 @@ def list_employees(db: Session = Depends(get_db)):
 
 
 @router.post("/employees", response_model=EmployeeSchema)
-def create_employee(employee: EmployeeCreate, request: Request, db: Session = Depends(get_db)):
-    if isinstance(employee, dict):
-        employee = EmployeeCreate.model_construct(**employee)
-    if not employee.name:
-        raise HTTPException(status_code=400, detail="name required")
-    if db.query(Employee).filter(Employee.name == employee.name).first():
-        raise HTTPException(status_code=400, detail="Employee with this name already exists")
+def create_employee(employee: dict, request: Request, db: Session = Depends(get_db)):
     e = Employee(
-        employee_id=_next_employee_number(db),
-        name=employee.name,
-        employee_type=employee.employee_type,
-        phone=employee.phone,
-        address=employee.address,
-        aadhaar_no=employee.aadhaar_no,
-        pan_no=employee.pan_no,
-        bank_account_no=employee.bank_account_no,
-        ifsc_code=employee.ifsc_code,
-        salary=employee.salary or 0,
-        joining_date=employee.joining_date,
+        employee_id=employee.get("employee_id", None) or f"EMP-{db.query(Employee).count() + 1:04d}",
+        name=employee.get("name"),
+        employee_type=employee.get("employee_type"),
+        phone=employee.get("phone"),
+        address=employee.get("address"),
+        aadhaar_no=employee.get("aadhaar_no"),
+        pan_no=employee.get("pan_no"),
+        bank_account_no=employee.get("bank_account_no"),
+        ifsc_code=employee.get("ifsc_code"),
+        salary=employee.get("salary") or 0,
+        joining_date=datetime.fromisoformat(employee.get("joining_date")).date() if employee.get("joining_date") else None,
     )
     db.add(e)
     _audit(db, request, "employees", "create", record=e, record_type="employee", new_values={"name": e.name, "role": str(e.employee_type)})
@@ -89,15 +83,17 @@ def get_employee(employee_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/employees/{employee_id}", response_model=EmployeeSchema)
-def update_employee(employee_id: int, employee: EmployeeUpdate, request: Request, db: Session = Depends(get_db)):
+def update_employee(employee_id: int, employee: dict, request: Request, db: Session = Depends(get_db)):
     e = db.query(Employee).filter(Employee.id == employee_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Employee not found")
     _reject_if_archived(e, "employee")
     reason = ""
-    data = employee.dict(exclude_unset=True)
+    data = employee if isinstance(employee, dict) else employee.model_dump(exclude_unset=True)
     for field, value in data.items():
         if value is not None:
+            if field == "joining_date" and isinstance(value, str):
+                value = datetime.fromisoformat(value).date() if value else None
             setattr(e, field, value)
     _audit(db, request, "employees", "update", record=e, record_type="employee", new_values={"name": e.name, "employee_type": str(e.employee_type)}, notes=reason)
     db.commit()

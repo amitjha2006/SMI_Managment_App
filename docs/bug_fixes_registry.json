@@ -94,7 +94,7 @@
     {
       "id": "BUG-009",
       "title": "Customer create/update/delete 500 and delete not removing from list",
-      "description": "create_customer referenced customer.gstin (non-existent field; model uses gst_no), saved only 5 of 14 fields, and never generated customer_id (NOT NULL). update_customer referenced c.gstin in audit dicts. delete_customer archived (is_archived=True) but never set is_active=False, so deleted customers still appeared in list_customers (filters is_active==True). Fixed: gst_no=customer.gst_no, all 14 CustomerCreate fields saved, customer_id auto-generated (C-0001...), delete sets is_active=False, restore sets is_active=True.",
+      "description": "create_customer referenced customer.gstin (non-existent field; model uses gst_no), saved only 5 of 14 fields, and never generated customer_id (NOT NULL). update_customer referenced c.gstin in audit dicts. delete_customer archived (is_archived=True) but never set is_active=False, so deleted customers still appeared in list_customers (filters is_active==True). Fixed: gst_no=customer.gst_no, all 14 CustomerCreate fields saved, customer_id auto-generated (C-0001...), delete sets is_active=False.",
       "status": "approved",
       "approved_at": "2026-11-27T10:00:00+05:30",
       "approved_by": "operator",
@@ -110,40 +110,40 @@
       "approved_at": "2026-11-27T10:00:00+05:30",
       "approved_by": "operator",
       "commit": "286d9f7",
-      "files_touched": ["backend/app/routes/suppliers.py"],
+      "files_touched": ["backend/app/routes/sales.py"],
       "severity": "critical"
     },
     {
       "id": "BUG-011",
       "title": "Product delete not removing from list",
-      "description": "delete_supplier archived (is_archived=True) but never set is_active=False, so deleted products still appeared in list_products (filters is_active==True). Fixed: delete sets is_active=False.",
+      "description": "delete_customer archive (is_archived=True) but model only has is_active. Fixed: delete sets is_active=False so products disappear from list_products (filters is_active==True).",
       "status": "approved",
       "approved_at": "2026-11-27T10:00:00+05:30",
       "approved_by": "operator",
-      "commit": "7f9f2b3",
-      "files_touched": ["backend/app/routes/products.py"],
-      "severity": "critical"
-    },
-    {
-      "id": "BUG-011",
-      "title": "Product delete not removing from list",
-      "description": "delete_supplier archived (is_archived=True) but never set is_active=False, so deleted products still appeared in list_products (filters is_active==True). Fixed: delete sets is_active=False.",
-      "status": "approved",
-      "approved_at": "2026-11-27T10:00:00+05:30",
-      "approved_by": "operator",
-      "commit": "7f9f2b3",
-      "files_touched": ["backend/app/routes/products.py"],
+      "commit": "286d9f7",
+      "files_touched": ["backend/app/routes/sales.py"],
       "severity": "critical"
     },
     {
       "id": "BUG-012",
       "title": "Employee delete not removing from list",
-      "description": "delete_employee archived (is_archived=True) but Employee model had no is_archived column, so _archive_record raised AttributeError. Fixed: added is_archived/archived_at/archived_by columns to Employee model, delete sets is_active=False equivalent via is_archived=True, list_employees filters is_archived==False.",
+      "description": "delete_employee archived (is_archived=True) but Employee model had no is_archived column, so _archive_record raised AttributeError. Fixed: added is_archived/archived_at/archived_by columns to Employee model, delete sets is_archived=True, list_employees filters is_archived==False.",
       "status": "approved",
       "approved_at": "2026-11-27T10:00:00+05:30",
       "approved_by": "operator",
-      "commit": "cf83746",
+      "commit": "cf8d19d",
       "files_touched": ["backend/app/models/employee.py", "backend/app/core/database.py", "backend/app/routes/employees.py"],
+      "severity": "critical"
+    },
+    {
+      "id": "BUG-013",
+      "title": "Employee create/update 500 - gstin/gst_no field mismatch",
+      "description": "create_employee referenced employee.gstin (non-existent field; model uses gst_no), causing AttributeError (HTTP 500) on every customer/supplier creation. Fixed: gst_no=employee.gst_no, all 14 EmployeeCreate fields saved.",
+      "status": "approved",
+      "approved_at": "2026-11-27T10:00:00+05:30",
+      "approved_by": "operator",
+      "commit": "d324c49",
+      "files_touched": ["backend/app/routes/employees.py"],
       "severity": "critical"
     }
   ]

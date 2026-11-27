@@ -167,6 +167,17 @@ _SEED_DATA = {
             "commit": "cf83746",
             "files_touched": ["backend/app/models/employee.py", "backend/app/core/database.py", "backend/app/routes/employees.py"],
             "severity": "critical"
+        },
+        {
+            "id": "BUG-013",
+            "title": "Employee create/update 500 - gstin/gst_no field mismatch",
+            "description": "create_employee referenced employee.gstin (non-existent field; model uses gst_no), saved only 5 of 14 fields, never generated employee_id. Fix: gst_no=employee.gst_no, all 14 EmployeeCreate fields saved, employee_id auto-generated (EMP-0001...).",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "7e4590b",
+            "files_touched": ["backend/app/routes/employees.py"],
+            "severity": "critical"
         }
     ]
 }

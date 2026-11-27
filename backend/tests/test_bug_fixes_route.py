@@ -56,7 +56,7 @@ def test_list_bug_fixes_returns_all(db):
     data = bug_fixes.list_bug_fixes(db)
     assert "bugs" in data
     ids = {b["id"] for b in data["bugs"]}
-    expected = {"BUG-001", "BUG-002", "BUG-003", "BUG-004", "BUG-005", "BUG-006", "BUG-007", "BUG-008", "BUG-009", "BUG-010", "BUG-011"}
+    expected = {"BUG-001", "BUG-002", "BUG-003", "BUG-004", "BUG-005", "BUG-006", "BUG-007", "BUG-008", "BUG-009", "BUG-010", "BUG-011", "BUG-012", "BUG-013"}
     assert expected <= ids
     # All pre-seeded bugs are approved.
     for b in data["bugs"]:
@@ -134,7 +134,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
         req_admin,
         db,
     )
-    assert result["id"] == "BUG-013", result
+    assert result["id"] == "BUG-014", result
     assert result["status"] == "pending"
     assert result["title"] == "Newly found bug"
     assert result["severity"] == "high"
@@ -145,7 +145,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
     # It shows up in the list.
     listed = bug_fixes.list_bug_fixes(db)
     ids = {b["id"] for b in listed["bugs"]}
-    assert "BUG-013" in ids
-    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-013")
+    assert "BUG-014" in ids
+    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-014")
     assert new_bug["status"] == "pending"
     assert new_bug["approved_by"] is None

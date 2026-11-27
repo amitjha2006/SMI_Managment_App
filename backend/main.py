@@ -452,6 +452,8 @@ _backup_dir = backup_routes._backup_dir
 set_challan_status = sales.update_challan_status
 list_challans = sales.list_challans
 reopen_challan = sales.reopen_challan
+dispatch_challan = sales.dispatch_challan
+deliver_challan = sales.deliver_challan
 delete_challan_permanently = sales.delete_challan_permanently
 create_payment = sales.create_customer_payment
 

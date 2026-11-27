@@ -629,6 +629,61 @@ def update_challan_status(challan_id: int, payload: dict, request: Request, db: 
     return _challan_dict(c)
 
 
+@router.post("/challans/{challan_id}/dispatch")
+def dispatch_challan(challan_id: int, payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Dispatch a confirmed challan: set dispatched_at, transporter, vehicle_no."""
+    c = db.query(SalesChallan).filter(SalesChallan.id == challan_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    _reject_if_archived(c, "challan")
+    if c.status != ChallanStatus.CONFIRMED:
+        raise HTTPException(status_code=400, detail="Challan must be confirmed before dispatch")
+    if c.dispatched_at:
+        raise HTTPException(status_code=400, detail="Challan already dispatched")
+
+    dispatch_date = payload.get("dispatch_date")
+    if isinstance(dispatch_date, str):
+        dispatch_date = datetime.fromisoformat(dispatch_date) if dispatch_date else None
+    if dispatch_date is None:
+        dispatch_date = _ist_wall()
+
+    c.dispatched_at = dispatch_date
+    c.transporter = payload.get("transporter")
+    c.vehicle_no = payload.get("vehicle_no")
+    old_status = c.status
+    c.status = ChallanStatus.DISPATCHED
+    _audit(db, request, "sales", "dispatch", record=c, record_type="sales_challan",
+           old_values={"status": old_status.value},
+           new_values={"status": "dispatched", "transporter": c.transporter, "vehicle_no": c.vehicle_no},
+           notes=f"Dispatched via {c.transporter or '—'}, vehicle {c.vehicle_no or '—'}")
+    db.commit()
+    db.refresh(c)
+    return _challan_dict(c)
+
+
+@router.post("/challans/{challan_id}/deliver")
+def deliver_challan(challan_id: int, payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Mark a dispatched challan as delivered: set delivered_at."""
+    c = db.query(SalesChallan).filter(SalesChallan.id == challan_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    _reject_if_archived(c, "challan")
+    if c.status != ChallanStatus.DISPATCHED:
+        raise HTTPException(status_code=400, detail="Challan must be dispatched before delivery")
+    if c.delivered_at:
+        raise HTTPException(status_code=400, detail="Challan already delivered")
+
+    c.delivered_at = _ist_wall()
+    c.status = ChallanStatus.DELIVERED
+    _audit(db, request, "sales", "deliver", record=c, record_type="sales_challan",
+           old_values={"status": "dispatched"},
+           new_values={"status": "delivered", "delivered_at": c.delivered_at.isoformat() if c.delivered_at else None},
+           notes="Delivered to customer")
+    db.commit()
+    db.refresh(c)
+    return _challan_dict(c)
+
+
 @router.put("/challans/{challan_id}/reopen")
 def reopen_challan(challan_id: int, request: Request, db: Session = Depends(get_db)):
     """Reopen a closed challan, restoring the status the books imply.

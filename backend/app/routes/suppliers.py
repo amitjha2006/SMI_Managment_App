@@ -89,6 +89,7 @@ def delete_supplier(supplier_id: int, request: Request, db: Session = Depends(ge
     reason = ""
     if not _archive_record(db, request, s, "suppliers", "supplier"):
         raise HTTPException(status_code=409, detail="Supplier already archived")
+    s.is_active = False
     _audit(db, request, "suppliers", "archive", record=s, record_type="supplier", old_values={"is_active": True, "is_archived": False}, new_values={"is_active": False, "is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": supplier_id}

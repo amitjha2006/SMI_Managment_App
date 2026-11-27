@@ -29,7 +29,25 @@ def create_supplier(supplier: SupplierCreate, request: Request, db: Session = De
     exists = db.query(Supplier).filter(Supplier.name == supplier.name).first()
     if exists:
         raise HTTPException(status_code=400, detail="Supplier with this name already exists")
-    s = Supplier(name=supplier.name, contact_number=supplier.contact_number, address=supplier.address, gstin=supplier.gstin, email=supplier.email)
+    last = db.query(Supplier).order_by(Supplier.id.desc()).first()
+    supplier_id = f"SUP-{(last.id + 1) if last else 1:04d}"
+    s = Supplier(
+        supplier_id=supplier_id,
+        name=supplier.name,
+        company_name=supplier.company_name,
+        gst_no=supplier.gst_no,
+        pan_no=supplier.pan_no,
+        contact_number=supplier.contact_number,
+        contact_number_2=supplier.contact_number_2,
+        email=supplier.email,
+        address=supplier.address,
+        account_no=supplier.account_no,
+        ifsc_code=supplier.ifsc_code,
+        bank_detail=supplier.bank_detail,
+        cash=supplier.cash,
+        notes=supplier.notes,
+        opening_balance=supplier.opening_balance,
+    )
     db.add(s)
     _audit(db, request, "suppliers", "create", record=s, record_type="supplier", new_values={"name": s.name, "contact_number": s.contact_number})
     db.commit()
@@ -52,12 +70,12 @@ def update_supplier(supplier_id: int, update: SupplierUpdate, request: Request, 
         raise HTTPException(status_code=404, detail="Supplier not found")
     _reject_if_archived(s, "supplier")
     reason = ""
-    old = {"name": s.name, "contact_number": s.contact_number, "address": s.address, "gstin": s.gstin, "email": s.email}
+    old = {"name": s.name, "contact_number": s.contact_number, "address": s.address, "gst_no": s.gst_no, "email": s.email}
     data = update.dict(exclude_unset=True)
     for field, value in data.items():
         if value is not None:
             setattr(s, field, value)
-    _audit(db, request, "suppliers", "update", record=s, record_type="supplier", old_values=old, new_values={"name": s.name, "contact_number": s.contact_number, "address": s.address, "gstin": s.gstin, "email": s.email}, notes=reason)
+    _audit(db, request, "suppliers", "update", record=s, record_type="supplier", old_values=old, new_values={"name": s.name, "contact_number": s.contact_number, "address": s.address, "gst_no": s.gst_no, "email": s.email}, notes=reason)
     db.commit()
     db.refresh(s)
     return s

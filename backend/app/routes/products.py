@@ -246,6 +246,7 @@ def delete_product(product_id: int, request: Request, db: Session = Depends(get_
     reason = ""
     if not _archive_record(db, request, p, "products", "product"):
         raise HTTPException(status_code=409, detail="Product already archived")
+    p.is_active = False
     _audit(db, request, "products", "archive", record=p, record_type="product", old_values={"is_active": True, "is_archived": False}, new_values={"is_active": False, "is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": product_id}

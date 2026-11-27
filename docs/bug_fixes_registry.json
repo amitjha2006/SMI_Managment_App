@@ -112,6 +112,17 @@
       "commit": "286d9f7",
       "files_touched": ["backend/app/routes/suppliers.py"],
       "severity": "critical"
+    },
+    {
+      "id": "BUG-011",
+      "title": "Product delete not removing from list",
+      "description": "delete_supplier archived (is_archived=True) but never set is_active=False, so deleted products still appeared in list_products (filters is_active==True). Fixed: delete sets is_active=False.",
+      "status": "approved",
+      "approved_at": "2026-11-27T10:00:00+05:30",
+      "approved_by": "operator",
+      "commit": "7f9f2b3",
+      "files_touched": ["backend/app/routes/products.py"],
+      "severity": "critical"
     }
   ]
 }

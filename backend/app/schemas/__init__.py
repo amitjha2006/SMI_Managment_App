@@ -896,6 +896,7 @@ class EmployeeCreate(EmployeeBase):
 
 
 class EmployeeUpdate(BaseModel):
+    employee_id: str | None = None
     name: str | None = Field(None, min_length=1, max_length=100)
     email: str | None = Field(None, max_length=100)
     phone: str | None = Field(None, max_length=15)

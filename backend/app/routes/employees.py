@@ -33,7 +33,7 @@ router = APIRouter()
 # Employee routes
 @router.get("/employees", response_model=list[EmployeeSchema])
 def list_employees(db: Session = Depends(get_db)):
-    return db.query(Employee).order_by(Employee.name).all()
+    return db.query(Employee).filter(Employee.is_archived == False).order_by(Employee.name).all()  # noqa: E712
 
 
 @router.post("/employees", response_model=EmployeeSchema)

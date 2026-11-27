@@ -52,6 +52,9 @@ class Employee(Base):
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     updated_at = Column(DateTime(timezone=True), onupdate=_ist_wall)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    is_archived = Column(Boolean, default=False, nullable=False)
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    archived_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     attendance = relationship("Attendance", back_populates="employee", cascade="all, delete-orphan")
     leaves = relationship("Leave", back_populates="employee", cascade="all, delete-orphan")

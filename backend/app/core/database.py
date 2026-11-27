@@ -236,6 +236,7 @@ def _ensure_columns():
         "supplier_payments",
         "production_entries",
         "expenses",
+        "employees",
     ]
     for table in archived_tables:
         pending.append((table, "is_archived", "BOOLEAN NOT NULL DEFAULT 0"))

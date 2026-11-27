@@ -156,6 +156,17 @@ _SEED_DATA = {
             "commit": "7f9f2b3",
             "files_touched": ["backend/app/routes/products.py"],
             "severity": "critical"
+        },
+        {
+            "id": "BUG-012",
+            "title": "Employee delete not removing from list",
+            "description": "delete_employee archived (is_archived=True) but Employee model had no is_archived column, so _archive_record raised AttributeError. Fixed: added is_archived/archived_at/archived_by columns to Employee model, delete sets is_archived=True, list_employees filters is_archived==False.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "cf83746",
+            "files_touched": ["backend/app/models/employee.py", "backend/app/core/database.py", "backend/app/routes/employees.py"],
+            "severity": "critical"
         }
     ]
 }

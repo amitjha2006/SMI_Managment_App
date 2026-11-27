@@ -37,6 +37,7 @@ window.App = (function () {
     "/audit": "/frontend/pages/audit.html",
     "/help": "/frontend/pages/help.html",
     "/settings": "/frontend/pages/settings.html",
+    "/bug-fixes": "/frontend/pages/bug_fixes.html",
   };
 
   const defaultRoute = "/dashboard";

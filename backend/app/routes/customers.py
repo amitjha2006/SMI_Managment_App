@@ -29,7 +29,25 @@ def create_customer(customer: CustomerCreate, request: Request, db: Session = De
     exists = db.query(Customer).filter(Customer.name == customer.name).first()
     if exists:
         raise HTTPException(status_code=400, detail="Customer with this name already exists")
-    c = Customer(name=customer.name, contact_number=customer.contact_number, address=customer.address, gstin=customer.gstin, email=customer.email)
+    last = db.query(Customer).order_by(Customer.id.desc()).first()
+    customer_id = f"C-{(last.id + 1) if last else 1:04d}"
+    c = Customer(
+        customer_id=customer_id,
+        name=customer.name,
+        company_name=customer.company_name,
+        gst_no=customer.gst_no,
+        pan_no=customer.pan_no,
+        contact_number=customer.contact_number,
+        contact_number_2=customer.contact_number_2,
+        email=customer.email,
+        address=customer.address,
+        account_no=customer.account_no,
+        ifsc_code=customer.ifsc_code,
+        bank_detail=customer.bank_detail,
+        cash=customer.cash,
+        notes=customer.notes,
+        opening_balance=customer.opening_balance,
+    )
     db.add(c)
     _audit(db, request, "customers", "create", record=c, record_type="customer", new_values={"name": c.name, "contact_number": c.contact_number})
     db.commit()
@@ -106,12 +124,12 @@ def update_customer(customer_id: int, update: CustomerUpdate, request: Request, 
         raise HTTPException(status_code=404, detail="Customer not found")
     _reject_if_archived(c, "customer")
     reason = ""
-    old = {"name": c.name, "contact_number": c.contact_number, "address": c.address, "gstin": c.gstin, "email": c.email}
+    old = {"name": c.name, "contact_number": c.contact_number, "address": c.address, "gst_no": c.gst_no, "email": c.email}
     data = update.dict(exclude_unset=True)
     for field, value in data.items():
         if value is not None:
             setattr(c, field, value)
-    _audit(db, request, "customers", "update", record=c, record_type="customer", old_values=old, new_values={"name": c.name, "contact_number": c.contact_number, "address": c.address, "gstin": c.gstin, "email": c.email}, notes=reason)
+    _audit(db, request, "customers", "update", record=c, record_type="customer", old_values=old, new_values={"name": c.name, "contact_number": c.contact_number, "address": c.address, "gst_no": c.gst_no, "email": c.email}, notes=reason)
     db.commit()
     db.refresh(c)
     return c

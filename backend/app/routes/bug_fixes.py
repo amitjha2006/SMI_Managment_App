@@ -165,6 +165,74 @@ def list_bug_fixes(db: Session = Depends(get_db)):
     return _get_registry(db)
 
 
+def _next_bug_id(registry):
+    """Return the next BUG-### id (BUG-009, BUG-010, ...)."""
+    max_num = 0
+    for bug in registry.get("bugs", []):
+        bid = bug.get("id", "")
+        try:
+            num = int(bid.split("-")[1])
+            if num > max_num:
+                max_num = num
+        except (ValueError, IndexError):
+            continue
+    return f"BUG-{max_num + 1:03d}"
+
+
+def _new_bug(title, description, severity, files_touched):
+    """Build a new pending bug entry."""
+    return {
+        "id": None,  # filled by caller
+        "title": title,
+        "description": description or "",
+        "status": "pending",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": None,
+        "files_touched": files_touched or [],
+        "severity": severity or "medium",
+    }
+
+
+@router.post("/bug-fixes")
+def create_bug_fix(payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Create a new pending bug fix entry. Admin only.
+
+    Body: { title, description?, severity?, files_touched? }
+    Returns the created bug with its assigned id (BUG-009, ...).
+    """
+    _require_admin(request, db)
+    user, _role = _request_user_and_role(db, request)
+
+    title = (payload.get("title") or "").strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="title is required")
+
+    registry = _get_registry(db)
+    bug_id = _next_bug_id(registry)
+    bug = _new_bug(
+        title=title,
+        description=payload.get("description"),
+        severity=payload.get("severity"),
+        files_touched=payload.get("files_touched"),
+    )
+    bug["id"] = bug_id
+    registry.setdefault("bugs", []).append(bug)
+    _save_registry(db, registry)
+
+    _audit(
+        db,
+        request,
+        "bug_fixes",
+        "create",
+        record_type="bug_fix",
+        old_values=None,
+        new_values={"bug_id": bug_id, "title": title, "severity": bug["severity"]},
+    )
+    db.commit()
+    return bug
+
+
 @router.post("/bug-fixes/{bug_id}/confirm")
 def confirm_bug_fix(bug_id: str, request: Request, db: Session = Depends(get_db)):
     """Confirm (approve) a bug fix. Admin only.

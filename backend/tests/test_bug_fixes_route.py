@@ -98,3 +98,54 @@ def test_confirm_bug_fix_approves_pending(db):
 
     after = bug_fixes.list_bug_fixes(db)
     assert after["bugs"][0]["status"] == "approved"
+
+
+def test_create_bug_fix_requires_admin(db):
+    req_viewer, _ = _req(db, "viewer")
+    with pytest.raises(HTTPException) as err:
+        bug_fixes.create_bug_fix(
+            {"title": "New bug", "description": "x", "severity": "high", "files_touched": []},
+            req_viewer,
+            db,
+        )
+    assert err.value.status_code == 403
+
+
+def test_create_bug_fix_title_required(db):
+    req_admin, _ = _req(db)
+    with pytest.raises(HTTPException) as err:
+        bug_fixes.create_bug_fix(
+            {"title": "", "description": "x", "severity": "high", "files_touched": []},
+            req_admin,
+            db,
+        )
+    assert err.value.status_code == 400
+
+
+def test_create_bug_fix_gets_next_id_and_is_pending(db):
+    req_admin, admin = _req(db)
+    result = bug_fixes.create_bug_fix(
+        {
+            "title": "Newly found bug",
+            "description": "Found during QA",
+            "severity": "high",
+            "files_touched": ["frontend/pages/new-page.html"],
+        },
+        req_admin,
+        db,
+    )
+    assert result["id"] == "BUG-009", result
+    assert result["status"] == "pending"
+    assert result["title"] == "Newly found bug"
+    assert result["severity"] == "high"
+    assert result["files_touched"] == ["frontend/pages/new-page.html"]
+    assert result["approved_at"] is None
+    assert result["approved_by"] is None
+
+    # It shows up in the list.
+    listed = bug_fixes.list_bug_fixes(db)
+    ids = {b["id"] for b in listed["bugs"]}
+    assert "BUG-009" in ids
+    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-009")
+    assert new_bug["status"] == "pending"
+    assert new_bug["approved_by"] is None

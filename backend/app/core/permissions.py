@@ -17,6 +17,7 @@ ADMIN_ONLY_PREFIXES = (
     "/users",
     "/backup",
     "/settings",
+    "/bug-fixes",
 )
 
 # Every one of the original four roles can read. The middleware only restricts

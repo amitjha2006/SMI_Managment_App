@@ -1,0 +1,96 @@
+#!/usr/bin/env python
+"""Pre-commit hook: lock approved bug fixes.
+
+Blocks a commit that modifies a file covered by an APPROVED bug fix (per
+docs/bug_fixes_registry.json) unless the commit message confirms the change
+with "APPROVED: BUG-###".
+
+Install:
+    git config core.hooksPath .githooks
+    # or copy .githooks/pre-commit to .git/hooks/pre-commit and chmod +x
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REGISTRY = Path("docs/bug_fixes_registry.json")
+
+
+def main():
+    if not REGISTRY.exists():
+        return 0
+    try:
+        with open(REGISTRY, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        # Never block on a malformed registry; fail open.
+        return 0
+
+    try:
+        staged = subprocess.check_output(
+            ["git", "diff", "--cached", "--name-only"], text=True
+        ).split()
+    except Exception:
+        return 0
+    if not staged:
+        return 0
+
+    msg_file = Path(".git/COMMIT_EDITMSG")
+    msg = ""
+    # Resolve the commit-message file robustly (works in plain repos and
+    # git worktrees where .git is a pointer file).
+    resolved = None
+    try:
+        resolved = subprocess.check_output(
+            ["git", "rev-parse", "--git-path", "COMMIT_EDITMSG"], text=True
+        ).strip()
+    except Exception:
+        resolved = None
+    candidates = [Path(resolved)] if resolved else []
+    candidates.append(msg_file)
+    for p in candidates:
+        try:
+            if p and p.exists():
+                msg = p.read_text(encoding="utf-8", errors="replace")
+                break
+        except Exception:
+            continue
+
+    # Map file -> [bug_id, ...] for APPROVED fixes.
+    covered = {}
+    for bug in data.get("bugs", []):
+        if bug.get("status") != "approved":
+            continue
+        bug_id = bug.get("id")
+        for f in bug.get("files_touched", []):
+            covered.setdefault(f, []).append(bug_id)
+
+    blocked = []
+    for f in staged:
+        if f in covered:
+            ids = covered[f]
+            confirmed = any("APPROVED: " + bid in msg for bid in ids)
+            if not confirmed:
+                blocked.append((f, ids))
+
+    if blocked:
+        print(
+            "pre-commit: changes to approved bug-fix files require confirmation.",
+            file=sys.stderr,
+        )
+        for f, ids in blocked:
+            print(
+                "  %s -> covered by APPROVED fix(es): %s" % (f, ", ".join(ids)),
+                file=sys.stderr,
+            )
+        print(
+            'Include "APPROVED: BUG-###" in your commit message to confirm.',
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,95 @@
+<!-- Bug Fix Registry -->
+<div class="card">
+  <h2 style="font-size: 18px; font-weight: 600; margin-bottom:16px;">Bug Fix Registry</h2>
+  <p style="font-size:13px; color:var(--color-text-muted); margin-bottom:16px;">
+    Approved bug fixes are locked: changing a file covered by an approved fix
+    requires a new confirmation (enforced by the pre-commit hook).
+    Approve a pending fix below — each approval is audited.
+  </p>
+  <div id="bf-msg" style="font-size:13px; margin-bottom:12px; min-height:18px;"></div>
+  <div class="table-wrap">
+    <table id="bf-table">
+      <thead>
+        <tr>
+          <th style="width:70px;">ID</th>
+          <th>Title</th>
+          <th>Severity</th>
+          <th style="width:130px;">Status</th>
+          <th style="width:150px;">Approved</th>
+          <th style="width:200px;">Files touched</th>
+          <th style="width:130px;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="bf-rows"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+  (function () {
+    const rowsEl = document.getElementById("bf-rows");
+    const msgEl = document.getElementById("bf-msg");
+
+    function setMsg(text, kind) {
+      msgEl.textContent = text || "";
+      msgEl.style.color = kind === "error" ? "var(--color-danger)" : "var(--color-success)";
+    }
+
+    function statusCell(bug) {
+      if (bug.status === "approved") {
+        return '<span class="badge badge-success" style="font-size:12px;">&#10003; Approved</span>';
+      }
+      return '<span class="badge badge-warning" style="font-size:12px;">Pending</span>';
+    }
+
+    function approvedCell(bug) {
+      if (!bug.approved_at) return "\u2014";
+      return bug.approved_at + (bug.approved_by ? " by " + bug.approved_by : "");
+    }
+
+    function actionCell(bug) {
+      if (bug.status === "approved") {
+        return '<button class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">Confirmed</button>';
+      }
+      return '<button class="btn btn-primary btn-sm" onclick="confirmBugFix(\'' +
+        bug.id + '\', \'' + (bug.title || "").replace(/'/g, "\\'") + '\')">Confirm fix</button>';
+    }
+
+    async function loadBugFixes() {
+      try {
+        const data = await window.UI.api("/bug-fixes");
+        const bugs = (data && data.bugs) || [];
+        rowsEl.innerHTML = bugs.map(bug => {
+          const esc = (s) => String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          return `<tr>
+            <td style="font-family:monospace;font-size:12px;">${esc(bug.id)}</td>
+            <td>${esc(bug.title)}</td>
+            <td><span class="badge ${bug.severity === "critical" ? "badge-danger" : "badge-secondary"}" style="font-size:11px;">${esc(bug.severity)}</span></td>
+            <td>${statusCell(bug)}</td>
+            <td style="font-size:12px;">${approvedCell(bug)}</td>
+            <td style="font-size:11px; font-family:monospace;">${(bug.files_touched || []).join(", ") || "\u2014"}</td>
+            <td>${actionCell(bug)}</td>
+          </tr>`;
+        }).join("");
+      } catch (e) {
+        rowsEl.innerHTML = `<tr><td colspan="7" style="color:var(--color-danger);">Failed to load bug fixes: ${e.message}</td></tr>`;
+        setMsg("Failed to load bug fixes.", "error");
+      }
+    }
+
+    window.confirmBugFix = async function (bugId, title) {
+      if (!window.confirm("Confirm bug fix \u201c" + title + "\u201d?\n\nApproving marks this fix as reviewed and locks its files so they cannot be changed without another confirmation. Continue?")) {
+        return;
+      }
+      try {
+        const res = await window.UI.api("/bug-fixes/" + bugId + "/confirm", { method: "POST" });
+        setMsg("Bug fix " + bugId + " confirmed and locked.", "success");
+        loadBugFixes();
+      } catch (e) {
+        setMsg("Confirm failed: " + (e.message || e), "error");
+      }
+    };
+
+    loadBugFixes();
+  })();
+</script>

@@ -161,6 +161,7 @@ from backend.app.services.stock_posting import challan_stock_posted, post_challa
 from backend.app.routes import (
     auth,
     backup,
+    bug_fixes,
     customers,
     dashboard,
     employees,
@@ -379,6 +380,7 @@ app.include_router(settings_routes.router)
 app.include_router(backup.router)
 app.include_router(import_export.router)
 app.include_router(updates.router)
+app.include_router(bug_fixes.router)
 
 # Test-facing aliases: the test suite calls route handlers as main.<handler>
 # (the pre-routes layout exposed them on main). Keep them importable here.

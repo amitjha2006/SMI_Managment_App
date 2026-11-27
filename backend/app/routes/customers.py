@@ -143,6 +143,7 @@ def delete_customer(customer_id: int, request: Request, db: Session = Depends(ge
     reason = ""
     if not _archive_record(db, request, c, "customers", "customer"):
         raise HTTPException(status_code=409, detail="Customer already archived")
+    c.is_active = False
     _audit(db, request, "customers", "archive", record=c, record_type="customer", old_values={"is_active": True, "is_archived": False}, new_values={"is_active": False, "is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": customer_id}
@@ -156,7 +157,8 @@ def restore_customer(customer_id: int, request: Request, db: Session = Depends(g
     reason = ""
     if not _restore_record(db, request, c, "customers", "customer"):
         raise HTTPException(status_code=409, detail="Customer is not archived")
-    _audit(db, request, "customers", "restore", record=c, record_type="customer", old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
+    c.is_active = True
+    _audit(db, request, "customers", "restore", record=c, record_type="customer", old_values={"is_archived": True}, new_values={"is_archived": False, "is_active": True}, notes=reason)
     db.commit()
     return {"status": "restored", "id": customer_id}
 

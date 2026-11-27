@@ -89,7 +89,7 @@ def get_employee(employee_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/employees/{employee_id}", response_model=EmployeeSchema)
-def update_employee(employee_id: int, employee: EmployeeSchema, request: Request, db: Session = Depends(get_db)):
+def update_employee(employee_id: int, employee: EmployeeUpdate, request: Request, db: Session = Depends(get_db)):
     e = db.query(Employee).filter(Employee.id == employee_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Employee not found")
@@ -99,7 +99,7 @@ def update_employee(employee_id: int, employee: EmployeeSchema, request: Request
     for field, value in data.items():
         if value is not None:
             setattr(e, field, value)
-    _audit(db, request, "employees", "update", record=e, record_type="employee", new_values={"name": e.name, "role": str(e.role)}, notes=reason)
+    _audit(db, request, "employees", "update", record=e, record_type="employee", new_values={"name": e.name, "employee_type": str(e.employee_type)}, notes=reason)
     db.commit()
     db.refresh(e)
     return e

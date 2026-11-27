@@ -30,6 +30,7 @@ from backend.app.schemas import (
     ProductCategoryCreate,
     ProductCategorySchema,
     ProductCategoryUpdate,
+    ProductCreate,
     ProductSchema,
     ProductUpdate,
     SizeRateHistorySchema,
@@ -54,10 +55,10 @@ def list_products(db: Session = Depends(get_db)):
 
 
 @router.post("/products", response_model=ProductSchema)
-def create_product(product: ProductSchema, request: Request, db: Session = Depends(get_db)):
+def create_product(product: ProductCreate, request: Request, db: Session = Depends(get_db)):
     # Allow direct dict calls (test harness) as well as FastAPI-parsed schemas.
     if isinstance(product, dict):
-        product = ProductSchema.model_construct(
+        product = ProductCreate.model_construct(
             id=0, product_id="", is_active=True, created_at=None,
             **{k: v for k, v in product.items() if k in ProductSchema.model_fields}
         )
@@ -69,7 +70,9 @@ def create_product(product: ProductSchema, request: Request, db: Session = Depen
         return existing
     p = Product(
         name=product.name,
-        product_id=product.product_id or "".join(c for c in product.name if c.isalnum())[:20].upper() or "PROD",
+        # ProductCreate has no product_id input (the server always generates
+        # one from the name); ProductSchema.product_id is response-only.
+        product_id="".join(c for c in product.name if c.isalnum())[:20].upper() or "PROD",
         category_id=product.category_id,
         hsn_code=product.hsn_code,
         gst_rate=product.gst_rate or 0,

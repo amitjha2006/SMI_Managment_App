@@ -27,7 +27,13 @@ from backend.app.models import (
     SupplierPayment,
 )
 from backend.app.models.finished_product import FinishedProductMovementType
-from backend.app.schemas import SalesChallanSchema, ChallanStatus, SalesInvoiceSchema, CustomerPaymentSchema
+from backend.app.schemas import (
+    SalesChallanCreate,
+    SalesChallanSchema,
+    ChallanStatus,
+    SalesInvoiceSchema,
+    CustomerPaymentSchema,
+)
 from backend.app.core.shared import (
     _audit,
     _change_reason,
@@ -332,7 +338,7 @@ def _ch_dec(value):
 
 
 @router.post("/challans", response_model=SalesChallanSchema)
-def create_challan(challan, request: Request, db: Session = Depends(get_db)):
+def create_challan(challan: SalesChallanCreate, request: Request, db: Session = Depends(get_db)):
     ch = _challan_payload(challan)
     customer = db.query(Customer).filter(Customer.id == ch.get("customer_id")).first()
     if not customer:
@@ -417,6 +423,7 @@ def _challan_dict(c):
         "paid_amount": c.paid_amount,
         "outstanding_amount": c.outstanding_amount,
         "notes": c.notes,
+        "created_at": c.created_at.isoformat() if c.created_at else None,
         "dispatched_at": c.dispatched_at,
         "items": c.items or [],
     }

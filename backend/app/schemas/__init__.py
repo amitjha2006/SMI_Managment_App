@@ -666,7 +666,9 @@ class SalesChallanItemBase(BaseModel):
 
 
 class SalesChallanItemCreate(SalesChallanItemBase):
-    pass
+    # amount is computed by compute_challan_line (weight * rate) when omitted;
+    # frontend sends product_id/packaging_size_id/quantity/weight/rate_per_kg only.
+    amount: Decimal = Field(default=Decimal("0"), ge=0)
 
 
 class SalesChallanItemSchema(SalesChallanItemBase):
@@ -888,7 +890,8 @@ class EmployeeBase(BaseModel):
 
 
 class EmployeeCreate(EmployeeBase):
-    pass
+    # employee_id is generated server-side; callers never supply it.
+    employee_id: str | None = None
 
 
 class EmployeeUpdate(BaseModel):

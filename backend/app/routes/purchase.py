@@ -185,7 +185,10 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
     if isinstance(invoice, dict):
         inv_date = invoice.get("invoice_date")
         if isinstance(inv_date, str):
-            inv_date = datetime.fromisoformat(inv_date)
+            inv_date = inv_date.strip()
+            inv_date = datetime.fromisoformat(inv_date) if inv_date else None
+        if inv_date is None:
+            inv_date = _ist_wall()
         transport = D(str(invoice.get("transport_charges") or 0))
         other = D(str(invoice.get("other_charges") or 0))
         total = invoice.get("total_amount")
@@ -283,6 +286,12 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
     _audit(db, request, "purchases", "create", record=inv, record_type="purchase_invoice", new_values={"invoice_number": invoice_number, "supplier_id": gid})
     db.commit()
     db.refresh(inv)
+    # Return the full display dict (transport_amount, other_amount,
+    # total_cost_per_kg, total_amount, ...) that the frontend and tests read,
+    # PLUS the schema-required fields payment_status / is_confirmed so the
+    # response_model=PurchaseInvoiceSchema validation does not 500. Keeping
+    # both `status` and `payment_status`: extra fields are ignored by the
+    # schema, and some callers read `status`.
     return {
         "id": inv.id,
         "invoice_number": inv.invoice_number,
@@ -300,6 +309,8 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
         "outstanding_amount": float(inv.outstanding_amount or 0),
         "notes": inv.notes,
         "status": inv.payment_status.value if inv.payment_status else "",
+        "payment_status": inv.payment_status.value if inv.payment_status else "",
+        "is_confirmed": inv.is_confirmed,
         "is_archived": inv.is_archived,
         "archived_at": inv.archived_at.isoformat() if inv.archived_at else None,
         "archived_by": inv.archived_by,
@@ -315,6 +326,7 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
                 "gst_percent": float(it.gst_percent or 0),
                 "transport_amount": float(it.transport_amount or 0),
                 "other_amount": float(it.other_amount or 0),
+                "created_at": it.created_at.isoformat() if it.created_at else None,
                 "total_cost_per_kg": float(
                     (D(str(it.rate or 0)) * (D("1") + D(str(it.gst_percent or 0)) / D("100")))
                     + D(str(it.transport_amount or 0)) / D(str(it.quantity or 1))

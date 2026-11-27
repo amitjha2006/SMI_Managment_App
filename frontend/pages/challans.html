@@ -1917,7 +1917,7 @@
     const msg = document.getElementById("pay-msg");
     if (editingPaymentId != null) {
       try {
-        const res = await fetch("/payments/" + editingPaymentId, { method: "PUT",
+        const res = await fetch("/customer-payments/" + editingPaymentId, { method: "PUT",
           headers: {"Content-Type":"application/json"}, body: JSON.stringify({
             amount: parseFloat(document.getElementById("pay-amount").value) || 0,
             payment_date: document.getElementById("pay-date").value,

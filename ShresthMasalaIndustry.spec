@@ -32,7 +32,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['C:/Shresth_Masala_Application_New/frontend/assets/icon.ico'],
+    icon=['C:/Users/Amit Jha/.local/share/opencode/worktree/c54d82/nimble-comet/frontend/assets/icon.ico'],
 )
 coll = COLLECT(
     exe,

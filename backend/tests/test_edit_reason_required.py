@@ -50,6 +50,7 @@ _MONEY_PUT_PATCH = {"/customer-payments/{payment_id}"}
 _MONEY_STATUS_POSTS = [
     "/customers/{customer_id}/cash/{movement_id}/void",
     "/suppliers/{supplier_id}/cash/{movement_id}/void",
+    "/customer-payments/{payment_id}/restore",
     "/supplier-payments/{payment_id}/restore",
     "/expenses/{expense_id}/restore",
 ]

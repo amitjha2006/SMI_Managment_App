@@ -491,6 +491,7 @@ class ProductUpdate(BaseModel):
     gst_rate: Decimal | None = Field(None, ge=0, lt=100)
     hsn_code: str | None = Field(None, max_length=12)
     is_active: bool | None = Field(None)
+    packaging_sizes: list[PackagingSizeBase] = []
 
 
 class ProductSchema(ProductBase):
@@ -498,7 +499,7 @@ class ProductSchema(ProductBase):
     product_id: str
     is_active: bool
     created_at: datetime
-    packaging_sizes: list[PackagingSizeSchema] = []
+    packaging_sizes: list[PackagingSizeBase] = []
     # Set by POST /products so the UI can explain what happened when a name
     # matched an existing product and the weight was added to it instead.
     sizes_added: list[str] | None = None

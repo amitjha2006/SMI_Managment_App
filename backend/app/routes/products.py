@@ -160,13 +160,81 @@ def update_product(product_id: int, product: ProductUpdate, request: Request, db
             db.flush()
         data["category_id"] = cat.id
     # If category_val is None/null, ignore it - category_id will be used if provided
-    
+
+    # Packaging sizes are handled separately below (they're not a column on Product).
+    size_data_list = data.pop("packaging_sizes", None)
+
     for field, value in data.items():
         if value is not None:
             setattr(p, field, value)
+
+    # Add new pack sizes to an existing product (frontend "Add pack size" in the
+    # edit modal). Dedupe case-insensitively; existing active sizes are skipped,
+    # existing inactive sizes are re-activated.
+    if size_data_list:
+        db.expire(p, ["packaging_sizes"])
+        seen_names = set()
+        for it in size_data_list:
+            gid = lambda k, d=None: it.get(k, d)
+            size_name = gid("size_name")
+            if not size_name:
+                continue
+            if size_name.strip().casefold() in ("loose", "loose masala"):
+                size_name = "Loose Powder"
+            if size_name.strip().casefold() in seen_names:
+                continue
+            seen_names.add(size_name.strip().casefold())
+
+            weight = gid("weight_in_kg")
+            try:
+                weight = Decimal(str(weight)) if weight is not None else Decimal("1")
+            except Exception:
+                weight = Decimal("1")
+
+            existing = None
+            for ps in p.packaging_sizes:
+                if (ps.size_name or "").strip().casefold() == size_name.casefold():
+                    existing = ps
+                    break
+
+            if existing:
+                if not existing.is_active:
+                    existing.is_active = True
+                continue
+
+            rate = gid("rate_per_kg")
+            try:
+                rate = Decimal(str(rate)) if rate is not None else Decimal("0")
+            except Exception:
+                rate = Decimal("0")
+
+            packets = gid("packets_per_unit")
+            try:
+                packets = int(packets) if packets is not None else 1
+            except Exception:
+                packets = 1
+
+            threshold = gid("threshold_packets")
+            try:
+                threshold = int(threshold) if threshold is not None else 0
+            except Exception:
+                threshold = 0
+
+            db.add(PackagingSize(
+                product_id=p.id,
+                size_name=size_name,
+                weight_in_kg=weight,
+                rate_per_kg=rate,
+                packets_per_unit=packets,
+                threshold_packets=threshold,
+                wrapper_weight_kg=gid("wrapper_weight_kg"),
+                wrapper_material_id=gid("wrapper_material_id"),
+                is_active=True,
+            ))
     _audit(db, request, "products", "update", record=p, record_type="product", old_values=old, new_values={"name": p.name, "category_id": p.category_id, "hsn_code": p.hsn_code, "gst_rate": p.gst_rate, "base_rate_per_kg": p.base_rate_per_kg}, notes=reason)
     db.commit()
-    db.refresh(p)
+    # Re-query from DB so packaging_sizes reflects newly added rows
+    p = db.query(Product).filter(Product.id == p.id).first()
     return p
 
 

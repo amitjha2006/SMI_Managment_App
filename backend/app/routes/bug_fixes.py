@@ -134,6 +134,17 @@ _SEED_DATA = {
             "commit": "d324c49",
             "files_touched": ["backend/app/routes/customers.py"],
             "severity": "critical"
+        },
+        {
+            "id": "BUG-010",
+            "title": "Supplier create/update 500 and delete not removing from list",
+            "description": "create_supplier referenced supplier.gstin (non-existent field; model uses gst_no), saved only 5 of 14 fields, and never generated supplier_id (NOT NULL). update_supplier referenced s.gstin in audit dicts. delete_supplier archived (is_archived=True) but never set is_active=False, so deleted suppliers still appeared in list_suppliers (filters is_active==True). Fixed: gst_no=supplier.gst_no, all 14 SupplierCreate fields saved, supplier_id auto-generated (SUP-0001...), delete sets is_active=False.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "286d9f7",
+            "files_touched": ["backend/app/routes/suppliers.py"],
+            "severity": "critical"
         }
     ]
 }

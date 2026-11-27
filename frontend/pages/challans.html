@@ -1863,7 +1863,7 @@
       document.getElementById("pay-challan-info").innerHTML =
         `<strong style="font-size:16px; color:var(--color-text);">${esc(d.customer_name || "—")} · Challan date ${esc(payDateText)}</strong><br>` +
         `<span>Total ₹ ${d.total_price || 0} | Paid ₹ ${d.paid_amount || 0} | Outstanding ₹ ${d.outstanding_amount || 0}</span>`;
-      document.getElementById("pay-amount").value = d.outstanding_amount;
+      document.getElementById("pay-amount").value = "";
       document.getElementById("pay-amount").max = d.outstanding_amount;
       document.getElementById("pay-date").valueAsDate = new Date();
       msg.textContent = "";
@@ -1952,7 +1952,7 @@
       notes: document.getElementById("pay-notes").value,
     };
     try {
-      const res = await fetch("/payments", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      const res = await fetch("/customer-payments", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
       msg.textContent = "Payment of ₹ " + (data.amount || "") + " recorded. Outstanding: ₹ " + (data.outstanding_after != null ? data.outstanding_after : "0");

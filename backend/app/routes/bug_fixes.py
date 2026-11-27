@@ -30,13 +30,116 @@ router = APIRouter()
 _REGISTRY_KEY = "bug_fixes_registry"
 _SEED_FILE = "docs/bug_fixes_registry.json"
 
+# Embedded seed data so the registry works in the frozen exe, where
+# docs/ is NOT bundled by PyInstaller (only frontend/ and VERSION are).
+# This mirrors docs/bug_fixes_registry.json; keep both in sync.
+_SEED_DATA = {
+    "version": 1,
+    "bugs": [
+        {
+            "id": "BUG-001",
+            "title": "Frontend PUT /payments/{id} returns 404",
+            "description": "savePayment called /payments/{id} but the backend route is /customer-payments/{payment_id}. Reverted to the correct path.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["frontend/pages/challans.html"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-002",
+            "title": "delete_payment no longer reverses challan balance",
+            "description": "Archiving a customer payment did not reverse paid_amount/outstanding_amount, inflating paid and deflating outstanding. Restored balance reversal mirroring update_payment delta logic.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/sales.py"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-003",
+            "title": "restore_customer_payment route missing",
+            "description": "No way to un-archive a customer payment. Restored POST /customer-payments/{id}/restore route.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/sales.py"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-004",
+            "title": "_change_reason 400 on DELETE archive",
+            "description": "Frontend dropped ?reason= query param on payment archive, causing HTTP 400. _change_reason reads ?reason= and frontend sends it again.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/core/shared.py", "frontend/pages/challans.html"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-005",
+            "title": "create_customer_payment crashes on float amount",
+            "description": "HTTP layer passes amount as JSON float; raw float caused Decimal - float TypeError. Fixed with D(str(amount or 0)).",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/sales.py"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-006",
+            "title": "update_challan_status sets non-existent boolean columns",
+            "description": "Wrote dispatched/delivered booleans that don't exist on the model (only dispatched_at/delivered_at datetimes). Removed bogus lines.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/sales.py"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-007",
+            "title": "create_purchase_invoice uses response schema as input",
+            "description": "Used PurchaseInvoiceSchema (requires server fields) instead of PurchaseInvoiceCreate, causing HTTP 422.",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/purchase.py"],
+            "severity": "critical"
+        },
+        {
+            "id": "BUG-008",
+            "title": "create_purchase_invoice it.get() on Pydantic objects",
+            "description": "Called it.get() on schema objects in HTTP path causing AttributeError. Guarded with isinstance(it, dict).",
+            "status": "approved",
+            "approved_at": "2026-11-27T10:00:00+05:30",
+            "approved_by": "operator",
+            "commit": "619941b",
+            "files_touched": ["backend/app/routes/purchase.py"],
+            "severity": "critical"
+        }
+    ]
+}
+
 
 def _load_seed():
+    """Load the bug-fix seed data.
+
+    In development, prefer docs/bug_fixes_registry.json (source of truth).
+    In the frozen exe, docs/ is not bundled, so fall back to the embedded
+    _SEED_DATA above so the registry is never empty.
+    """
     try:
         with open(_SEED_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        return {"version": 1, "bugs": []}
+        return _SEED_DATA
 
 
 def _get_registry(db):

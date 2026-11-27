@@ -90,6 +90,17 @@
       "commit": "619941b",
       "files_touched": ["backend/app/routes/purchase.py"],
       "severity": "critical"
+    },
+    {
+      "id": "BUG-009",
+      "title": "Customer create/update/delete 500 and delete not removing from list",
+      "description": "create_customer referenced customer.gstin (non-existent field; model uses gst_no), saved only 5 of 14 fields, and never generated customer_id (NOT NULL). update_customer referenced c.gstin in audit dicts. delete_customer archived (is_archived=True) but never set is_active=False, so deleted customers still appeared in list_customers (filters is_active==True). Fixed: gst_no=customer.gst_no, all 14 CustomerCreate fields saved, customer_id auto-generated (C-0001...), delete sets is_active=False, restore sets is_active=True.",
+      "status": "approved",
+      "approved_at": "2026-11-27T10:00:00+05:30",
+      "approved_by": "operator",
+      "commit": "d324c49",
+      "files_touched": ["backend/app/routes/customers.py"],
+      "severity": "critical"
     }
   ]
 }

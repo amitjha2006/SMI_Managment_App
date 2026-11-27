@@ -1492,10 +1492,9 @@
       return;
     }
     try {
-      const res = await window.UI.api("/products", {
-        method: "POST",
+      const res = await window.UI.api("/products/" + id, {
+        method: "PUT",
         body: {
-          name: name,
           packaging_sizes: [sizePayload],
         },
       });

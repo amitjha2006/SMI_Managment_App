@@ -28,7 +28,7 @@ from backend.app.models import (
     Supplier,
     SupplierPayment,
 )
-from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceSchema, SupplierPaymentSchema
+from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceSchema, SupplierPaymentCreate, SupplierPaymentSchema
 from backend.app.core.shared import (
     _audit,
     _change_reason,
@@ -385,7 +385,7 @@ def list_supplier_payments(invoice_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/supplier-payments", response_model=SupplierPaymentSchema)
-def create_supplier_payment(payment: SupplierPaymentSchema, request: Request, db: Session = Depends(get_db)):
+def create_supplier_payment(payment: SupplierPaymentCreate, request: Request, db: Session = Depends(get_db)):
     inv = db.query(PurchaseInvoice).filter(PurchaseInvoice.id == payment.purchase_invoice_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Purchase invoice not found")
@@ -395,7 +395,7 @@ def create_supplier_payment(payment: SupplierPaymentSchema, request: Request, db
         payment_date=payment.payment_date,
         amount=payment.amount,
         payment_mode=payment.payment_mode,
-        reference=payment.reference,
+        transaction_ref=payment.transaction_ref,
     )
     db.add(pay)
     _audit(db, request, "purchases", "payment_create", record=pay, record_type="supplier_payment", new_values={"invoice_id": payment.purchase_invoice_id, "amount": float(payment.amount or 0)})

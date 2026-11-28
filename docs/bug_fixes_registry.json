@@ -39,5 +39,15 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-018": {
+    "title": "Supplier Payment: create rejects input without id, wrong field name",
+    "description": "create_supplier_payment uses SupplierPaymentSchema (requires id) instead of SupplierPaymentCreate; accesses payment.reference but schema/model use transaction_ref.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-018",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

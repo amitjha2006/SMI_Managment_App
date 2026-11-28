@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-017 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-018 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -206,6 +206,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_at": None,
         "approved_by": None,
         "commit": "APPROVED: BUG-017",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-018",
+        "title": "Supplier Payment: create rejects input without id, wrong field name",
+        "description": "create_supplier_payment uses SupplierPaymentSchema (requires id) instead of SupplierPaymentCreate; accesses payment.reference but schema/model use transaction_ref.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-018",
         "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "high",
     },

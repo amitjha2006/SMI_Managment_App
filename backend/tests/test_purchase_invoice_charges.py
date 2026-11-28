@@ -276,3 +276,28 @@ def test_purchase_invoice_confirmed_on_creation_posts_stock(db):
         models.RawMaterialStockMovement.reference_id == inv_id
     ).all()
     assert len(moves) == 2, f"expected 2 stock movements, got {len(moves)}"
+
+
+# --- BUG-018: supplier payment creation rejects input without id ----------
+
+
+def test_create_supplier_payment_accepts_create_schema(db):
+    """create_supplier_payment must accept SupplierPaymentCreate (no id
+    required), not SupplierPaymentSchema (id required). The frontend sends
+    payment data without an id field."""
+    from backend.app.schemas import SupplierPaymentCreate
+
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+
+    payment = SupplierPaymentCreate(
+        purchase_invoice_id=inv_id,
+        payment_date=__import__("datetime").datetime(2026, 10, 15, 11, 0, 0),
+        amount=Decimal("500"),
+        payment_mode="upi",
+    )
+    result = m.create_supplier_payment(payment, _req(), db)
+    assert result.amount == Decimal("500"), f"expected amount 500, got {result.amount!r}"
+    assert result.payment_mode == "upi"
+    assert result.purchase_invoice_id == inv_id

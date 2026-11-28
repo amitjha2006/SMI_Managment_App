@@ -187,6 +187,7 @@
   window.openNewEmployeeForm = function () {
     editingEmployeeId = null;
     document.getElementById("new-emp-form").reset();
+    document.getElementById("emp-id").disabled = false;
     document.getElementById("emp-form-title").textContent = "New Employee";
     document.getElementById("emp-save-btn").textContent = "Save";
     document.getElementById("emp-msg").textContent = "";

@@ -468,3 +468,37 @@ def test_purchase_invoice_charges_create_expense_entries(db):
     assert Decimal(str(other_exp.amount)) == Decimal("300"), (
         f"other charges expense amount should be 300, got {other_exp.amount!r}"
     )
+
+
+# --- BUG-024: expense category_name returns object instead of string --------
+
+
+def test_expense_category_name_returns_string(db):
+    """list_expenses must return category_name as a string (the category name),
+    not an ORM object which serializes to '[object Object]' in JSON."""
+    from backend.app import models
+    from backend.app.routes.reports import list_expenses
+
+    cat = models.ExpenseCategory(name="Transport")
+    db.add(cat)
+    db.commit()
+    exp = models.Expense(
+        category_id=cat.id,
+        description="Freight",
+        amount=Decimal("100"),
+        date=__import__("datetime").date(2026, 11, 28),
+        payment_mode="cash",
+        payee="Supplier",
+    )
+    db.add(exp)
+    db.commit()
+
+    rows = list_expenses(db=db)
+    assert rows, "no expenses returned"
+    row = rows[0]
+    assert isinstance(row["category_name"], str), (
+        f"category_name should be a string, got {type(row['category_name']).__name__}: {row['category_name']!r}"
+    )
+    assert row["category_name"] == "Transport", (
+        f"category_name should be 'Transport', got {row['category_name']!r}"
+    )

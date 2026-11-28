@@ -1299,7 +1299,7 @@ def list_expenses(
             "date": e.date.isoformat() if e.date else None,
             "created_at": e.created_at,
             "description": e.description,
-            "category_name": e.category if e.category else "",
+            "category_name": e.category.name if e.category else "",
             "category_id": e.category_id,
             "payee": e.payee,
             "payment_mode": e.payment_mode,

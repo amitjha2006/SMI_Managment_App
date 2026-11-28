@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-023 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-024 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -273,6 +273,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_by": None,
         "commit": "APPROVED: BUG-023",
         "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "medium",
+    },
+    {
+        "id": "BUG-024",
+        "title": "Expense list category shows [object Object]",
+        "description": "list_expenses returns category_name as the ExpenseCategory ORM object instead of its name string, so the frontend renders '[object Object]' in the Category column.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-024",
+        "files_touched": ["backend/app/routes/reports.py"],
         "severity": "medium",
     },
 ]

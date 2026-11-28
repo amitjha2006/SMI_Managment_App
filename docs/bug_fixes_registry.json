@@ -99,5 +99,15 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-024": {
+    "title": "Expense list category shows [object Object]",
+    "description": "list_expenses returns category_name as the ExpenseCategory ORM object instead of its name string, so the frontend renders '[object Object]' in the Category column.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-024",
+    "files": [
+      "backend/app/routes/reports.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

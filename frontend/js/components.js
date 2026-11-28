@@ -157,9 +157,14 @@ window.UI = (function () {
   function inDateRange(dateStr, fromStr, toStr) {
     if (!fromStr && !toStr) return true;
     if (!dateStr) return false;
-    const t = new Date(dateStr).getTime();
-    if (fromStr && t < new Date(fromStr + "T00:00:00").getTime()) return false;
-    if (toStr && t > new Date(toStr + "T23:59:59").getTime()) return false;
+    // Production dates are naive IST wall time from the backend. Parse them
+    // as IST (asUtcDate adds +05:30 to offset-less values) so comparisons
+    // stay in India time regardless of the browser's timezone. Without this,
+    // an entry saved late evening IST can fall on the previous day in a
+    // non-IST browser and get filtered out by a from/to date range.
+    const t = asUtcDate(dateStr).getTime();
+    if (fromStr && t < new Date(fromStr + "T00:00:00+05:30").getTime()) return false;
+    if (toStr && t > new Date(toStr + "T23:59:59+05:30").getTime()) return false;
     return true;
   }
 

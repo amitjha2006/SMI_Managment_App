@@ -9,7 +9,7 @@
     <h4 id="emp-form-title" style="font-size:14px; font-weight:600; margin-bottom:12px;">New Employee</h4>
     <form onsubmit="saveEmployee(event)" id="new-emp-form">
       <div class="form-row">
-        <div class="form-group"><label>Employee ID</label><input id="emp-id" required /></div>
+        <div class="form-group"><label>Employee ID</label><input id="emp-id" /></div>
         <div class="form-group"><label>Name</label><input id="emp-name" required /></div>
         <div class="form-group"><label>Phone</label><input id="emp-phone" /></div>
         <div class="form-group"><label>Email</label><input id="emp-email" type="email" /></div>
@@ -229,6 +229,11 @@
       emergency_name: document.getElementById("emp-emgname").value,
       notes: document.getElementById("emp-notes").value,
     };
+    // If no employee ID entered, confirm before auto-generating.
+    if (!payload.employee_id) {
+      const proceed = confirm("No employee ID entered. The system will auto-generate one.\n\nContinue anyway?");
+      if (!proceed) { __release(); return; }
+    }
     try {
       let res;
       if (editingEmployeeId == null) {

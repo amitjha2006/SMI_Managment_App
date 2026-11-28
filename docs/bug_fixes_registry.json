@@ -49,5 +49,15 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-019": {
+    "title": "Supplier Payment: does not reduce invoice outstanding balance",
+    "description": "create_supplier_payment creates the payment row but never updates the purchase invoice's paid_amount / outstanding_amount / payment_status, so the balance never decreases.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-019",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

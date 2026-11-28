@@ -301,3 +301,38 @@ def test_create_supplier_payment_accepts_create_schema(db):
     assert result.amount == Decimal("500"), f"expected amount 500, got {result.amount!r}"
     assert result.payment_mode == "upi"
     assert result.purchase_invoice_id == inv_id
+
+
+# --- BUG-019: supplier payment reduces outstanding on invoice ----------------
+
+
+def test_supplier_payment_reduces_outstanding(db):
+    """Creating a supplier payment must reduce the invoice's paid_amount /
+    outstanding_amount and update payment_status."""
+    from backend.app.schemas import SupplierPaymentCreate
+
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+    inv = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == inv_id).first()
+    assert Decimal(str(inv.outstanding_amount)) == Decimal("2000")
+
+    payment = SupplierPaymentCreate(
+        purchase_invoice_id=inv_id,
+        payment_date=__import__("datetime").datetime(2026, 10, 15, 11, 0, 0),
+        amount=Decimal("500"),
+        payment_mode="upi",
+    )
+    result = m.create_supplier_payment(payment, _req(), db)
+
+    # Invoice must be refreshed to see the updates.
+    db.refresh(inv)
+    assert Decimal(str(inv.paid_amount)) == Decimal("500"), (
+        f"expected paid_amount 500, got {inv.paid_amount!r}"
+    )
+    assert Decimal(str(inv.outstanding_amount)) == Decimal("1500"), (
+        f"expected outstanding 1500 (2000 - 500), got {inv.outstanding_amount!r}"
+    )
+    assert inv.payment_status.value == "partial", (
+        f"expected payment_status partial, got {inv.payment_status.value!r}"
+    )

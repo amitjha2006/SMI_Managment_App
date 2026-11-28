@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-018 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-019 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -217,6 +217,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_at": None,
         "approved_by": None,
         "commit": "APPROVED: BUG-018",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-019",
+        "title": "Supplier Payment: does not reduce invoice outstanding balance",
+        "description": "create_supplier_payment creates the payment row but never updates the purchase invoice's paid_amount / outstanding_amount / payment_status, so the balance never decreases.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-019",
         "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "high",
     },

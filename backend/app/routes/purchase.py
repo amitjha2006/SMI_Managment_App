@@ -28,6 +28,7 @@ from backend.app.models import (
     Supplier,
     SupplierPayment,
 )
+from backend.app.models.purchase import PaymentStatus
 from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceSchema, SupplierPaymentCreate, SupplierPaymentSchema
 from backend.app.core.shared import (
     _audit,
@@ -398,6 +399,16 @@ def create_supplier_payment(payment: SupplierPaymentCreate, request: Request, db
         transaction_ref=payment.transaction_ref,
     )
     db.add(pay)
+
+    # Reduce the invoice's outstanding balance by the payment amount.
+    inv.paid_amount = D(str(inv.paid_amount or 0)) + D(str(payment.amount or 0))
+    inv.outstanding_amount = max(D("0"), D(str(inv.total_amount or 0)) - inv.paid_amount)
+    if inv.outstanding_amount == 0:
+        inv.payment_status = PaymentStatus.PAID
+    elif inv.paid_amount > 0:
+        inv.payment_status = PaymentStatus.PARTIAL
+    db.add(inv)
+
     _audit(db, request, "purchases", "payment_create", record=pay, record_type="supplier_payment", new_values={"invoice_id": payment.purchase_invoice_id, "amount": float(payment.amount or 0)})
     db.commit()
     db.refresh(pay)

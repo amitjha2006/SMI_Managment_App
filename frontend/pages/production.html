@@ -1094,8 +1094,9 @@ window.cancelQuickAddProduct = function (silent) {
   // The batch was saved unpacked (bulk kg). Here it gets its sizes, packets,
   // pack date and wrapper rolls; saving posts the finished stock and deducts
   // the wrapper rolls, and the batch turns completed.
-  // Production summary variable for auto-fill
+  // Production summary variables for auto-fill
     let bulkOutputKg = 0;
+    let sizes = [];
 
     window.openPackDialog = async function (entryId) {
     packEntryId = entryId;
@@ -1156,7 +1157,7 @@ window.cancelQuickAddProduct = function (silent) {
           sumRows.join("") +
           "</div>";
       }
-      const sizes = activeSizesFor(d.product_id);
+      sizes = activeSizesFor(d.product_id);
       if (!sizes.length) {
         body.innerHTML = "<p style='color:var(--color-danger);'>No active pack sizes for this product — add them on the Products page first.</p>";
         document.getElementById("pe-pack-totals").textContent = "";

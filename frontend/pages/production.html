@@ -317,7 +317,7 @@
       // refill any open rows, keeping picks.
       try {
         const opts = window.UI.sortByName(allMaterials).map(m =>
-          `<option value="${m.id}">${esc(m.name)} (stock: ${esc(window.UI.qty2(m.current_stock != null ? m.current_stock : 0))} ${esc(m.unit || "kg")})</option>`).join("");
+          `<option value="${m.id}" data-related-product-id="${m.related_product_id || ''}">${esc(m.name)} (stock: ${esc(window.UI.qty2(m.current_stock != null ? m.current_stock : 0))} ${esc(m.unit || "kg")})</option>`).join("");
         document.querySelectorAll(".pe-mat").forEach(s => {
           const cur = s.value ? s.value : "";
           s.innerHTML = '<option value="">Select…</option>' + opts;

@@ -225,6 +225,7 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
         total_amount=total if total is not None else D("0"),
         payment_status=status,
         paid_amount=paid,
+        is_confirmed=True,  # auto-confirm so stock movements post on creation
     )
     db.add(inv)
     db.flush()
@@ -268,15 +269,20 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
             ))
             _post_purchase_movement(db, inv, rm_id, qty, unit, rate)
         else:
+            qty = D(str(item.quantity or 0))
+            rate = D(str(item.rate or 0))
+            gst = D(str(item.gst_percent or 0))
             amt = D(str(item.amount or 0))
+            if amt == 0:
+                amt = (qty * rate * (D("1") + gst / D("100"))).quantize(D("0.01"))
             goods_value += amt
             db.add(PurchaseInvoiceItem(
                 purchase_invoice_id=inv.id,
                 raw_material_id=item.raw_material_id,
-                quantity=item.quantity,
+                quantity=qty,
                 unit=item.unit,
-                rate=item.rate,
-                gst_percent=item.gst_percent,
+                rate=rate,
+                gst_percent=gst,
                 amount=amt,
                 transport_amount=D(str(item.transport_amount or 0)),
                 other_amount=D(str(item.other_amount or 0)),

@@ -381,7 +381,6 @@ app.include_router(backup.router)
 app.include_router(import_export.router)
 app.include_router(bug_fixes.router)
 app.include_router(updates.router)
-app.include_router(bug_fixes.router)
 
 # Test-facing aliases: the test suite calls route handlers as main.<handler>
 # (the pre-routes layout exposed them on main). Keep them importable here.

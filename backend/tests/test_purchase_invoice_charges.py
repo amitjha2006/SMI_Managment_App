@@ -189,6 +189,41 @@ def test_paid_amount_reduces_outstanding_on_schema_path(db):
     )
 
 
+# --- BUG-016: schema path computes line-item amount from qty/rate/gst ---------
+
+
+def test_schema_path_computes_amount_from_qty_rate_gst(db):
+    """Frontend sends qty/rate/gst_percent but not amount; backend must compute it
+    from qty*rate*(1+gst/100) so Total/Outstanding reflect the line items."""
+    from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceItemCreate
+
+    items = _two_line_payload(db)  # no 'amount' field — as the frontend sends
+    invoice = PurchaseInvoiceCreate(
+        supplier_id=_supplier(db).id,
+        invoice_date=__import__("datetime").datetime(2026, 10, 15, 10, 0, 0),
+        invoice_number="COMPUTE-2026-003",
+        paid_amount=Decimal("0"),
+        items=[PurchaseInvoiceItemCreate(**it) for it in items],
+        transport_charges=Decimal("0"),
+        other_charges=Decimal("0"),
+    )
+    data = m.create_purchase_invoice(invoice, _req(), db)
+    # Item A: 100 kg x ₹10 x 1.00 = ₹1000; Item B: 50 kg x ₹20 x 1.00 = ₹1000
+    assert Decimal(str(data["total_amount"])) == Decimal("2000"), (
+        f"expected total 2000, got {data['total_amount']!r}"
+    )
+    assert Decimal(str(data["outstanding_amount"])) == Decimal("2000"), (
+        f"expected outstanding 2000, got {data['outstanding_amount']!r}"
+    )
+    it_a, it_b = data["items"]
+    assert Decimal(str(it_a["amount"])) == Decimal("1000"), (
+        f"item A amount should be 1000, got {it_a['amount']!r}"
+    )
+    assert Decimal(str(it_b["amount"])) == Decimal("1000"), (
+        f"item B amount should be 1000, got {it_b['amount']!r}"
+    )
+
+
 # --- BUG-015: Show Archive on purchase invoice list ---------------------------
 
 
@@ -208,3 +243,36 @@ def test_list_excludes_archived_by_default(db):
     # With include_archived=True it must appear.
     rows = list_purchase_invoices(include_archived=True, db=db)
     assert any(r.id == inv_id for r in rows), "archived invoice should appear when include_archived=True"
+
+
+# --- BUG-016: purchase invoice confirms on creation so stock posts -----------
+
+
+def test_purchase_invoice_confirmed_on_creation_posts_stock(db):
+    """New purchase invoice must be auto-confirmed so _post_purchase_movement
+    advances raw-material stock and creates a movement ledger row."""
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+    inv = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == inv_id).first()
+    assert inv.is_confirmed is True, "new purchase invoice should be confirmed on creation"
+
+    # Raw material stock should have advanced by the item quantities.
+    mat_a = db.query(models.RawMaterial).filter(
+        models.RawMaterial.id == items[0]["raw_material_id"]
+    ).first()
+    mat_b = db.query(models.RawMaterial).filter(
+        models.RawMaterial.id == items[1]["raw_material_id"]
+    ).first()
+    assert Decimal(str(mat_a.current_stock)) == Decimal("100"), (
+        f"material A stock should be 100, got {mat_a.current_stock!r}"
+    )
+    assert Decimal(str(mat_b.current_stock)) == Decimal("50"), (
+        f"material B stock should be 50, got {mat_b.current_stock!r}"
+    )
+
+    # Movement ledger rows should exist.
+    moves = db.query(models.RawMaterialStockMovement).filter(
+        models.RawMaterialStockMovement.reference_id == inv_id
+    ).all()
+    assert len(moves) == 2, f"expected 2 stock movements, got {len(moves)}"

@@ -19,5 +19,25 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-016": {
+    "title": "Purchase Invoice: line-item amount not computed from qty/rate/gst",
+    "description": "Schema path uses item.amount (default 0) instead of computing qty*rate*(1+gst/100), so Total/Outstanding show 0.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-016",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-017": {
+    "title": "Purchase Invoice: not auto-confirmed, so raw-material stock never posts",
+    "description": "is_confirmed defaults False; _post_purchase_movement returns early, so inventory and movement ledger are never updated.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-017",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-013 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-017 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -163,6 +163,50 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_by": None,
         "commit": "7e4590b",
         "files_touched": ["backend/app/routes/employees.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-014",
+        "title": "Purchase Invoice: manual invoice number ignored and outstanding blank",
+        "description": "Backend always auto-generates invoice number, ignoring manual entry. Outstanding amount doesn't reflect paid_amount on HTTP path.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-014",
+        "files_touched": ["backend/app/routes/purchase.py", "backend/app/schemas/__init__.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-015",
+        "title": "Purchase Invoice: Show Archive not working",
+        "description": "Backend list_purchase_invoices ignores include_archived query param, always excludes archived invoices.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-015",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "medium",
+    },
+    {
+        "id": "BUG-016",
+        "title": "Purchase Invoice: line-item amount not computed from qty/rate/gst",
+        "description": "Schema path uses item.amount (default 0) instead of computing qty*rate*(1+gst/100), so Total/Outstanding show 0.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-016",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-017",
+        "title": "Purchase Invoice: not auto-confirmed, so raw-material stock never posts",
+        "description": "is_confirmed defaults False; _post_purchase_movement returns early, so inventory and movement ledger are never updated.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-017",
+        "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "high",
     },
 ]

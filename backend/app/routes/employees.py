@@ -1,6 +1,7 @@
 """Employee, attendance, payroll, advances, deductions routes"""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -61,7 +62,14 @@ def create_employee(employee: dict, request: Request, db: Session = Depends(get_
     )
     db.add(e)
     _audit(db, request, "employees", "create", record=e, record_type="employee", new_values={"name": e.name, "role": str(e.employee_type)})
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Employee '{e.employee_id}' already exists",
+        )
     db.refresh(e)
     return e
 

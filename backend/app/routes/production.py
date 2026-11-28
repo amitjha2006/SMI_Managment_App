@@ -95,6 +95,13 @@ def _entry_dict(e, db):
             "pack_weight_kg": float(o_ps.weight_in_kg) if o_ps and o_ps.weight_in_kg else None,
         })
     actual_packets = sum(o["packets"] for o in outputs)
+    # Fallback: read wrapper weight from the packaging stage's packing gain
+    # when outputs don't carry it (e.g. outputs table is empty but stages exist).
+    if wrapper_kg == 0:
+        for s in (e.stage_entries or []):
+            if s.stage == "packaging" and s.packing_gain_kg:
+                wrapper_kg = float(s.packing_gain_kg)
+                break
 
     stages = list(e.stage_entries or [])
 

@@ -71,15 +71,16 @@ def _post_purchase_movement(db, inv, rm_id, qty, unit, rate):
 
 
 @router.get("/purchase-invoices")
-def list_purchase_invoices(db: Session = Depends(get_db)):
+def list_purchase_invoices(include_archived: bool = False, db: Session = Depends(get_db)):
     """List purchase invoices with supplier name/company for the invoices list."""
-    rows = (
+    query = (
         db.query(PurchaseInvoice, Supplier)
         .outerjoin(Supplier, PurchaseInvoice.supplier_id == Supplier.id)
-        .filter(PurchaseInvoice.is_archived == False)  # noqa: E712
         .order_by(PurchaseInvoice.id.desc())
-        .all()
     )
+    if not include_archived:
+        query = query.filter(PurchaseInvoice.is_archived == False)  # noqa: E712
+    rows = query.all()
     result = []
     for inv, sup in rows:
         result.append(_InvoiceRow(

@@ -24,6 +24,7 @@ from fastapi import HTTPException  # noqa: E402
 
 import backend.main as m  # noqa: E402
 from backend.app import models  # noqa: E402
+from backend.app.routes.purchase import list_purchase_invoices  # noqa: E402
 
 
 def _req():
@@ -186,3 +187,24 @@ def test_paid_amount_reduces_outstanding_on_schema_path(db):
     assert Decimal(str(data["outstanding_amount"])) == Decimal("1500"), (
         f"expected outstanding 1500 (2000 total - 500 paid), got {data['outstanding_amount']!r}"
     )
+
+
+# --- BUG-015: Show Archive on purchase invoice list ---------------------------
+
+
+def test_list_excludes_archived_by_default(db):
+    """Archived purchase invoices must not show in the default list."""
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+    inv = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == inv_id).first()
+    inv.is_archived = True
+    db.commit()
+
+    # Default list (include_archived=False) must exclude it.
+    rows = list_purchase_invoices(db=db)
+    assert not any(r.id == inv_id for r in rows), "archived invoice should not appear by default"
+
+    # With include_archived=True it must appear.
+    rows = list_purchase_invoices(include_archived=True, db=db)
+    assert any(r.id == inv_id for r in rows), "archived invoice should appear when include_archived=True"

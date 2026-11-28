@@ -9,5 +9,15 @@
       "backend/app/schemas/__init__.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-015": {
+    "title": "Purchase Invoice: Show Archive not working",
+    "description": "Backend list_purchase_invoices ignores include_archived query param, always excludes archived invoices.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-015",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

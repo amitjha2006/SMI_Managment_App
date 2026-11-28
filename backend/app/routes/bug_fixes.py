@@ -6,17 +6,11 @@ Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.shared import (
-    _current_user,
-    _get_setting,
-    _ist_wall,
-    _require_admin,
-    _set_setting,
-)
+from backend.app.core.shared import _get_setting, _ist_wall, _require_admin, _set_setting, _current_user
 
 router = APIRouter(prefix="/bug-fixes", tags=["bug-fixes"])
 
@@ -206,7 +200,7 @@ def list_bug_fixes(db: Session = Depends(get_db)):
 
 
 @router.post("/{bug_id}/confirm")
-def confirm_bug_fix(bug_id: str, request: Request, db: Session = Depends(get_db)):
+def confirm_bug_fix(bug_id: str, request, db: Session = Depends(get_db)):
     _require_admin(request, db)
     bugs = _load_registry(db)
     for b in bugs:
@@ -230,7 +224,7 @@ def confirm_bug_fix(bug_id: str, request: Request, db: Session = Depends(get_db)
 
 
 @router.post("")
-def create_bug_fix(data: dict, request: Request, db: Session = Depends(get_db)):
+def create_bug_fix(data: dict, request, db: Session = Depends(get_db)):
     _require_admin(request, db)
     title = (data or {}).get("title", "").strip()
     if not title:

@@ -370,9 +370,12 @@
     workflowFor(pid).then(stages => {
       // The form may have been reset or the product changed while awaiting.
       if (document.getElementById("pe-product").value !== pid) return;
+      // Packaging is done in Part 2 (Pack dialog), never in the entry form.
+      // Filter it out so the packaging stage never appears here.
+      const entryStages = (stages || []).filter(s => s !== "packaging");
       wrap.innerHTML = "";
-      stages.forEach(s => addStageRow(s, stages));
-      updateStageLabel(stages);
+      entryStages.forEach(s => addStageRow(s, entryStages));
+      updateStageLabel(entryStages);
       // The packaging output depends on the pack sizes, so fill it once the
       // rows exist (a product with no packaging stage simply gets nothing).
       // refreshDerived also seeds the first stage's input from the materials
@@ -682,7 +685,7 @@ window.cancelQuickAddProduct = function (silent) {
       `<option value="${m.id}" data-related-product-id="${m.related_product_id || ''}">${esc(m.name)} (stock: ${esc(window.UI.qty2(m.current_stock != null ? m.current_stock : 0))} ${esc(m.unit || "kg")})</option>`).join("");
     div.innerHTML =
       `<div class="form-group" style="flex:2; min-width:200px;"><label>Raw Material</label><select class="pe-mat" required onchange="autoPickProductFromMaterial()"><option value="">Select…</option>${opts}</select></div>` +
-      `<div class="form-group"><label>Qty (kg)</label><input class="pe-mat-qty" type="number" step="0.001" min="0" value="0" oninput="refreshProductionDerived()" /></div>` +
+      `<div class="form-group"><label>Qty (kg)</label><input class="pe-mat-qty" type="number" step="0.001" min="0" value="" oninput="refreshProductionDerived()" /></div>` +
       `<div class="form-group" style="max-width:70px;"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.pe-mat-row').remove(); refreshProductionDerived()">✕</button></div>`;
     wrap.appendChild(div);
     const matSel = div.querySelector(".pe-mat");
@@ -1107,6 +1110,19 @@ window.cancelQuickAddProduct = function (silent) {
     try {
       const d = await window.UI.api("/production/entries/" + entryId);
       document.getElementById("pe-pack-number").textContent = d.production_number || "";
+      // Refresh the product list so pack sizes are current (stale allProducts
+      # can send a deleted/changed size id → backend "Unknown packaging size").
+      try {
+        allProducts = await window.UI.api("/products") || [];
+      } catch (e) { console.warn("Product list refresh failed", e); }
+      // Production summary: what went into this batch, straight from the
+      // ledger ("Raw material (Turmeric) — 50 kg") plus each stage's
+      // in → out with its loss, so the person packing can sanity-check
+      // the bulk powder against what was consumed.
+      let sumHtml = "";
+      const sumRows = [];
+      try {
+        const mats = await window.UI.api("/production/entries/" + entryId + "/materials");
       // Production summary: what went into this batch, straight from the
       // ledger ("Raw material (Turmeric) — 50 kg") plus each stage's
       // in → out with its loss, so the person packing can sanity-check
@@ -1283,16 +1299,25 @@ window.cancelQuickAddProduct = function (silent) {
     const outputs = [];
     const mappings = [];
     let any = false;
+    let invalidSize = false;
     document.querySelectorAll(".pe-pack-packets").forEach(inp => {
       const packets = parseFloat(inp.value) || 0;
       if (!(packets > 0)) return;
       any = true;
       const sizeId = parseInt(inp.dataset.size, 10);
+      if (!sizeId) { invalidSize = true; return; }
+      const sizeExists = sizes.some(s => String(s.id) === String(sizeId));
+      if (!sizeExists) { invalidSize = true; return; }
       const rollSel = inp.closest("tr").querySelector(".pe-pack-roll");
       const rollId = (rollSel ? rollSel.value : inp.dataset.mapped) || "";
       outputs.push({ packaging_size_id: sizeId, packets: packets });
       if (rollId) mappings.push({ packaging_size_id: sizeId, raw_material_id: parseInt(rollId, 10) });
     });
+    if (invalidSize) {
+      msg.textContent = "Unknown pack size selected — refresh and retry.";
+      msg.style.color = "var(--color-danger)";
+      return;
+    }
     if (!any) {
       msg.textContent = "Enter packets for at least one size.";
       msg.style.color = "var(--color-danger)";

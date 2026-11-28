@@ -1122,14 +1122,6 @@ window.cancelQuickAddProduct = function (silent) {
       const sumRows = [];
       try {
         const mats = await window.UI.api("/production/entries/" + entryId + "/materials");
-      // Production summary: what went into this batch, straight from the
-      // ledger ("Raw material (Turmeric) — 50 kg") plus each stage's
-      // in → out with its loss, so the person packing can sanity-check
-      // the bulk powder against what was consumed.
-      let sumHtml = "";
-      const sumRows = [];
-      try {
-        const mats = await window.UI.api("/production/entries/" + entryId + "/materials");
         (mats || []).forEach(m => sumRows.push(
           "<div style='display:flex; gap:10px; padding:2px 0; align-items:baseline;'>" +
           "<span style='min-width:120px; color:var(--color-text-muted);'>Raw material</span>" +

@@ -59,5 +59,15 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-020": {
+    "title": "Supplier Payment: archive/restore does not revert/re-apply invoice balance",
+    "description": "Archive a payment leaves paid_amount/outstanding_amount unchanged on the invoice; restore does not re-add them either. Invoice balance never reflects archived/restored payments.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-020",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

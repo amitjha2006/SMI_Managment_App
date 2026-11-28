@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-019 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-020 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -228,6 +228,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_at": None,
         "approved_by": None,
         "commit": "APPROVED: BUG-019",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-020",
+        "title": "Supplier Payment: archive/restore does not revert/re-apply invoice balance",
+        "description": "Archive a payment leaves paid_amount/outstanding_amount unchanged on the invoice; restore does not re-add them either. Invoice balance never reflects archived/restored payments.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-020",
         "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "high",
     },

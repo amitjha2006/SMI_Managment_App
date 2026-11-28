@@ -336,3 +336,75 @@ def test_supplier_payment_reduces_outstanding(db):
     assert inv.payment_status.value == "partial", (
         f"expected payment_status partial, got {inv.payment_status.value!r}"
     )
+
+
+# --- BUG-020: supplier payment archive/restore reverts invoice balance -------
+
+
+def test_supplier_payment_archive_reverts_invoice_balance(db):
+    """Archiving a supplier payment must subtract its amount from the invoice's
+    paid_amount and add it back to outstanding_amount."""
+    from backend.app.schemas import SupplierPaymentCreate
+    from types import SimpleNamespace
+
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+
+    payment = SupplierPaymentCreate(
+        purchase_invoice_id=inv_id,
+        payment_date=__import__("datetime").datetime(2026, 10, 15, 11, 0, 0),
+        amount=Decimal("500"),
+        payment_mode="upi",
+    )
+    m.create_supplier_payment(payment, _req(), db)
+    pay = db.query(models.SupplierPayment).filter(
+        models.SupplierPayment.purchase_invoice_id == inv_id
+    ).first()
+
+    req = SimpleNamespace(query_params={"reason": "duplicate entry"}, headers={}, client=None)
+    result = m.archive_supplier_payment(pay.id, req, db)
+    assert result["status"] == "archived"
+
+    inv = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == inv_id).first()
+    assert Decimal(str(inv.paid_amount)) == Decimal("0"), (
+        f"expected paid_amount 0 after archive, got {inv.paid_amount!r}"
+    )
+    assert Decimal(str(inv.outstanding_amount)) == Decimal("2000"), (
+        f"expected outstanding 2000 after archive, got {inv.outstanding_amount!r}"
+    )
+
+
+def test_supplier_payment_restore_readds_invoice_balance(db):
+    """Restoring a supplier payment must add its amount back to the invoice's
+    paid_amount and subtract it from outstanding_amount."""
+    from backend.app.schemas import SupplierPaymentCreate
+    from types import SimpleNamespace
+
+    items = _two_line_payload(db)
+    data = _create(db, items)
+    inv_id = data["id"]
+
+    payment = SupplierPaymentCreate(
+        purchase_invoice_id=inv_id,
+        payment_date=__import__("datetime").datetime(2026, 10, 15, 11, 0, 0),
+        amount=Decimal("500"),
+        payment_mode="upi",
+    )
+    m.create_supplier_payment(payment, _req(), db)
+    pay = db.query(models.SupplierPayment).filter(
+        models.SupplierPayment.purchase_invoice_id == inv_id
+    ).first()
+
+    req = SimpleNamespace(query_params={"reason": "duplicate entry"}, headers={}, client=None)
+    m.archive_supplier_payment(pay.id, req, db)
+    result = m.restore_supplier_payment(pay.id, req, db)
+    assert result["status"] == "restored"
+
+    inv = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == inv_id).first()
+    assert Decimal(str(inv.paid_amount)) == Decimal("500"), (
+        f"expected paid_amount 500 after restore, got {inv.paid_amount!r}"
+    )
+    assert Decimal(str(inv.outstanding_amount)) == Decimal("1500"), (
+        f"expected outstanding 1500 after restore, got {inv.outstanding_amount!r}"
+    )

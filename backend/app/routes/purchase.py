@@ -423,6 +423,18 @@ def archive_supplier_payment(payment_id: int, request: Request, db: Session = De
     reason = _change_reason(request)
     if not _archive_record(db, request, pay, "purchases", "supplier_payment"):
         raise HTTPException(status_code=409, detail="Payment already archived")
+    # Revert the payment's effect on the invoice balance.
+    inv = db.query(PurchaseInvoice).filter(PurchaseInvoice.id == pay.purchase_invoice_id).first()
+    if inv:
+        inv.paid_amount = max(D("0"), D(str(inv.paid_amount or 0)) - D(str(pay.amount or 0)))
+        inv.outstanding_amount = D(str(inv.total_amount or 0)) - inv.paid_amount
+        if inv.outstanding_amount == 0:
+            inv.payment_status = PaymentStatus.PAID
+        elif inv.paid_amount > 0:
+            inv.payment_status = PaymentStatus.PARTIAL
+        else:
+            inv.payment_status = PaymentStatus.PENDING
+        db.add(inv)
     _audit(db, request, "purchases", "payment_archive", record=pay, record_type="supplier_payment", old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": payment_id}
@@ -436,6 +448,18 @@ def restore_supplier_payment(payment_id: int, request: Request, db: Session = De
     reason = _change_reason(request)
     if not _restore_record(db, request, pay, "purchases", "supplier_payment"):
         raise HTTPException(status_code=409, detail="Payment is not archived")
+    # Re-apply the payment's effect on the invoice balance.
+    inv = db.query(PurchaseInvoice).filter(PurchaseInvoice.id == pay.purchase_invoice_id).first()
+    if inv:
+        inv.paid_amount = D(str(inv.paid_amount or 0)) + D(str(pay.amount or 0))
+        inv.outstanding_amount = max(D("0"), D(str(inv.total_amount or 0)) - inv.paid_amount)
+        if inv.outstanding_amount == 0:
+            inv.payment_status = PaymentStatus.PAID
+        elif inv.paid_amount > 0:
+            inv.payment_status = PaymentStatus.PARTIAL
+        else:
+            inv.payment_status = PaymentStatus.PENDING
+        db.add(inv)
     _audit(db, request, "purchases", "payment_restore", record=pay, record_type="supplier_payment", old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
     db.commit()
     return {"status": "restored", "id": payment_id}

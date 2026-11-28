@@ -216,11 +216,9 @@
     if (!s) return;
     const box = document.getElementById("pe-fy-only");
     if (box && typeof s.fyOnly === "boolean") box.checked = s.fyOnly;
-    // Do NOT restore saved from/to dates: a stale date range from an earlier
-    // session hides every older entry and leaves the list looking empty.
-    // Date filters are set deliberately by the user, not resurrected on load.
-    // If FY-only is saved, apply its from-date so the filter is meaningful.
-    if (box && box.checked) window.UI.applyFyStart("pe-from", "pe-to");
+    // Do NOT auto-apply FY date filter on load: it sets `from` to FY start and
+    // hides every entry from previous fiscal years, leaving the list empty.
+    // Date filters are set deliberately by the user (FY toggle or date inputs).
   }
 
   // Clean sweep of the production-entry filters (search, dates, FY toggle).

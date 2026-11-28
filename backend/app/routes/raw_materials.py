@@ -39,9 +39,26 @@ def create_raw_material(material: RawMaterialCreate, request: Request, db: Sessi
         watch_stock=material.watch_stock if material.watch_stock is not None else True,
         hsn_code=material.hsn_code,
     )
+    # Pre-check for duplicate material_id to return a clean error instead of
+    # an unhandled IntegrityError (500) with garbage JSON.
+    existing = db.query(RawMaterial).filter(
+        RawMaterial.material_id == material.material_id
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Raw material '{material.material_id}' already exists",
+        )
     db.add(m)
     _audit(db, request, "raw_materials", "create", record=m, record_type="raw_material", new_values={"name": m.name, "unit": m.unit})
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Raw material '{m.material_id}' already exists",
+        )
     db.refresh(m)
     return m
 
@@ -122,6 +139,13 @@ def create_raw_material_category(payload: dict, request: Request, db: Session = 
     cat = RawMaterialCategory(name=name)
     db.add(cat)
     _audit(db, request, "raw_materials", "category_create", record=cat, record_type="raw_material_category", new_values={"name": name})
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Category '{name}' already exists",
+        )
     db.refresh(cat)
     return cat

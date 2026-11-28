@@ -38,8 +38,16 @@ def list_employees(db: Session = Depends(get_db)):
 
 @router.post("/employees", response_model=EmployeeSchema)
 def create_employee(employee: dict, request: Request, db: Session = Depends(get_db)):
+    employee_id = employee.get("employee_id", None) or f"EMP-{db.query(Employee).count() + 1:04d}"
+    # Pre-check for duplicate employee_id to return a clean error.
+    existing_emp = db.query(Employee).filter(Employee.employee_id == employee_id).first()
+    if existing_emp:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Employee '{employee_id}' already exists",
+        )
     e = Employee(
-        employee_id=employee.get("employee_id", None) or f"EMP-{db.query(Employee).count() + 1:04d}",
+        employee_id=employee_id,
         name=employee.get("name"),
         employee_type=employee.get("employee_type"),
         phone=employee.get("phone"),

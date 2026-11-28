@@ -119,5 +119,18 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-026": {
+    "title": "Duplicate unique field returns raw 500 error (raw material, employee, etc.)",
+    "description": "Creating records with duplicate unique fields (material_id, employee_id, category name, challan number) raised uncaught IntegrityError (500) with garbage JSON instead of a clear HTTP 409 error. Added pre-checks for raw material material_id, employee employee_id, expense category name, and challan challan_number.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-026",
+    "files": [
+      "backend/app/routes/raw_materials.py",
+      "backend/app/routes/employees.py",
+      "backend/app/routes/reports.py",
+      "backend/app/routes/sales.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

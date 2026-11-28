@@ -2,6 +2,7 @@
 import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, false
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, date
 from decimal import Decimal as D
@@ -405,12 +406,26 @@ def create_challan(challan: SalesChallanCreate, request: Request, db: Session = 
         notes=ch.get("notes"),
     )
     db.add(c)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Challan number '{challan_number}' already exists",
+        )
     for r in rows:
         db.add(SalesChallanItem(challan_id=c.id, **r))
 
     _audit(db, request, "sales", "create", record=c, record_type="sales_challan", new_values={"challan_number": challan_number, "customer_id": c.customer_id})
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Challan number '{challan_number}' already exists",
+        )
     db.refresh(c)
     return _challan_dict(c)
 

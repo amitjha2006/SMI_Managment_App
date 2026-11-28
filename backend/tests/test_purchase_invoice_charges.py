@@ -549,3 +549,41 @@ def test_duplicate_invoice_number_returns_proper_error(db):
         f"error detail should mention duplicate, got: {err.value.detail!r}"
     )
     db.rollback()
+
+
+# --- BUG-026: duplicate material_id on raw material returns proper error ------
+
+
+def test_duplicate_raw_material_id_returns_proper_error(db):
+    """Creating a raw material with a duplicate material_id must return a clear
+    HTTP error (not a raw 500 with garbage JSON)."""
+    from backend.app import models
+    from backend.app.routes.raw_materials import create_raw_material
+    from backend.app.schemas import RawMaterialCreate
+    from types import SimpleNamespace
+
+    cat = models.RawMaterialCategory(name="RM-CAT-DUP")
+    db.add(cat)
+    db.commit()
+
+    mat1 = models.RawMaterial(
+        material_id="RM-DUP", name="Dup Material", unit="kg", current_stock=0,
+        category_id=cat.id,
+    )
+    db.add(mat1)
+    db.commit()
+
+    # Creating another raw material with the same material_id should fail.
+    payload = RawMaterialCreate(
+        material_id="RM-DUP", name="Dup Material 2", unit="kg",
+        category_id=cat.id,
+    )
+    req = SimpleNamespace(headers={}, client=None)
+    with pytest.raises(HTTPException) as err:
+        create_raw_material(payload, req, db)
+    assert err.value.status_code in (400, 409), (
+        f"expected HTTP 400/409 for duplicate material_id, got {err.value.status_code}"
+    )
+    assert "already exists" in str(err.value.detail).lower(), (
+        f"error detail should mention duplicate, got: {err.value.detail!r}"
+    )

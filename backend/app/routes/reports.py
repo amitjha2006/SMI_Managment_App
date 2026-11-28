@@ -1,6 +1,7 @@
 """Report routes: raw material summary, purchase summary, payment summary, production history, profit-loss, summary, recent, sales trend, custom reports, saved reports"""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import and_, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, date, timedelta, time
 from decimal import Decimal
@@ -1365,8 +1366,25 @@ def create_expense(payload: dict, request: Request, db: Session = Depends(get_db
         else:
             cat = ExpenseCategory(name=category_name)
             db.add(cat)
-            db.flush()
-            category_id = cat.id
+            try:
+                db.flush()
+            except IntegrityError:
+                db.rollback()
+                existing = (
+                    db.query(ExpenseCategory)
+                    .filter(ExpenseCategory.name == category_name)
+                    .first()
+                )
+                if existing:
+                    category_id = existing.id
+                else:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Expense category '{category_name}' already exists",
+                    )
+                category_id = existing.id if existing else None
+                if not category_id:
+                    raise
 
     if not date_str:
         raise HTTPException(status_code=400, detail="date required")

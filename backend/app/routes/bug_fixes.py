@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-025 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-026 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -295,6 +295,22 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_by": None,
         "commit": "APPROVED: BUG-025",
         "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "medium",
+    },
+    {
+        "id": "BUG-026",
+        "title": "Duplicate unique field returns raw 500 error (raw material, employee, etc.)",
+        "description": "Creating records with duplicate unique fields (material_id, employee_id, category name, challan number) raised uncaught IntegrityError (500) with garbage JSON instead of a clear HTTP 409 error. Added pre-checks for raw material material_id, employee employee_id, expense category name, and challan challan_number.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-026",
+        "files_touched": [
+            "backend/app/routes/raw_materials.py",
+            "backend/app/routes/employees.py",
+            "backend/app/routes/reports.py",
+            "backend/app/routes/sales.py"
+        ],
         "severity": "medium",
     },
 ]

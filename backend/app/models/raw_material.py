@@ -47,8 +47,13 @@ class RawMaterial(Base):
     watch_stock = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     updated_at = Column(DateTime(timezone=True), onupdate=_ist_wall)
+    # Product this material feeds into production as (e.g. Turmeric -> Turmeric
+    # Powder). Nullable: blends have no single product, and older rows are
+    # filled via the raw-material edit form on demand.
+    related_product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
 
     category = relationship("RawMaterialCategory")
+    related_product = relationship("Product")
 
     @property
     def category_name(self):

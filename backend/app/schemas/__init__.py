@@ -241,6 +241,7 @@ class RawMaterialBase(BaseModel):
     hsn_code: str | None = Field(None, max_length=12)
     is_active: bool = True
     watch_stock: bool = True
+    related_product_id: int | None = None
 
 
 class RawMaterialCreate(RawMaterialBase):
@@ -258,6 +259,7 @@ class RawMaterialUpdate(BaseModel):
     hsn_code: str | None = Field(None, max_length=12)
     is_active: bool | None = Field(None)
     watch_stock: bool | None = Field(None)
+    related_product_id: int | None = None
 
 
 class RawMaterialSchema(RawMaterialBase):
@@ -266,6 +268,7 @@ class RawMaterialSchema(RawMaterialBase):
     is_active: bool
     created_at: datetime
     category_name: str | None = None
+    related_product_name: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

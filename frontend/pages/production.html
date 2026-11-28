@@ -679,9 +679,9 @@ window.cancelQuickAddProduct = function (silent) {
     div.className = "form-row pe-mat-row";
     div.style.cssText = "align-items:flex-end; margin-bottom:8px;";
     const opts = window.UI.sortByName(allMaterials).map(m =>
-      `<option value="${m.id}">${esc(m.name)} (stock: ${esc(window.UI.qty2(m.current_stock != null ? m.current_stock : 0))} ${esc(m.unit || "kg")})</option>`).join("");
+      `<option value="${m.id}" data-related-product-id="${m.related_product_id || ''}">${esc(m.name)} (stock: ${esc(window.UI.qty2(m.current_stock != null ? m.current_stock : 0))} ${esc(m.unit || "kg")})</option>`).join("");
     div.innerHTML =
-      `<div class="form-group" style="flex:2; min-width:200px;"><label>Raw Material</label><select class="pe-mat" required><option value="">Select…</option>${opts}</select></div>` +
+      `<div class="form-group" style="flex:2; min-width:200px;"><label>Raw Material</label><select class="pe-mat" required onchange="autoPickProductFromMaterial()"><option value="">Select…</option>${opts}</select></div>` +
       `<div class="form-group"><label>Qty (kg)</label><input class="pe-mat-qty" type="number" step="0.001" min="0" value="0" oninput="refreshProductionDerived()" /></div>` +
       `<div class="form-group" style="max-width:70px;"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.pe-mat-row').remove(); refreshProductionDerived()">✕</button></div>`;
     wrap.appendChild(div);
@@ -744,67 +744,58 @@ window.cancelQuickAddProduct = function (silent) {
     refreshDerived();
   };
 
-  // Reverse of applyFormulation: with exactly one material picked, name the
-  // product it becomes (Turmeric -> Turmeric Powder). A saved single-material
-  // ratio wins; otherwise the product name has to mention the material. Blends
-  // and manual product choices are never overwritten.
-  const formulationCache = {};
+  // When exactly one material row is selected and that material has a linked
+  // product (related_product_id), auto-fill the Product field at the top.
+  // A manual product choice is never overwritten (sel.value already set and
+  // not equal to the previous auto-pick). Blends (multiple materials, or a
+  // material with no linked product) leave the product field untouched.
   let autoPickedProductId = null;
 
-  function formulationFor(productId) {
-    if (!formulationCache[productId]) {
-      formulationCache[productId] = window.UI.api(
-        "/products/" + productId + "/formulation").catch(() => null);
-    }
-    return formulationCache[productId];
-  }
-
-  function chosenMaterialIds() {
-    return Array.from(document.querySelectorAll("#pe-materials .pe-mat-row"))
-      .map(r => (r.querySelector(".pe-mat") || {}).value)
-      .filter(Boolean);
-  }
-
-  async function autoPickProductFromMaterial() {
-    const chosen = chosenMaterialIds();
-    if (chosen.length !== 1) return;
+  window.autoPickProductFromMaterial = function () {
+    const rows = document.querySelectorAll("#pe-materials .pe-mat-row");
     const sel = document.getElementById("pe-product");
-    if (sel.value && sel.value !== autoPickedProductId) return;
-    const matId = parseInt(chosen[0], 10);
+    const msg = document.getElementById("pe-msg");
 
-    const formulations = await Promise.all(allProducts.map(p => formulationFor(p.id)));
-    // Rows and product may have moved while the ratio fetches were in flight.
-    const still = chosenMaterialIds();
-    if (still.length !== 1 || parseInt(still[0], 10) !== matId) return;
-    if (sel.value && sel.value !== autoPickedProductId) return;
-
-    const hits = allProducts.filter((p, i) => {
-      const items = (formulations[i] && formulations[i].items) || [];
-      return items.length === 1 && Number(items[0].raw_material_id) === matId;
+    // Exactly one material chosen.
+    let singleMatId = null;
+    let singleRelatedId = null;
+    let singleMatName = null;
+    rows.forEach(r => {
+      const mSel = r.querySelector(".pe-mat");
+      if (!mSel || !mSel.value) return;
+      if (singleMatId !== null) { singleMatId = null; return; } // more than one
+      singleMatId = mSel.value;
+      const opt = mSel.options[mSel.selectedIndex];
+      singleRelatedId = opt.dataset.relatedProductId || null;
+      singleMatName = opt.textContent.split(" (stock:")[0].trim();
     });
-    if (!hits.length) {
-      const mat = allMaterials.find(m => Number(m.id) === matId);
-      const needle = String((mat && mat.name) || "").trim().toLowerCase();
-      if (needle) {
-        hits.push(...allProducts.filter(p =>
-          String(p.name || "").toLowerCase().includes(needle)));
+    if (!singleMatId) return;
+
+    const prodFieldTouched = sel.value && sel.value !== autoPickedProductId;
+    if (prodFieldTouched) return; // manual choice, keep it
+
+    if (!singleRelatedId) {
+      // Material has no linked product; clear auto-pick state so a later
+      // single-material pick can re-auto.
+      if (autoPickedProductId && sel.value === String(autoPickedProductId)) {
+        autoPickedProductId = null;
       }
+      return;
     }
 
-    const msg = document.getElementById("pe-msg");
-    if (hits.length === 1) {
-      sel.value = String(hits[0].id);
+    // Product exists in the loaded list.
+    const product = (allProducts || []).find(p => String(p.id) === String(singleRelatedId));
+    if (!product) return;
+
+    if (!sel.value || sel.value === String(autoPickedProductId)) {
+      sel.value = String(product.id);
       autoPickedProductId = sel.value;
       sel.dispatchEvent(new Event("change"));
-      msg.textContent = "Product set to " + hits[0].name +
-        " from the selected material — change it if needed.";
-      msg.style.color = "var(--color-text-muted)";
-    } else if (hits.length > 1) {
-      msg.textContent = "Several products use this material: " +
-        hits.map(p => p.name).join(", ") + " — pick one above.";
+      msg.textContent = "Product set to " + esc(product.name) +
+        " from " + esc(singleMatName) + " — change it if needed.";
       msg.style.color = "var(--color-text-muted)";
     }
-  }
+  };
 
   window.saveProduction = async function (event) {
     if (event) event.preventDefault();

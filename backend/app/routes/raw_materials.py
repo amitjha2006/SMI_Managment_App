@@ -38,6 +38,7 @@ def create_raw_material(material: RawMaterialCreate, request: Request, db: Sessi
         threshold_stock=material.threshold_stock or 0,
         watch_stock=material.watch_stock if material.watch_stock is not None else True,
         hsn_code=material.hsn_code,
+        related_product_id=material.related_product_id,
     )
     # Pre-check for duplicate material_id to return a clean error instead of
     # an unhandled IntegrityError (500) with garbage JSON.
@@ -78,12 +79,12 @@ def update_raw_material(material_id: int, update: RawMaterialUpdate, request: Re
         raise HTTPException(status_code=404, detail="Raw material not found")
     params = getattr(request, "query_params", None)
     reason = (params.get("reason") or "").strip() if params else ""
-    old = {"name": m.name, "category_id": m.category_id, "unit": m.unit, "current_stock": m.current_stock, "threshold_stock": m.threshold_stock, "watch_stock": m.watch_stock, "hsn_code": m.hsn_code}
+    old = {"name": m.name, "category_id": m.category_id, "unit": m.unit, "current_stock": m.current_stock, "threshold_stock": m.threshold_stock, "watch_stock": m.watch_stock, "hsn_code": m.hsn_code, "related_product_id": m.related_product_id}
     data = update.dict(exclude_unset=True)
     for field, value in data.items():
         if value is not None:
             setattr(m, field, value)
-    _audit(db, request, "raw_materials", "update", record=m, record_type="raw_material", old_values=old, new_values={"name": m.name, "category_id": m.category_id, "unit": m.unit, "current_stock": m.current_stock, "threshold_stock": m.threshold_stock, "watch_stock": m.watch_stock, "hsn_code": m.hsn_code}, notes=reason)
+    _audit(db, request, "raw_materials", "update", record=m, record_type="raw_material", old_values=old, new_values={"name": m.name, "category_id": m.category_id, "unit": m.unit, "current_stock": m.current_stock, "threshold_stock": m.threshold_stock, "watch_stock": m.watch_stock, "hsn_code": m.hsn_code, "related_product_id": m.related_product_id}, notes=reason)
     db.commit()
     db.refresh(m)
     return m

@@ -257,6 +257,9 @@ def _ensure_columns():
     pending.append(("products", "hsn_code", "VARCHAR(12)"))
     # HSN picker for raw materials (mirrors products.hsn_code).
     pending.append(("raw_materials", "hsn_code", "VARCHAR(12)"))
+    # Product this raw material feeds into production as (e.g. Turmeric ->
+    # Turmeric Powder). Nullable: blends have no single product.
+    pending.append(("raw_materials", "related_product_id", "INTEGER"))
     # HSNCode timestamps (created_at, updated_at) - for universal timestamp rule
     pending.append(("hsn_codes", "created_at", "DATETIME"))
     pending.append(("hsn_codes", "updated_at", "DATETIME"))

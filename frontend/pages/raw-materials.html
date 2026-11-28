@@ -23,6 +23,9 @@
         <div class="form-group"><label>Category</label>
           <select id="raw-cat"></select>
         </div>
+        <div class="form-group"><label>Product this becomes (auto-pick on Production)</label>
+          <select id="raw-product"><option value="">— none —</option></select>
+        </div>
       </div>
       <div class="form-row">
         <div class="form-group"><label>Opening Stock</label><input id="raw-opening" type="number" step="0.001" value="0" min="0" /></div>
@@ -97,6 +100,7 @@
 (function(){
   let allRaw = [];
   let allRawCats = [];
+  let allRawProducts = [];
   const NEW_CAT = "__new__";
 
   // Display-only rounding: stock figures can carry long float tails from
@@ -182,6 +186,23 @@
       allRawCats = await window.UI.api("/raw-material-categories") || [];
     } catch (e) { console.error("Raw categories", e); allRawCats = []; }
     rawCatOptions(selectedId);
+  }
+
+  async function loadRawProducts(selectedId) {
+    try {
+      allRawProducts = await window.UI.api("/products") || [];
+    } catch (e) {
+      console.error("Raw products", e);
+      allRawProducts = [];
+    }
+    const sel = document.getElementById("raw-product");
+    if (!sel) return;
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">— none —</option>' +
+      window.UI.sortByName(allRawProducts).map(p =>
+        `<option value="${p.id}">${escRaw(p.name)}</option>`).join("");
+    const want = selectedId != null ? String(selectedId) : keep;
+    if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
   }
 
   // Turn the picker into what the API expects: the chosen id, a freshly
@@ -301,8 +322,10 @@
     document.getElementById("raw-save-btn").textContent = "Save Material";
     document.getElementById("raw-msg").textContent = "";
     rawCatOptions(null);
+    loadRawProducts();
     document.getElementById("raw-cat-new").value = "";
     document.getElementById("raw-watch").checked = true;
+    document.getElementById("raw-product").value = "";
     document.getElementById("raw-form").style.display = "block";
     document.getElementById("raw-name").focus();
   };
@@ -344,6 +367,7 @@
           hsn_code: (document.getElementById("raw-hsn").value || "").trim() || null,
           is_active: true,
           watch_stock: document.getElementById("raw-watch").checked,
+          related_product_id: Number(document.getElementById("raw-product").value) || null,
         };
         res = await fetch("/raw-materials", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
         const data = await res.json();
@@ -359,6 +383,7 @@
           purchase_rate: parseFloat(document.getElementById("raw-rate").value) || 0,
           hsn_code: (document.getElementById("raw-hsn").value || "").trim() || null,
           watch_stock: document.getElementById("raw-watch").checked,
+          related_product_id: Number(document.getElementById("raw-product").value) || null,
         };
         res = await fetch("/raw-materials/" + editingRawId, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
         const data = await res.json();
@@ -397,6 +422,7 @@
       document.getElementById("raw-hsn").value = d.hsn_code || "";
       document.getElementById("raw-watch").checked = d.watch_stock !== false;
       rawCatOptions(d.category_id != null ? d.category_id : null);
+      loadRawProducts(d.related_product_id != null ? d.related_product_id : null);
       document.getElementById("raw-cat-new").value = "";
       document.getElementById("raw-form-title").textContent = "Edit Raw Material #" + id;
       document.getElementById("raw-save-btn").textContent = "Update";
@@ -569,6 +595,7 @@
     if (el && !el.dataset.dupBound) { el.dataset.dupBound = "1"; el.addEventListener("input", () => checkRawDuplicate()); }
   });
   loadRaw();
+  loadRawProducts();
   // Searchable dropdown on the table filter (click empty box → everything
   // the text search matches: material names and categories).
   if (window.UI.searchSuggest) {

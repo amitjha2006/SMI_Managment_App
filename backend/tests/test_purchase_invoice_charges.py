@@ -141,3 +141,48 @@ def test_detail_view_shows_cost_columns():
     assert i >= 0
     body = html[i: i + 3000]
     assert "total_cost_per_kg" in body, "detail view missing Total Cost/kg column"
+
+
+# --- BUG-014: manual invoice number + paid_amount / outstanding --------------
+
+
+def test_manual_invoice_number_is_used_not_auto_generated(db):
+    """When the operator types an invoice number, it must be saved as-is
+    instead of being replaced by an auto-generated number."""
+    items = _two_line_payload(db)
+    payload = {
+        "supplier_id": _supplier(db).id,
+        "invoice_date": "2026-10-15T10:00:00",
+        "invoice_number": "MANUAL-2026-001",
+        "transport_charges": "0",
+        "other_charges": "0",
+        "items": items,
+    }
+    data = m.create_purchase_invoice(payload, _req(), db)
+    assert data["invoice_number"] == "MANUAL-2026-001", (
+        f"expected manual number MANUAL-2026-001, got {data['invoice_number']!r}"
+    )
+
+
+def test_paid_amount_reduces_outstanding_on_schema_path(db):
+    """When paid_amount is sent via the schema (HTTP) path, outstanding must be
+    total - paid, not just total."""
+    from backend.app.schemas import PurchaseInvoiceCreate, PurchaseInvoiceItemCreate
+
+    items = _two_line_payload(db)
+    invoice = PurchaseInvoiceCreate(
+        supplier_id=_supplier(db).id,
+        invoice_date=__import__("datetime").datetime(2026, 10, 15, 10, 0, 0),
+        invoice_number="PAID-2026-002",
+        paid_amount=Decimal("500"),
+        items=[
+            PurchaseInvoiceItemCreate(**{**it, "amount": Decimal(str(it["quantity"] * it["rate"]))})
+            for it in items
+        ],
+        transport_charges=Decimal("0"),
+        other_charges=Decimal("0"),
+    )
+    data = m.create_purchase_invoice(invoice, _req(), db)
+    assert Decimal(str(data["outstanding_amount"])) == Decimal("1500"), (
+        f"expected outstanding 1500 (2000 total - 500 paid), got {data['outstanding_amount']!r}"
+    )

@@ -379,6 +379,7 @@ app.include_router(reports.router)
 app.include_router(settings_routes.router)
 app.include_router(backup.router)
 app.include_router(import_export.router)
+app.include_router(bug_fixes.router)
 app.include_router(updates.router)
 app.include_router(bug_fixes.router)
 

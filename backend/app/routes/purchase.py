@@ -178,9 +178,16 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
     if not supplier:
         raise HTTPException(status_code=404, detail="Supplier not found")
 
-    # Generate invoice number
+    # Use a manually entered invoice number when provided; otherwise auto-generate.
     from backend.app.services.document_sequence import next_purchase_invoice_number
-    invoice_number = next_purchase_invoice_number(db)
+    if isinstance(invoice, dict):
+        manual_number = (invoice.get("invoice_number") or "").strip()
+    else:
+        manual_number = (invoice.invoice_number or "").strip()
+    if manual_number:
+        invoice_number = manual_number
+    else:
+        invoice_number = next_purchase_invoice_number(db)
 
     if isinstance(invoice, dict):
         inv_date = invoice.get("invoice_date")
@@ -203,7 +210,7 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
         total = None  # server-computed from items + charges after the loop
         status = None  # model default (PENDING) for a new invoice
         items = invoice.items or []
-        paid = D("0")  # nothing paid on a new invoice
+        paid = D(str(invoice.paid_amount or 0))
 
     if transport < 0 or other < 0:
         raise HTTPException(status_code=400, detail="Charges cannot be negative")

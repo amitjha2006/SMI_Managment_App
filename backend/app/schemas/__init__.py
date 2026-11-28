@@ -325,6 +325,7 @@ class PurchaseInvoiceBase(BaseModel):
     transport_charges: Decimal = Field(0, ge=0)
     discount: Decimal = Field(0, ge=0)
     notes: str | None = Field(None)
+    paid_amount: Decimal = Field(0, ge=0)
 
 
 class PurchaseInvoiceCreate(PurchaseInvoiceBase):

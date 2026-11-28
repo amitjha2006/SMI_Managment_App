@@ -216,10 +216,11 @@
     if (!s) return;
     const box = document.getElementById("pe-fy-only");
     if (box && typeof s.fyOnly === "boolean") box.checked = s.fyOnly;
-    if (typeof s.from === "string") document.getElementById("pe-from").value = s.from;
-    if (typeof s.to === "string") document.getElementById("pe-to").value = s.to;
-    // Saved state can carry last FY's dates; from > to hides every row.
-    if (box && box.checked) window.UI.dropInvertedRange("pe-from", "pe-to");
+    // Do NOT restore saved from/to dates: a stale date range from an earlier
+    // session hides every older entry and leaves the list looking empty.
+    // Date filters are set deliberately by the user, not resurrected on load.
+    // If FY-only is saved, apply its from-date so the filter is meaningful.
+    if (box && box.checked) window.UI.applyFyStart("pe-from", "pe-to");
   }
 
   // Clean sweep of the production-entry filters (search, dates, FY toggle).

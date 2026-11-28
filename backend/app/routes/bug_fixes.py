@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-021 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-022 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -252,6 +252,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "commit": "APPROVED: BUG-021",
         "files_touched": ["frontend/pages/invoices.html"],
         "severity": "medium",
+    },
+    {
+        "id": "BUG-022",
+        "title": "Purchase Invoice: no confirmation before auto-generating invoice number",
+        "description": "Saving with a blank invoice number auto-generates one without confirming with the operator.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-022",
+        "files_touched": ["frontend/pages/invoices.html"],
+        "severity": "low",
     },
 ]
 

@@ -79,5 +79,15 @@
       "frontend/pages/invoices.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-022": {
+    "title": "Purchase Invoice: no confirmation before auto-generating invoice number",
+    "description": "Saving with a blank invoice number auto-generates one without confirming with the operator.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-022",
+    "files": [
+      "frontend/pages/invoices.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_form_ux.py"
   }
 }

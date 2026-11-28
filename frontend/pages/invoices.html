@@ -612,6 +612,11 @@
     const typedTotal = document.getElementById("inv-total-edit").value;
     if (invTotalTouched && typedTotal !== "") payload.total_amount = parseFloat(typedTotal) || 0;
     if (!payload.supplier_id) { msg.textContent = "Select a supplier."; msg.style.color = "var(--color-danger)"; __release(); return; }
+    // Confirm before auto-generating an invoice number.
+    if (!payload.invoice_number) {
+      const proceed = confirm("No invoice number entered. The system will auto-generate one.\n\nContinue anyway?");
+      if (!proceed) { __release(); return; }
+    }
     try {
       const res = await fetch("/purchase-invoices", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
       const data = await res.json();

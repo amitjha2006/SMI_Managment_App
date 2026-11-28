@@ -158,3 +158,18 @@ def test_material_dropdown_escapes_the_line_item_scroll_box():
         "opens at the window edge instead of under the field"
     )
 
+
+# --- BUG-022: confirm before auto-generating invoice number ----------------
+
+
+def test_save_confirm_when_no_manual_invoice_number():
+    """When no invoice number is typed, saving must confirm auto-generation."""
+    html = _read()
+    i = html.find("window.saveInvoice = async function")
+    assert i >= 0, "saveInvoice not found"
+    body = html[i: i + 2500]
+    assert "confirm(" in body, "saveInvoice does not prompt before auto-generating invoice number"
+    assert "invoice number" in body.lower() or "invoice no" in body.lower(), (
+        "confirm message does not mention invoice number"
+    )
+

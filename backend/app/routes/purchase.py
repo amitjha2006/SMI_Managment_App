@@ -21,6 +21,8 @@ class _InvoiceRow(dict):
 
 from backend.app.core.database import get_db
 from backend.app.models import (
+    Expense,
+    ExpenseCategory,
     PurchaseInvoice,
     PurchaseInvoiceItem,
     RawMaterial,
@@ -69,6 +71,16 @@ def _post_purchase_movement(db, inv, rm_id, qty, unit, rate):
         notes=f"Purchase {inv.invoice_number}",
         movement_date=inv.invoice_date,
     ))
+
+
+def _find_or_create_expense_category(db: Session, name: str) -> ExpenseCategory:
+    """Find an expense category by name, creating it if missing."""
+    cat = db.query(ExpenseCategory).filter(ExpenseCategory.name == name).first()
+    if not cat:
+        cat = ExpenseCategory(name=name)
+        db.add(cat)
+        db.flush()
+    return cat
 
 
 @router.get("/purchase-invoices")
@@ -297,6 +309,33 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
         total = goods_value
     inv.total_amount = total
     inv.outstanding_amount = max(D("0"), total - paid)
+
+    # Create expense entries for transport and other charges so they appear
+    # in the expense list. These are merchant-side costs (freight, hamali,
+    # weighing, etc.) incurred when goods are received.
+    inv_date = inv.invoice_date.date() if hasattr(inv.invoice_date, "date") else inv.invoice_date
+    if transport > 0:
+        transport_cat = _find_or_create_expense_category(db, "Transport")
+        db.add(Expense(
+            category_id=transport_cat.id,
+            description=f"Transport Charges - Purchase Invoice {invoice_number}",
+            amount=transport,
+            date=inv_date,
+            payment_mode="other",
+            payee=supplier.name,
+            notes="Auto-created from purchase invoice transport charges",
+        ))
+    if other > 0:
+        other_cat = _find_or_create_expense_category(db, "Other Charges")
+        db.add(Expense(
+            category_id=other_cat.id,
+            description=f"Other Charges - Purchase Invoice {invoice_number}",
+            amount=other,
+            date=inv_date,
+            payment_mode="other",
+            payee=supplier.name,
+            notes="Auto-created from purchase invoice other charges",
+        ))
 
     _audit(db, request, "purchases", "create", record=inv, record_type="purchase_invoice", new_values={"invoice_number": invoice_number, "supplier_id": gid})
     db.commit()

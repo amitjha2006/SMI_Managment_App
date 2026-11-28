@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-022 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-023 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -263,6 +263,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "commit": "APPROVED: BUG-022",
         "files_touched": ["frontend/pages/invoices.html"],
         "severity": "low",
+    },
+    {
+        "id": "BUG-023",
+        "title": "Purchase Invoice: transport/other charges not creating expense entries",
+        "description": "Transport charges and other charges on a purchase invoice were stored on the invoice but never created as Expense entries, so they never appeared in the expense list.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-023",
+        "files_touched": ["backend/app/routes/purchase.py"],
+        "severity": "medium",
     },
 ]
 

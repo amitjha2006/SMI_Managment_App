@@ -89,5 +89,15 @@
       "frontend/pages/invoices.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_form_ux.py"
+  },
+  "BUG-023": {
+    "title": "Purchase Invoice: transport/other charges not creating expense entries",
+    "description": "Transport charges and other charges on a purchase invoice were stored on the invoice but never created as Expense entries, so they never appeared in the expense list.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-023",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

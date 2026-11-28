@@ -437,3 +437,34 @@ def test_restore_invoice_payment_sends_reason():
     body = html[i: i + 700]
     assert "prompt(" in body, "restore does not prompt for reason"
     assert '?reason="' in body or "?reason=" in body, "restore does not send ?reason= query param"
+
+
+# --- BUG-023: purchase invoice transport/other charges create expense entries
+
+
+def test_purchase_invoice_charges_create_expense_entries(db):
+    """Transport and other charges on a purchase invoice must create Expense
+    entries so they appear in the expense list."""
+    from backend.app import models
+
+    items = _two_line_payload(db)
+    data = _create(db, items, transport="500", other="300")
+    inv_id = data["id"]
+
+    # Transport expense entry must exist
+    transport_exp = db.query(models.Expense).filter(
+        models.Expense.description.contains("Transport")
+    ).first()
+    assert transport_exp is not None, "transport expense entry not created"
+    assert Decimal(str(transport_exp.amount)) == Decimal("500"), (
+        f"transport expense amount should be 500, got {transport_exp.amount!r}"
+    )
+
+    # Other charges expense entry must exist
+    other_exp = db.query(models.Expense).filter(
+        models.Expense.description.contains("Other Charges")
+    ).first()
+    assert other_exp is not None, "other charges expense entry not created"
+    assert Decimal(str(other_exp.amount)) == Decimal("300"), (
+        f"other charges expense amount should be 300, got {other_exp.amount!r}"
+    )

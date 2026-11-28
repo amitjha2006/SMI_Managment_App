@@ -69,5 +69,15 @@
       "backend/app/routes/purchase.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-021": {
+    "title": "Purchase Invoice payment archive/restore: frontend doesn't send reason",
+    "description": "deleteInvoicePayment and restoreInvoicePayment don't prompt for or send ?reason=, so _change_reason raises HTTP 400 on money endpoints.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-021",
+    "files": [
+      "frontend/pages/invoices.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

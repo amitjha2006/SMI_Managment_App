@@ -408,3 +408,32 @@ def test_supplier_payment_restore_readds_invoice_balance(db):
     assert Decimal(str(inv.outstanding_amount)) == Decimal("1500"), (
         f"expected outstanding 1500 after restore, got {inv.outstanding_amount!r}"
     )
+
+
+# --- BUG-021: payment archive/restore frontend sends reason --------------
+
+
+def test_delete_invoice_payment_sends_reason():
+    """Frontend archive must prompt for reason and send ?reason= so
+    _change_reason (money endpoint) doesn't return 400."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(root, "frontend", "pages", "invoices.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    i = html.find("window.deleteInvoicePayment = async function")
+    assert i >= 0, "deleteInvoicePayment not found"
+    body = html[i: i + 700]
+    assert "prompt(" in body, "archive does not prompt for reason"
+    assert '?reason="' in body or "?reason=" in body, "archive does not send ?reason= query param"
+
+
+def test_restore_invoice_payment_sends_reason():
+    """Frontend restore must prompt for reason and send ?reason= so
+    _change_reason (money endpoint) doesn't return 400."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(root, "frontend", "pages", "invoices.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    i = html.find("window.restoreInvoicePayment = async function")
+    assert i >= 0, "restoreInvoicePayment not found"
+    body = html[i: i + 700]
+    assert "prompt(" in body, "restore does not prompt for reason"
+    assert '?reason="' in body or "?reason=" in body, "restore does not send ?reason= query param"

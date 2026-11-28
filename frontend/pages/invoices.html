@@ -689,9 +689,14 @@
   };
 
   window.deleteInvoicePayment = async function (payId, invoiceId) {
+    const reason = prompt("Reason for archiving this payment (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     if (!confirm("Archive this payment? Balances and reports stay unchanged.")) return;
     try {
-      const res = await fetch("/supplier-payments/" + payId, { method: "DELETE" });
+      const res = await fetch("/supplier-payments/" + payId + "?reason=" + encodeURIComponent(reason.trim()), { method: "DELETE" });
       if (!res.ok) throw new Error("Failed");
       window.UI.notify("Payment archived, balances unchanged", "success");
       loadInvoices();
@@ -702,8 +707,13 @@
   };
 
   window.restoreInvoicePayment = async function (payId, invoiceId) {
+    const reason = prompt("Reason for restoring this payment (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     try {
-      const res = await fetch("/supplier-payments/" + payId + "/restore", { method: "POST" });
+      const res = await fetch("/supplier-payments/" + payId + "/restore?reason=" + encodeURIComponent(reason.trim()), { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error("Failed");
       window.UI.notify(data.detail || (data.status === "not archived"

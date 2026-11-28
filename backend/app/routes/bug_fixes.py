@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-020 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-021 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -241,6 +241,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "commit": "APPROVED: BUG-020",
         "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "high",
+    },
+    {
+        "id": "BUG-021",
+        "title": "Purchase Invoice payment archive/restore: frontend doesn't send reason",
+        "description": "deleteInvoicePayment and restoreInvoicePayment don't prompt for or send ?reason=, so _change_reason raises HTTP 400 on money endpoints.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-021",
+        "files_touched": ["frontend/pages/invoices.html"],
+        "severity": "medium",
     },
 ]
 

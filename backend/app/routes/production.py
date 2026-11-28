@@ -99,7 +99,7 @@ def _entry_dict(e, db):
     # when outputs don't carry it (e.g. outputs table is empty but stages exist).
     if wrapper_kg == 0:
         for s in (e.stage_entries or []):
-            if s.stage == "packaging" and s.packing_gain_kg:
+            if s.stage and s.stage.lower() == "packaging" and s.packing_gain_kg:
                 wrapper_kg = float(s.packing_gain_kg)
                 break
 

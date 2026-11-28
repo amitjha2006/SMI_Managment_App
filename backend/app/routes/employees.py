@@ -106,6 +106,15 @@ def update_employee(employee_id: int, employee: dict, request: Request, db: Sess
     _reject_if_archived(e, "employee")
     reason = ""
     data = employee if isinstance(employee, dict) else employee.model_dump(exclude_unset=True)
+    # Pre-check for duplicate employee_id if it is being changed.
+    if "employee_id" in data and data["employee_id"] is not None:
+        if data["employee_id"] != e.employee_id:
+            existing_emp = db.query(Employee).filter(Employee.employee_id == data["employee_id"]).first()
+            if existing_emp:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Employee ID '{data['employee_id']}' already exists",
+                )
     for field, value in data.items():
         if value is not None:
             if field == "joining_date" and isinstance(value, str):

@@ -9,6 +9,7 @@
     <h4 id="emp-form-title" style="font-size:14px; font-weight:600; margin-bottom:12px;">New Employee</h4>
     <form onsubmit="saveEmployee(event)" id="new-emp-form">
       <div class="form-row">
+        <div class="form-group"><label>Employee ID</label><input id="emp-id" required /></div>
         <div class="form-group"><label>Name</label><input id="emp-name" required /></div>
         <div class="form-group"><label>Phone</label><input id="emp-phone" /></div>
         <div class="form-group"><label>Email</label><input id="emp-email" type="email" /></div>
@@ -164,6 +165,8 @@
   }
 
   function fillForm(d) {
+    document.getElementById("emp-id").value = d.employee_id || "";
+    document.getElementById("emp-id").disabled = !!editingEmployeeId;
     document.getElementById("emp-name").value = d.name || "";
     document.getElementById("emp-phone").value = d.phone || "";
     document.getElementById("emp-email").value = d.email || "";
@@ -209,6 +212,7 @@
     let __detail = null;
     const msg = document.getElementById("emp-msg");
     const payload = {
+      employee_id: document.getElementById("emp-id").value,
       name: document.getElementById("emp-name").value,
       phone: document.getElementById("emp-phone").value,
       email: document.getElementById("emp-email").value,

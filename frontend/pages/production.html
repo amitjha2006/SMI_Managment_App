@@ -173,7 +173,9 @@
       pack: outputsSummary(e),
       target: e.target_quantity != null ? fmtNum(e.target_quantity, 2) + " kg" : "0",
       actual: e.actual_packets != null
-        ? fmtNum(e.actual_packets, 0) + " pkts (" + fmtNum(e.actual_output, 2) + " kg)" : "—",
+        ? fmtNum(e.actual_packets, 0) + " pkts (" + fmtNum(e.actual_output, 2) + " kg)" +
+          (e.wrapper_weight_kg ? " + Wrapper " + fmtNum(e.wrapper_weight_kg, 2) + " kg" : "")
+        : "—",
       status: (e.status || "—") +
         // Not yet packed = Part 1 done, Part 2 (packaging) pending.
         (e.packed_at == null && !e.is_archived
@@ -923,7 +925,8 @@ window.cancelQuickAddProduct = function (silent) {
         "<strong>Product</strong><span>" + esc(d.product_name || "—") + "</span>" +
         "<strong>Packaging</strong><span>" + outputsSummary(d) + "</span>" +
         "<strong>Target</strong><span>" + fmtNum(d.target_quantity, 2) + " kg</span>" +
-        "<strong>Actual</strong><span>" + (d.actual_packets != null ? fmtNum(d.actual_packets, 0) : "—") + " packets (" + fmtNum(d.actual_output, 2) + " kg)</span>" +
+        "<strong>Actual</strong><span>" + (d.actual_packets != null ? fmtNum(d.actual_packets, 0) : "—") + " packets (" + fmtNum(d.actual_output, 2) + " kg)" +
+          (d.wrapper_weight_kg ? " + Wrapper Weight " + fmtNum(d.wrapper_weight_kg, 2) + " kg = Gross " + fmtNum((parseFloat(d.actual_output || 0) + d.wrapper_weight_kg), 2) + " kg" : "") + "</span>" +
         "<strong>Status</strong><span>" + esc(d.status) + "</span>" +
         "</div><div class='table-wrap'>" + stagesHtml + "</div>" + matHtml;
       card.style.display = "block";

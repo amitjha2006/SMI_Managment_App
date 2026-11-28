@@ -1,4 +1,5 @@
 """Production entry routes"""
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -73,6 +74,7 @@ def _entry_dict(e, db):
     them with dict-style access.
     """
     outputs = []
+    wrapper_kg = 0.0
     for o in (e.outputs or []):
         o_ps = None
         if o.packaging_size_id:
@@ -81,6 +83,8 @@ def _entry_dict(e, db):
         qty_kg = float(o.quantity_kg or 0)
         if qty_kg == 0 and o_ps:
             qty_kg = packets * float(o_ps.weight_in_kg or 0)
+        if o_ps and o_ps.wrapper_weight_kg:
+            wrapper_kg += packets * float(o_ps.wrapper_weight_kg)
         outputs.append({
             "id": o.id,
             "production_entry_id": o.production_entry_id,
@@ -113,6 +117,7 @@ def _entry_dict(e, db):
         "packaging_size_name": None,
         "pack_weight_kg": None,
         "actual_packets": actual_packets,
+        "wrapper_weight_kg": wrapper_kg,
         "stage_entries": stages,
         "outputs": outputs,
         "wastages": [],

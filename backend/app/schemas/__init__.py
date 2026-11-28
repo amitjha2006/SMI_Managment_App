@@ -591,6 +591,7 @@ class ProductionEntrySchema(ProductionEntryBase):
     product_name: str | None = None
     packaging_size_name: str | None = None
     pack_weight_kg: float | None = None
+    wrapper_weight_kg: float | None = None
     actual_packets: float | None = None
     stage_entries: list[ProductionStageSchema] = []
     outputs: list[ProductionOutputSchema] = []

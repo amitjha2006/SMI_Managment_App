@@ -503,7 +503,7 @@ class ProductSchema(ProductBase):
     product_id: str
     is_active: bool
     created_at: datetime
-    packaging_sizes: list[PackagingSizeBase] = []
+    packaging_sizes: list[PackagingSizeSchema] = []
     # Set by POST /products so the UI can explain what happened when a name
     # matched an existing product and the weight was added to it instead.
     sizes_added: list[str] | None = None

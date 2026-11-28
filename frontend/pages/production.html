@@ -219,6 +219,8 @@
     // Do NOT auto-apply FY date filter on load: it sets `from` to FY start and
     // hides every entry from previous fiscal years, leaving the list empty.
     // Date filters are set deliberately by the user (FY toggle or date inputs).
+    // Just clean up an inverted range from a previous session (from > to).
+    window.UI.dropInvertedRange("pe-from", "pe-to");
   }
 
   // Clean sweep of the production-entry filters (search, dates, FY toggle).
@@ -642,7 +644,7 @@ window.cancelQuickAddProduct = function (silent) {
     div.innerHTML =
       `<div class="form-group"><label>Stage</label><select class="pe-stage" onchange="calcRowWastage(this)">${opts}</select></div>` +
       `<div class="form-group"><label>Input (kg)</label><input class="pe-in" type="number" step="0.001" min="0" value="0" data-auto="1" oninput="this.dataset.auto='0'; calcRowWastage(this)" /></div>` +
-      `<div class="form-group"><label>Output (kg)</label><input class="pe-out" type="number" step="0.001" min="0" value="0" data-auto="1" oninput="this.dataset.auto='0'; calcRowWastage(this)" title="On the packaging stage this fills itself: packets x pack weight + wrapper weight" /></div>` +
+      `<div class="form-group"><label>Output (kg)</label><input class="pe-out" type="number" step="0.001" min="0" value="" data-auto="1" oninput="this.dataset.auto='0'; calcRowWastage(this)" title="On the packaging stage this fills itself: packets x pack weight + wrapper weight" /></div>` +
       `<div class="form-group"><label>Wastage % (auto)</label><input class="pe-wast" type="number" step="0.01" min="0" value="0" title="Auto-computed from input/output — editable" /><div class="pe-gain" style="font-size:11px; color:var(--color-success); margin-top:2px; min-height:15px;"></div></div>` +
       `<div class="form-group" style="max-width:70px;"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.pe-stage-row').remove()">✕</button></div>`;
     wrap.appendChild(div);

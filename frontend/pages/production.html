@@ -1110,7 +1110,7 @@ window.cancelQuickAddProduct = function (silent) {
       const d = await window.UI.api("/production/entries/" + entryId);
       document.getElementById("pe-pack-number").textContent = d.production_number || "";
       // Refresh the product list so pack sizes are current (stale allProducts
-      # can send a deleted/changed size id → backend "Unknown packaging size").
+      // can send a deleted/changed size id -> backend "Unknown packaging size").
       try {
         allProducts = await window.UI.api("/products") || [];
       } catch (e) { console.warn("Product list refresh failed", e); }

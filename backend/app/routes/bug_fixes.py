@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-024 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-025 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -284,6 +284,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_by": None,
         "commit": "APPROVED: BUG-024",
         "files_touched": ["backend/app/routes/reports.py"],
+        "severity": "medium",
+    },
+    {
+        "id": "BUG-025",
+        "title": "Purchase Invoice: duplicate invoice number returns raw 500 error",
+        "description": "Creating a purchase invoice with a duplicate invoice number raised an uncaught IntegrityError (500) with garbage JSON instead of a clear HTTP 409 error.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-025",
+        "files_touched": ["backend/app/routes/purchase.py"],
         "severity": "medium",
     },
 ]

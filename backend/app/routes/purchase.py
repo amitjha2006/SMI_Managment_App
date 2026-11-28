@@ -1,6 +1,7 @@
 """Purchase invoice and supplier payment routes"""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime
 from decimal import Decimal
@@ -241,7 +242,14 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
         is_confirmed=True,  # auto-confirm so stock movements post on creation
     )
     db.add(inv)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Invoice number '{invoice_number}' already exists",
+        )
 
     # Add items: GST-inclusive amount, pro-rata transport/other allocation.
     # Items arrive as dicts (direct calls/tests) or PurchaseInvoiceItemCreate

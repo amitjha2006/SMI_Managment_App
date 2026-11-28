@@ -109,5 +109,15 @@
       "backend/app/routes/reports.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-025": {
+    "title": "Purchase Invoice: duplicate invoice number returns raw 500 error",
+    "description": "Creating a purchase invoice with a duplicate invoice number raised an uncaught IntegrityError (500) with garbage JSON instead of a clear HTTP 409 error.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-025",
+    "files": [
+      "backend/app/routes/purchase.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

@@ -502,3 +502,50 @@ def test_expense_category_name_returns_string(db):
     assert row["category_name"] == "Transport", (
         f"category_name should be 'Transport', got {row['category_name']!r}"
     )
+
+
+# --- BUG-025: duplicate invoice number returns proper error --------
+
+
+def test_duplicate_invoice_number_returns_proper_error(db):
+    """Creating a purchase invoice with a duplicate invoice number must return
+    a clear HTTP error (not a raw 500 with garbage JSON)."""
+    from backend.app import models
+    from types import SimpleNamespace
+
+    # Create a unique supplier for this test
+    sup = models.Supplier(
+        supplier_id="S-DUP", name="Dup Supplier", contact_number="9000000002"
+    )
+    db.add(sup)
+    db.commit()
+
+    items = _two_line_payload(db)
+    payload1 = {
+        "supplier_id": sup.id,
+        "invoice_date": "2026-10-15T10:00:00",
+        "invoice_number": "DUP-001",
+        "transport_charges": "0",
+        "other_charges": "0",
+        "items": items,
+    }
+    m.create_purchase_invoice(payload1, _req(), db)
+
+    # Same invoice number again -> should get a clear error, not IntegrityError 500
+    payload2 = {
+        "supplier_id": sup.id,
+        "invoice_date": "2026-10-15T11:00:00",
+        "invoice_number": "DUP-001",
+        "transport_charges": "0",
+        "other_charges": "0",
+        "items": items,
+    }
+    with pytest.raises(HTTPException) as err:
+        m.create_purchase_invoice(payload2, _req(), db)
+    assert err.value.status_code in (400, 409), (
+        f"expected HTTP 400/409 for duplicate invoice number, got {err.value.status_code}"
+    )
+    assert "already exists" in str(err.value.detail).lower(), (
+        f"error detail should mention duplicate, got: {err.value.detail!r}"
+    )
+    db.rollback()

@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-026 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-027 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -312,6 +312,20 @@ _PRESEEDED: list[dict[str, Any]] = [
             "backend/app/routes/sales.py"
         ],
         "severity": "medium",
+    },
+    {
+        "id": "BUG-027",
+        "title": "Employee ID not editable - auto-generated only",
+        "description": "Employee ID was auto-generated (EMP-XXXX) with no way for operators to manually set or edit it. Added employee_id input field to the create/edit form with duplicate check.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-027",
+        "files_touched": [
+            "backend/app/routes/employees.py",
+            "frontend/pages/employees.html"
+        ],
+        "severity": "low",
     },
 ]
 

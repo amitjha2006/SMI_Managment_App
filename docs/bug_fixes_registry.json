@@ -132,5 +132,16 @@
       "backend/app/routes/sales.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-027": {
+    "title": "Employee ID not editable - auto-generated only",
+    "description": "Employee ID was auto-generated (EMP-XXXX) with no way for operators to manually set or edit it. Added employee_id input field to the create/edit form with duplicate check.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-027",
+    "files": [
+      "backend/app/routes/employees.py",
+      "frontend/pages/employees.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

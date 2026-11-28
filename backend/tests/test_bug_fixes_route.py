@@ -134,7 +134,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
         req_admin,
         db,
     )
-    assert result["id"] == "BUG-028", result
+    assert result["id"] == "BUG-029", result
     assert result["status"] == "pending"
     assert result["title"] == "Newly found bug"
     assert result["severity"] == "high"
@@ -145,7 +145,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
     # It shows up in the list.
     listed = bug_fixes.list_bug_fixes(db)
     ids = {b["id"] for b in listed["bugs"]}
-    assert "BUG-028" in ids
-    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-028")
+    assert "BUG-029" in ids
+    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-029")
     assert new_bug["status"] == "pending"
     assert new_bug["approved_by"] is None

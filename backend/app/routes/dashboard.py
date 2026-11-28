@@ -140,16 +140,27 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     finished_kg = produced_all - sold_all + adj_all
 
     # Finished packets: per-size balance (kg) divided by that size's weight.
+    # Movement types mirror _low_finished_sizes in shared.py:
+    #   add: PRODUCTION, OPENING, ADJUSTMENT  |  sub: SALES, WASTAGE, RETURN
     finished_packets = Decimal("0")
     balance_by_size = defaultdict(Decimal)
+    add_types = (
+        FinishedProductMovementType.PRODUCTION,
+        FinishedProductMovementType.OPENING,
+        FinishedProductMovementType.ADJUSTMENT,
+    )
+    sub_types = (
+        FinishedProductMovementType.SALES,
+        FinishedProductMovementType.WASTAGE,
+        FinishedProductMovementType.RETURN,
+    )
     for m in db.query(FinishedProductStockMovement).all():
         q = m.quantity or Decimal("0")
-        if m.movement_type == FinishedProductMovementType.PRODUCTION:
-            balance_by_size[m.packaging_size_id] += q
-        elif m.movement_type == FinishedProductMovementType.ADJUSTMENT:
-            balance_by_size[m.packaging_size_id] += q
-        elif m.movement_type == FinishedProductMovementType.SALES:
-            balance_by_size[m.packaging_size_id] -= q
+        key = m.packaging_size_id
+        if m.movement_type in add_types:
+            balance_by_size[key] = balance_by_size.get(key, Decimal("0")) + q
+        elif m.movement_type in sub_types:
+            balance_by_size[key] = balance_by_size.get(key, Decimal("0")) - q
     for size in db.query(PackagingSize).filter(PackagingSize.is_active == True).all():  # noqa: E712
         bal = balance_by_size.get(size.id, Decimal("0"))
         if bal > 0 and size.weight_in_kg:

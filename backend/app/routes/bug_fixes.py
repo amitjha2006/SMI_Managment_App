@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-027 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-028 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -326,6 +326,26 @@ _PRESEEDED: list[dict[str, Any]] = [
             "frontend/pages/employees.html"
         ],
         "severity": "low",
+    },
+    {
+        "id": "BUG-028",
+        "title": "Production page: auto-populate product from raw material + packaging fixes",
+        "description": "Production page did not auto-populate the Product field when a raw material was selected; material qty defaulted to 0 instead of blank; Packaging stage incorrectly appeared in the entry form (Part 1); savePack raised ReferenceError (sizes out of scope); stale pack sizes caused 'Unknown packaging size' error; wrapper weight not shown in Production Details; FY date filter auto-applied on load hiding old entries. Added related_product_id FK to RawMaterial, material row onchange auto-pick, blank qty default, packaging stage filtered from entry form, hoisted sizes to IIFE scope, refresh product list in pack dialog, wrapper_weight_kg in entry dict, removed FY auto-apply from restoreProductionFilters.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-028",
+        "files_touched": [
+            "backend/app/models/raw_material.py",
+            "backend/app/core/database.py",
+            "backend/app/schemas/__init__.py",
+            "backend/app/routes/raw_materials.py",
+            "backend/app/routes/dashboard.py",
+            "backend/app/routes/production.py",
+            "frontend/pages/production.html",
+            "frontend/pages/raw-materials.html"
+        ],
+        "severity": "medium",
     },
 ]
 

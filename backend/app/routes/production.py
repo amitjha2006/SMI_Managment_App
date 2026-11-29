@@ -37,13 +37,11 @@ router = APIRouter()
 
 
 @router.get("/production/entries")
-def list_production_entries(db: Session = Depends(get_db)):
-    entries = (
-        db.query(ProductionEntry)
-        .filter(ProductionEntry.is_archived == False)
-        .order_by(ProductionEntry.id.desc())
-        .all()
-    )
+def list_production_entries(include_archived: bool = False, db: Session = Depends(get_db)):
+    q = db.query(ProductionEntry)
+    if not include_archived:
+        q = q.filter(ProductionEntry.is_archived == False)
+    entries = q.order_by(ProductionEntry.id.desc()).all()
     return [_entry_dict(e, db) for e in entries]
 
 

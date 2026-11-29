@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-033 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-034 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -408,6 +408,20 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_at": None,
         "approved_by": None,
         "commit": "APPROVED: BUG-033",
+        "files_touched": [
+            "backend/app/routes/employees.py",
+            "frontend/pages/payroll.html"
+        ],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-034",
+        "title": "Payroll advances/deductions/leaves - wrong field names + missing days calculation",
+        "description": "Frontend sent wrong field names to /advances (advance_amount/given_date instead of employee_id/date/amount) and /deductions (amount/deduction_type/period_month instead of employee_id/date/amount). Backend record_leave() didn't set days field (nullable=False) causing 500 error. Fixed frontend to send correct field names and URLs; backend record_leave() now calculates days from start_date/end_date.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-034",
         "files_touched": [
             "backend/app/routes/employees.py",
             "frontend/pages/payroll.html"

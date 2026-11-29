@@ -217,11 +217,15 @@ def record_leave(payload: dict, request: Request, db: Session = Depends(get_db))
     if not employee_id or not start_date or not end_date or not leave_type:
         raise HTTPException(status_code=400, detail="employee_id, start_date, end_date, leave_type required")
     from datetime import datetime
+    start = datetime.fromisoformat(start_date).date()
+    end = datetime.fromisoformat(end_date).date()
+    days = (end - start).days + 1
     leave = Leave(
         employee_id=employee_id,
-        start_date=datetime.fromisoformat(start_date).date(),
-        end_date=datetime.fromisoformat(end_date).date(),
+        start_date=start,
+        end_date=end,
         leave_type=leave_type,
+        days=days,
     )
     db.add(leave)
     _audit(db, request, "employees", "leave_create", record=leave, record_type="leave", new_values={"employee_id": employee_id, "leave_type": leave_type})

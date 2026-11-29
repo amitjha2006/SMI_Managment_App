@@ -362,9 +362,9 @@
       const amt = parseFloat(document.getElementById("pe-adv-amt").value);
       if (!id || !(amt > 0)) { setMsg("pe-msg", "Enter an amount above zero.", true); return; }
       try {
-        await window.UI.api(`/employees/${id}/advances`, {
+        await window.UI.api("/advances", {
           method: "POST",
-          body: { advance_amount: amt, given_date: document.getElementById("pe-adv-date").value },
+          body: { employee_id: id, date: document.getElementById("pe-adv-date").value, amount: amt },
         });
         document.getElementById("pe-adv-amt").value = "";
         setMsg("pe-msg", "Advance recorded.");
@@ -377,12 +377,13 @@
       const amt = parseFloat(document.getElementById("pe-ded-amt").value);
       if (!id || !(amt > 0)) { setMsg("pe-msg", "Enter an amount above zero.", true); return; }
       try {
-        await window.UI.api(`/employees/${id}/deductions`, {
+        await window.UI.api("/deductions", {
           method: "POST",
           body: {
+            employee_id: id,
+            date: document.getElementById("pe-adv-date").value,
             amount: amt,
             deduction_type: document.getElementById("pe-ded-type").value,
-            period_month: period() || null,
           },
         });
         document.getElementById("pe-ded-amt").value = "";

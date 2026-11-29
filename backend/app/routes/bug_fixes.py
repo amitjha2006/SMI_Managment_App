@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-034 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-035 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -422,6 +422,20 @@ _PRESEEDED: list[dict[str, Any]] = [
         "approved_at": None,
         "approved_by": None,
         "commit": "APPROVED: BUG-034",
+        "files_touched": [
+            "backend/app/routes/employees.py",
+            "frontend/pages/payroll.html"
+        ],
+        "severity": "high",
+    },
+    {
+        "id": "BUG-035",
+        "title": "Payroll advances/deductions - wrong column name + wrong frontend URLs",
+        "description": "Backend record_advance() set date= on EmployeeAdvance model which has given_date column (not date), causing 500 error. Frontend called GET /employees/{id}/advances and /employees/{id}/deductions but backend only has /advances and /deductions (no per-employee paths). Fixed record_advance() to use given_date=; fixed frontend to call /advances?employee_id= and /deductions?employee_id=.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-035",
         "files_touched": [
             "backend/app/routes/employees.py",
             "frontend/pages/payroll.html"

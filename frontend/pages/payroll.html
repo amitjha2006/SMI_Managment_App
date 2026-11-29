@@ -307,8 +307,8 @@
       try {
         const [att, adv, ded, lv] = await Promise.all([
           window.UI.api(`/employees/${id}/attendance?month=` + encodeURIComponent(p)),
-          window.UI.api(`/employees/${id}/advances`),
-          window.UI.api(`/employees/${id}/deductions`),
+          window.UI.api(`/advances?employee_id=` + id),
+          window.UI.api(`/deductions?employee_id=` + id),
           window.UI.api(`/employees/${id}/leaves`),
         ]);
         document.getElementById("pe-att-rows").innerHTML = att.length
@@ -398,9 +398,9 @@
       const to = document.getElementById("pe-lv-to").value;
       if (!id || !from || !to) { setMsg("pe-msg", "Pick the employee and both dates.", true); return; }
       try {
-        await window.UI.api(`/employees/${id}/leaves`, {
+        await window.UI.api("/leaves", {
           method: "POST",
-          body: { start_date: from, end_date: to, leave_type: document.getElementById("pe-lv-type").value },
+          body: { employee_id: id, start_date: from, end_date: to, leave_type: document.getElementById("pe-lv-type").value },
         });
         setMsg("pe-msg", "Leave requested, waiting for approval.");
         await loadEmployeePayroll();

@@ -223,5 +223,16 @@
       "frontend/pages/payroll.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-035": {
+    "title": "Payroll advances/deductions - wrong column name + wrong frontend URLs",
+    "description": "Backend record_advance() set date= on EmployeeAdvance model which has given_date column (not date), causing 500 error. Frontend called GET /employees/{id}/advances and /employees/{id}/deductions but backend only has /advances and /deductions (no per-employee paths). Fixed record_advance() to use given_date=; fixed frontend to call /advances?employee_id= and /deductions?employee_id=.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-035",
+    "files": [
+      "backend/app/routes/employees.py",
+      "frontend/pages/payroll.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

@@ -521,6 +521,56 @@ def archive_production_entry(entry_id: int, request: Request, db: Session = Depe
     reason = ""
     if not _archive_record(db, request, e, "production", "production_entry"):
         raise HTTPException(status_code=409, detail="Production entry already archived")
+
+    # Reverse finished product stock: for each PRODUCTION movement posted
+    # against this entry, add a matching ADJUSTMENT movement with negative qty
+    # so the finished goods balance backs out. The raw material consumption
+    # posted at save time is also reversed.
+    from backend.app.models import ProductionConsumedMaterial
+    movements = (
+        db.query(FinishedProductStockMovement)
+        .filter(
+            FinishedProductStockMovement.reference_type == "production_entry",
+            FinishedProductStockMovement.reference_id == entry_id,
+            FinishedProductStockMovement.movement_type == FinishedProductMovementType.PRODUCTION,
+        )
+        .all()
+    )
+    for m in movements:
+        db.add(FinishedProductStockMovement(
+            product_id=m.product_id,
+            packaging_size_id=m.packaging_size_id,
+            movement_type=FinishedProductMovementType.ADJUSTMENT,
+            reference_type="production_entry",
+            reference_id=entry_id,
+            quantity=-(m.quantity or 0),
+            packets=-(m.packets or 0),
+            notes=f"Reversed production stock for archived entry {entry_id}",
+            movement_date=_ist_wall(),
+            created_by=_current_user(db, request).id if _current_user(db, request) else None,
+        ))
+
+    # Reverse raw material consumption: add back consumed stock
+    consumed = (
+        db.query(ProductionConsumedMaterial)
+        .filter(ProductionConsumedMaterial.production_entry_id == entry_id)
+        .all()
+    )
+    for cm in consumed:
+        rm = db.query(RawMaterial).filter(RawMaterial.id == cm.raw_material_id).first()
+        if rm:
+            rm.current_stock = (rm.current_stock or 0) + (cm.quantity_kg or 0)
+            db.add(RawMaterialStockMovement(
+                raw_material_id=cm.raw_material_id,
+                movement_type="adjustment",
+                reference_type="production_entry",
+                reference_id=entry_id,
+                quantity=(cm.quantity_kg or 0),
+                notes=f"Reversed raw material consumption for archived entry {entry_id}",
+                movement_date=_ist_wall(),
+                created_by=_current_user(db, request).id if _current_user(db, request) else None,
+            ))
+
     _audit(db, request, "production", "archive", record=e, record_type="production_entry", old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": entry_id}

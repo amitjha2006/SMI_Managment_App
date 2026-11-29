@@ -331,12 +331,12 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         .count()
     )
 
-    # Production today (kg), created today on the IST wall clock
+    # Production today (kg), by production_date (the business date of the run)
     production_today_kg = (
         db.query(func.sum(ProductionEntry.target_quantity))
         .filter(
-            ProductionEntry.created_at >= today,
-            ProductionEntry.created_at < today + timedelta(days=1),
+            ProductionEntry.production_date >= today,
+            ProductionEntry.production_date < today + timedelta(days=1),
             ProductionEntry.is_archived == False,  # noqa: E712
         )
         .scalar()
@@ -377,17 +377,17 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 
 @router.get("/dashboard/production-today")
 def production_today(db: Session = Depends(get_db)):
-    """Production entries created today (IST wall clock)."""
+    """Production entries for today (by production_date business date)."""
     from datetime import date
     today = _ist_wall().date()
     entries = (
         db.query(ProductionEntry)
         .filter(
-            ProductionEntry.created_at >= today,
-            ProductionEntry.created_at < today + timedelta(days=1),
+            ProductionEntry.production_date >= today,
+            ProductionEntry.production_date < today + timedelta(days=1),
             ProductionEntry.is_archived == False,  # noqa: E712
         )
-        .order_by(ProductionEntry.created_at.desc())
+        .order_by(ProductionEntry.production_date.desc())
         .all()
     )
     return [

@@ -160,5 +160,15 @@
       "frontend/pages/raw-materials.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-029": {
+    "title": "Monthly Product Sales table column widths sized to data content",
+    "description": "Monthly Product Sales pivot table columns were forced wide by long product-name header text (white-space: nowrap on th) even though data cells contain short numbers. Changed .analysis-table to table-layout: auto so columns size to cell content, and thead th to white-space: normal so long product names wrap instead of forcing column width. Numeric td cells keep white-space: nowrap for clean right-aligned numbers.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-029",
+    "files": [
+      "frontend/pages/monthly-sales.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

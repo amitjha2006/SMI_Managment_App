@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-028 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-029 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -346,6 +346,19 @@ _PRESEEDED: list[dict[str, Any]] = [
             "frontend/pages/raw-materials.html"
         ],
         "severity": "medium",
+    },
+    {
+        "id": "BUG-029",
+        "title": "Monthly Product Sales table column widths sized to data content",
+        "description": "Monthly Product Sales pivot table columns were forced wide by long product-name header text (white-space: nowrap on th) even though data cells contain short numbers. Changed .analysis-table to table-layout: auto so columns size to cell content, and thead th to white-space: normal so long product names wrap instead of forcing column width. Numeric td cells keep white-space: nowrap for clean right-aligned numbers.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-029",
+        "files_touched": [
+            "frontend/pages/monthly-sales.html"
+        ],
+        "severity": "low",
     },
 ]
 

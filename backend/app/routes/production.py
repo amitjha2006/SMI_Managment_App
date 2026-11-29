@@ -526,11 +526,13 @@ def archive_production_entry(entry_id: int, request: Request, db: Session = Depe
     # against this entry, add a matching ADJUSTMENT movement with negative qty
     # so the finished goods balance backs out. The raw material consumption
     # posted at save time is also reversed.
+    # Note: create_production_entry posts with reference_type="production_entry"
+    # while pack_production_entry posts with reference_type="production".
     from backend.app.models import ProductionConsumedMaterial
     movements = (
         db.query(FinishedProductStockMovement)
         .filter(
-            FinishedProductStockMovement.reference_type == "production_entry",
+            FinishedProductStockMovement.reference_type.in_(["production_entry", "production"]),
             FinishedProductStockMovement.reference_id == entry_id,
             FinishedProductStockMovement.movement_type == FinishedProductMovementType.PRODUCTION,
         )

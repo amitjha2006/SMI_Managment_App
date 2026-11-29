@@ -279,6 +279,7 @@ def record_deduction(payload: dict, request: Request, db: Session = Depends(get_
         employee_id = (payload or {}).get("employee_id")
         date_str = (payload or {}).get("date")
         amount = (payload or {}).get("amount")
+        deduction_type = (payload or {}).get("deduction_type") or "other"
         reason = (payload or {}).get("reason")
         if not employee_id or not date_str or amount is None:
             raise HTTPException(status_code=400, detail="employee_id, date, amount required")
@@ -286,6 +287,7 @@ def record_deduction(payload: dict, request: Request, db: Session = Depends(get_
             employee_id=employee_id,
             date=datetime.fromisoformat(date_str),
             amount=amount,
+            deduction_type=deduction_type,
             reason=reason,
         )
         db.add(ded)

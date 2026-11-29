@@ -361,7 +361,7 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
             EmployeeAdvance.given_date >= period_start,
             EmployeeAdvance.given_date <= period_end,
         ).all()
-        total_advances = sum(float(a.amount or 0) for a in emp_advances)
+        total_advances = sum(float(a.advance_amount or 0) for a in emp_advances)
 
         net_pay = gross - total_advances - total_deductions
 
@@ -462,7 +462,7 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
             EmployeeAdvance.given_date >= period_start,
             EmployeeAdvance.given_date <= period_end,
         ).all()
-        total_advances = sum(float(a.amount or 0) for a in emp_advances)
+        total_advances = sum(float(a.advance_amount or 0) for a in emp_advances)
 
         net = gross - total_advances - total_deductions
 

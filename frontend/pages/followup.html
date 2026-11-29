@@ -34,7 +34,11 @@
     if (!num) {
       return `<button class="btn btn-sm btn-wa" data-block-reason="No usable mobile number for ${esc(r.customer_name)} — update it on the Customers page first.">WhatsApp</button>`;
     }
-    const text = "Hello " + (r.customer_name || "") + ", this is Shresth Masala Industry. "
+    const text = "नमस्ते " + (r.customer_name || "") + ", यह Shresth Masala Industry से है। "
+      + "आपका बकाया " + window.UI.money(r.total_outstanding)
+      + (r.oldest_challan_date ? " (पहला बकाया " + window.UI.dateTimeText(r.oldest_challan_date) + ")" : "")
+      + "। कृपया जल्द भुगतान करें।\n\n"
+      + "Hello " + (r.customer_name || "") + ", this is Shresth Masala Industry. "
       + "Your outstanding balance is " + window.UI.money(r.total_outstanding)
       + (r.oldest_challan_date ? " (oldest due " + window.UI.dateTimeText(r.oldest_challan_date) + ")" : "")
       + ". Please pay at the earliest.";

@@ -180,5 +180,15 @@
       "backend/app/routes/reports.py"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-031": {
+    "title": "Dues Follow-up WhatsApp message in Hindi and English",
+    "description": "The WhatsApp reminder message in the Dues Follow-up page was English-only. Changed to a bilingual message (Hindi first, then English) so operators can send reminders in both languages to customers.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-031",
+    "files": [
+      "frontend/pages/followup.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

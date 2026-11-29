@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-030 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-031 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -372,6 +372,19 @@ _PRESEEDED: list[dict[str, Any]] = [
             "backend/app/routes/reports.py"
         ],
         "severity": "high",
+    },
+    {
+        "id": "BUG-031",
+        "title": "Dues Follow-up WhatsApp message in Hindi and English",
+        "description": "The WhatsApp reminder message in the Dues Follow-up page was English-only. Changed to a bilingual message (Hindi first, then English) so operators can send reminders in both languages to customers.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-031",
+        "files_touched": [
+            "frontend/pages/followup.html"
+        ],
+        "severity": "low",
     },
 ]
 

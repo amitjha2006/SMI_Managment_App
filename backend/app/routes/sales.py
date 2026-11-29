@@ -1008,11 +1008,15 @@ def create_customer_payment(payload: dict, request: Request, db: Session = Depen
     if not ch:
         raise HTTPException(status_code=404, detail="Challan not found")
     
-    # Parse date
+    # Parse date — store full datetime (not just date) so dashboard month
+    # comparisons (payment_date >= month_start) work correctly. Storing a
+    # bare date object in a DateTime(timezone=True) column can cause SQLite
+    # to store a date string ("2026-11-01") which fails >= comparison against
+    # a datetime string ("2026-11-01 00:00:00") on the 1st of the month.
     if isinstance(payment_date, str):
-        payment_date = datetime.fromisoformat(payment_date).date()
+        payment_date = datetime.fromisoformat(payment_date)
     elif payment_date is None:
-        payment_date = _ist_wall().date()
+        payment_date = _ist_wall()
     
     pay = CustomerPayment(
         challan_id=ch.id,

@@ -1391,7 +1391,7 @@ def create_expense(payload: dict, request: Request, db: Session = Depends(get_db
 
     if not date_str:
         raise HTTPException(status_code=400, detail="date required")
-    exp_date = datetime.fromisoformat(date_str).date()
+    exp_date = datetime.fromisoformat(date_str)  # store full datetime, not just date
 
     exp = Expense(
         category_id=category_id,

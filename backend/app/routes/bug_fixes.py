@@ -442,6 +442,22 @@ _PRESEEDED: list[dict[str, Any]] = [
         ],
         "severity": "high",
     },
+    {
+        "id": "BUG-045",
+        "title": "Dashboard cash flow KPI shows wrong data",
+        "description": "CustomerPayment.payment_date, Expense.date stored as bare date objects (.date()) in DateTime(timezone=True) columns, causing SQLite date-string comparison to fail against datetime month_start on the 1st of the month. Dashboard also compared Expense.date against month_start.date() (date) instead of month_start (datetime). Fixed by storing full datetimes and using consistent month_start (datetime) comparison in all three cash-flow queries.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-045",
+        "files_touched": [
+            "backend/app/routes/sales.py",
+            "backend/app/routes/purchase.py",
+            "backend/app/routes/reports.py",
+            "backend/app/routes/dashboard.py"
+        ],
+        "severity": "high",
+    },
 ]
 
 

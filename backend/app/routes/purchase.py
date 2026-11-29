@@ -321,7 +321,7 @@ def create_purchase_invoice(invoice: PurchaseInvoiceCreate, request: Request, db
     # Create expense entries for transport and other charges so they appear
     # in the expense list. These are merchant-side costs (freight, hamali,
     # weighing, etc.) incurred when goods are received.
-    inv_date = inv.invoice_date.date() if hasattr(inv.invoice_date, "date") else inv.invoice_date
+    inv_date = inv.invoice_date  # already DateTime; don't strip to date
     if transport > 0:
         transport_cat = _find_or_create_expense_category(db, "Transport")
         db.add(Expense(

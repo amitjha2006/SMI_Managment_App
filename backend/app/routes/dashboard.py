@@ -288,7 +288,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     paid = (
         db.query(func.sum(Expense.amount))
         .filter(Expense.is_archived == False)  # noqa: E712
-        .filter(Expense.date >= month_start.date())
+        .filter(Expense.date >= month_start)
         .scalar()
         or Decimal("0")
     ) + (

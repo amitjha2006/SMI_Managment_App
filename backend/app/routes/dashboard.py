@@ -256,16 +256,26 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         .count()
     )
 
-    # Pending customer dues: distinct challans with outstanding balance (not
-    # invoices - multiple invoices per challan would double-count otherwise).
-    pending_challans = set()
-    pending_invoices_amount = Decimal("0")
-    for inv in db.query(SalesInvoice).filter(SalesInvoice.is_archived == False).all():  # noqa: E712
-        ch = inv.challan
-        if ch and not ch.is_archived and ch.outstanding_amount and ch.outstanding_amount > 0:
-            pending_challans.add(ch.id)
-            pending_invoices_amount += ch.outstanding_amount or Decimal("0")
-    pending_invoices_count = len(pending_challans)
+    # Pending customer dues: challans with outstanding balance (not invoices -
+    # querying challans directly avoids double-counting when multiple invoices
+    # link to one challan).
+    pending_challans_count = (
+        db.query(SalesChallan)
+        .filter(
+            SalesChallan.is_archived == False,  # noqa: E712
+            SalesChallan.outstanding_amount > 0,
+        )
+        .count()
+    )
+    pending_invoices_amount = (
+        db.query(func.sum(SalesChallan.outstanding_amount))
+        .filter(
+            SalesChallan.is_archived == False,  # noqa: E712
+            SalesChallan.outstanding_amount > 0,
+        )
+        .scalar()
+        or Decimal("0")
+    )
 
     # Cashflow this month (received vs paid)
     received = (
@@ -354,7 +364,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "receivables_overdue": receivables_overdue,
         "open_challans": ready_to_dispatch,
         "ready_to_dispatch": ready_to_dispatch,
-        "pending_invoices_count": pending_invoices_count,
+        "pending_invoices_count": pending_challans_count,
         "pending_invoices_amount": float(pending_invoices_amount),
         "cashflow_month": {"received": float(received), "paid": float(paid)},
         "cashflow_net": float(cashflow_net),

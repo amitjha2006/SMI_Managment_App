@@ -252,7 +252,7 @@ def record_advance(payload: dict, request: Request, db: Session = Depends(get_db
     from datetime import datetime
     adv = EmployeeAdvance(
         employee_id=employee_id,
-        given_date=datetime.fromisoformat(date_str).date(),
+        given_date=datetime.fromisoformat(date_str),
         amount=amount,
     )
     db.add(adv)
@@ -281,7 +281,7 @@ def record_deduction(payload: dict, request: Request, db: Session = Depends(get_
     from datetime import datetime
     ded = Deduction(
         employee_id=employee_id,
-        date=datetime.fromisoformat(date_str).date(),
+        date=datetime.fromisoformat(date_str),
         amount=amount,
         reason=reason,
     )

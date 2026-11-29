@@ -220,7 +220,7 @@
       if (!p) { setMsg("pay-msg", "Choose a month first.", true); return; }
       setMsg("pay-msg", "Working it out…");
       try {
-        const d = await window.UI.api("/payroll/run?period=" + encodeURIComponent(p));
+        const d = await window.UI.api("/payroll/preview?period=" + encodeURIComponent(p));
         renderPreview(d);
         setMsg("pay-msg", "");
       } catch (e) {

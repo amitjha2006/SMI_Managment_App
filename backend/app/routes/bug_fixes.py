@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-032 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-033 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -399,6 +399,20 @@ _PRESEEDED: list[dict[str, Any]] = [
             "frontend/pages/production-history.html"
         ],
         "severity": "medium",
+    },
+    {
+        "id": "BUG-033",
+        "title": "Payroll page broken - preview endpoint missing + run_payroll rejects body",
+        "description": "The Payroll page crashed with \"Cannot read properties of undefined (reading 'length')\" because GET /payroll/preview did not exist (frontend called it) and POST /payroll/run rejected period from the body (only query param accepted). Added GET /payroll/preview returning {period, lines, totals}; POST /payroll/run now reads period from both query parameter and body; run_payroll validates period and creates SalaryPayment records with uniqueness guard.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-033",
+        "files_touched": [
+            "backend/app/routes/employees.py",
+            "frontend/pages/payroll.html"
+        ],
+        "severity": "high",
     },
 ]
 

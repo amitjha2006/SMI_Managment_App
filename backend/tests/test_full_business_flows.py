@@ -681,16 +681,14 @@ class TestPayrollProtection:
         
         # First run
         m.payroll_run({
-            "period_start": "2026-09-01",
-            "period_end": "2026-09-30",
+            "period": "2026-09",
             "employee_ids": [emp.id]
         }, _req(), db)
         
         # Second run for same period/employee
         with pytest.raises(Exception) as exc_info:
             m.payroll_run({
-                "period_start": "2026-09-01",
-                "period_end": "2026-09-30",
+                "period": "2026-09",
                 "employee_ids": [emp.id]
             }, _req(), db)
         

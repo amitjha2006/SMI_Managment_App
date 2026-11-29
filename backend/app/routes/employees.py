@@ -306,58 +306,265 @@ def list_payroll(
     return q.order_by(SalaryPayment.period_end.desc()).all()
 
 
+@router.get("/payroll/preview")
+def payroll_preview(period: str, db: Session = Depends(get_db)):
+    """Preview payroll for a period without creating records.
+    
+    Returns {period, lines: [...], totals: {net_pay}} matching the frontend
+    payroll preview contract.
+    """
+    try:
+        period_start = datetime.strptime(period, "%Y-%m").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="period must be YYYY-MM")
+
+    # Last day of month
+    if period_start.month == 12:
+        period_end = date(period_start.year + 1, 1, 1) - timedelta(days=1)
+    else:
+        period_end = date(period_start.year, period_start.month + 1, 1) - timedelta(days=1)
+
+    period_month = period_start.strftime("%Y-%m")
+
+    # Already-paid employees for this period
+    existing = db.query(SalaryPayment).filter(
+        SalaryPayment.period_month == period_month,
+        SalaryPayment.is_archived == False,
+    ).all()
+    paid_ids = {p.employee_id for p in existing}
+    paid_net_map = {p.employee_id: float(p.net_pay or 0) for p in existing}
+
+    employees = db.query(Employee).filter(
+        Employee.status == EmployeeStatus.ACTIVE,
+        Employee.is_archived == False,
+    ).all()
+
+    lines = []
+    for emp in employees:
+        gross = float(emp.salary or 0)
+
+        # Deductions in period
+        emp_deductions = db.query(Deduction).filter(
+            Deduction.employee_id == emp.id,
+            Deduction.date >= period_start,
+            Deduction.date <= period_end,
+            Deduction.is_applied == False,
+        ).all()
+        total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
+        deduction_count = len(emp_deductions)
+
+        # Advances - total outstanding (all time) and recovered this period
+        emp_advances = db.query(EmployeeAdvance).filter(
+            EmployeeAdvance.employee_id == emp.id,
+            EmployeeAdvance.is_archived == False,
+        ).all()
+        advance_outstanding_before = sum(float(a.outstanding or 0) for a in emp_advances)
+
+        period_advances = db.query(EmployeeAdvance).filter(
+            EmployeeAdvance.employee_id == emp.id,
+            EmployeeAdvance.given_date >= period_start,
+            EmployeeAdvance.given_date <= period_end,
+            EmployeeAdvance.is_archived == False,
+        ).all()
+        advance_recovered = sum(float(a.amount or 0) for a in period_advances)
+
+        advance_outstanding_after = advance_outstanding_before - advance_recovered
+        advance_carry_forward = advance_outstanding_after > 0
+
+        # Attendance
+        att_records = db.query(Attendance).filter(
+            Attendance.employee_id == emp.id,
+            Attendance.date >= period_start,
+            Attendance.date <= period_end,
+        ).all()
+        marked_days = len(att_records)
+        present = sum(1 for a in att_records if a.status == "present")
+        absent = sum(1 for a in att_records if a.status == "absent")
+
+        net_pay = gross - total_deductions - advance_recovered
+        already_paid = emp.id in paid_ids
+        paid_net = paid_net_map.get(emp.id, 0) if already_paid else 0
+
+        lines.append({
+            "employee_id": emp.id,
+            "name": emp.name,
+            "employee_code": emp.employee_id,
+            "basic": gross,
+            "deductions": total_deductions,
+            "deduction_count": deduction_count,
+            "advance_outstanding_before": advance_outstanding_before,
+            "advance_recovered": advance_recovered,
+            "advance_carry_forward": advance_carry_forward,
+            "advance_outstanding_after": advance_outstanding_after,
+            "net_pay": net_pay,
+            "attendance": {
+                "marked_days": marked_days,
+                "present": present,
+                "absent": absent,
+            },
+            "already_paid": already_paid,
+            "paid_net": paid_net,
+        })
+
+    total_net_pay = sum(l["net_pay"] for l in lines)
+
+    return {
+        "period": period_month,
+        "lines": lines,
+        "totals": {"net_pay": total_net_pay},
+    }
+
+
+@router.get("/payroll/preview")
+def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
+    """Preview payroll for a period without creating records. Returns
+    {period, lines: [...], totals: {net_pay}} matching the frontend payroll
+    preview contract."""
+    from datetime import date, datetime
+    if period:
+        try:
+            period_start = datetime.strptime(period, "%Y-%m").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="period must be YYYY-MM")
+    else:
+        today = _ist_wall().date()
+        period_start = date(today.year, today.month, 1)
+
+    if period_start.month == 12:
+        period_end = date(period_start.year + 1, 1, 1) - timedelta(days=1)
+    else:
+        period_end = date(period_start.year, period_start.month + 1, 1) - timedelta(days=1)
+
+    period_month = period_start.strftime("%Y-%m")
+
+    employees = db.query(Employee).filter(
+        Employee.status == EmployeeStatus.ACTIVE,
+        Employee.is_archived == False,
+    ).all()
+
+    lines = []
+    for emp in employees:
+        gross = float(emp.salary or 0)
+
+        emp_deductions = db.query(Deduction).filter(
+            Deduction.employee_id == emp.id,
+            Deduction.date >= period_start,
+            Deduction.date <= period_end,
+            Deduction.is_applied == False,
+        ).all()
+        total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
+        deduction_count = len(emp_deductions)
+
+        emp_advances = db.query(EmployeeAdvance).filter(
+            EmployeeAdvance.employee_id == emp.id,
+            EmployeeAdvance.given_date >= period_start,
+            EmployeeAdvance.given_date <= period_end,
+        ).all()
+        total_advances = sum(float(a.amount or 0) for a in emp_advances)
+
+        net_pay = gross - total_advances - total_deductions
+
+        # Already-paid check
+        already_paid = db.query(SalaryPayment).filter(
+            SalaryPayment.employee_id == emp.id,
+            SalaryPayment.period_month == period_month,
+            SalaryPayment.is_archived == False,
+        ).first()
+
+        lines.append({
+            "employee_id": emp.id,
+            "name": emp.name,
+            "employee_code": emp.employee_id,
+            "basic": gross,
+            "deductions": total_deductions,
+            "deduction_count": deduction_count,
+            "advance_outstanding_before": total_advances,
+            "advance_recovered": total_advances,
+            "advance_carry_forward": total_advances > 0,
+            "advance_outstanding_after": total_advances,
+            "net_pay": net_pay,
+            "attendance": {
+                "marked_days": 0,
+                "present": 0,
+                "absent": 0,
+            },
+            "already_paid": bool(already_paid),
+            "paid_net": float(already_paid.net_pay or 0) if already_paid else 0,
+        })
+
+    total_net_pay = sum(l["net_pay"] for l in lines)
+
+    return {
+        "period": period_month,
+        "lines": lines,
+        "totals": {"net_pay": total_net_pay},
+    }
+
+
 @router.post("/payroll/run")
 def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), period: str | None = None):
-    """Run payroll for a period (admin/manager only). Reads period_start,
-    period_end and optional employee_ids from the body. fall back to the current month if no period is given."""
+    """Run payroll for a period (admin/manager only). Reads period (YYYY-MM)
+    as a query parameter and optional employee_ids from the body. Creates
+    SalaryPayment records. fall back to the current month if no period is given."""
     payload = body or {}
-    period_start = payload.get("period_start")
-    period_end = payload.get("period_end")
     employee_ids = payload.get("employee_ids")  # optional: specific employees
-    if not period_start or not period_end:
-        raise HTTPException(status_code=400, detail="period_start and period_end required")
+    
+    # Period from query parameter or body
+    if not period:
+        period = payload.get("period")
+    
+    if period:
+        try:
+            period_start = datetime.strptime(period, "%Y-%m").date()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="period must be YYYY-MM")
+    else:
+        today = _ist_wall().date()
+        period_start = date(today.year, today.month, 1)
 
-    from datetime import datetime
-    period_start_dt = datetime.fromisoformat(period_start).date()
-    period_end_dt = datetime.fromisoformat(period_end).date()
+    if period_start.month == 12:
+        period_end = date(period_start.year + 1, 1, 1) - timedelta(days=1)
+    else:
+        period_end = date(period_start.year, period_start.month + 1, 1) - timedelta(days=1)
 
-    employees = db.query(Employee).filter(Employee.status == EmployeeStatus.ACTIVE).all()
+    period_month = period_start.strftime("%Y-%m")
+
+    # Already-paid employees for this period
+    existing = db.query(SalaryPayment).filter(
+        SalaryPayment.period_month == period_month,
+        SalaryPayment.is_archived == False,
+    ).all()
+    paid_ids = {p.employee_id for p in existing}
+    skipped = [p.employee_id for p in existing]
+
+    employees = db.query(Employee).filter(
+        Employee.status == EmployeeStatus.ACTIVE,
+        Employee.is_archived == False,
+    ).all()
     if employee_ids:
         employees = [e for e in employees if e.id in employee_ids]
 
     created = []
     for emp in employees:
-        # Calculate gross from single salary field
-        gross = emp.salary or 0
+        gross = float(emp.salary or 0)
 
-        # Get advances in period
-        advances = db.query(EmployeeAdvance).filter(
-            EmployeeAdvance.employee_id == emp.id,
-            EmployeeAdvance.given_date >= period_start_dt,
-            EmployeeAdvance.given_date <= period_end_dt,
-        ).all()
-        total_advances = sum(float(a.amount or 0) for a in advances)
-
-        # Get deductions in period
-        deductions = db.query(Deduction).filter(
+        emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
-            Deduction.date >= period_start_dt,
-            Deduction.date <= period_end_dt,
+            Deduction.date >= period_start,
+            Deduction.date <= period_end,
+            Deduction.is_applied == False,
         ).all()
-        total_deductions = sum(float(d.amount or 0) for d in deductions)
+        total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
 
-        # Attendance days
-        working_days = db.query(Attendance).filter(
-            Attendance.employee_id == emp.id,
-            Attendance.date >= period_start_dt,
-            Attendance.date <= period_end_dt,
-            Attendance.status.in_(["present", "half_day"]),
-        ).count()
+        emp_advances = db.query(EmployeeAdvance).filter(
+            EmployeeAdvance.employee_id == emp.id,
+            EmployeeAdvance.given_date >= period_start,
+            EmployeeAdvance.given_date <= period_end,
+        ).all()
+        total_advances = sum(float(a.amount or 0) for a in emp_advances)
 
-        # Simple calculation: gross - advances - deductions
         net = gross - total_advances - total_deductions
 
-        period_month = period_start_dt.strftime("%Y-%m")
         payment = SalaryPayment(
             employee_id=emp.id,
             payment_date=_ist_wall(),
@@ -372,9 +579,15 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
         db.add(payment)
         created.append(payment)
 
-    _audit(db, request, "payroll", "run", record_type="payroll_run", new_values={"period_start": period_start, "period_end": period_end, "count": len(created)})
     db.commit()
-    return {"status": "completed", "count": len(created), "payments": [{"id": p.id, "employee_id": p.employee_id, "net": float(p.net_pay or 0)} for p in created]}
+
+    _audit(db, request, "payroll", "run", record_type="payroll_run", new_values={"period": period, "period_month": period_month, "count": len(created)})
+
+    return {
+        "paid": [{"id": p.id, "employee_id": p.employee_id, "net": float(p.net_pay or 0)} for p in created],
+        "total_net": sum(float(p.net_pay or 0) for p in created),
+        "skipped_already_paid": skipped,
+    }
 
 
 @router.delete("/payroll/payments/{payment_id}")

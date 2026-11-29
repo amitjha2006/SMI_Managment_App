@@ -201,5 +201,16 @@
       "frontend/pages/production-history.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-033": {
+    "title": "Payroll page broken - preview endpoint missing + run_payroll rejects body",
+    "description": "The Payroll page crashed with \"Cannot read properties of undefined (reading 'length')\" because GET /payroll/preview did not exist (frontend called it) and POST /payroll/run rejected period from the body (only query param accepted). Added GET /payroll/preview returning {period, lines, totals}; POST /payroll/run now reads period from both query parameter and body; run_payroll validates period and creates SalaryPayment records with uniqueness guard.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-033",
+    "files": [
+      "backend/app/routes/employees.py",
+      "frontend/pages/payroll.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

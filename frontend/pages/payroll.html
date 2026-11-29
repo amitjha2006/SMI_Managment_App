@@ -315,13 +315,14 @@
           ? att.map(a => `<tr><td>${window.UI.fmtDay(a.date)}</td>
               <td>${esc(a.status)}</td><td class="num">${num(a.hours_worked, 2)}</td></tr>`).join("")
           : `<tr><td colspan="3" style="color:var(--color-text-muted);">Nothing marked for ${esc(p)}.</td></tr>`;
-        document.getElementById("pe-adv-rows").innerHTML = adv.advances.length
-          ? adv.advances.map(a => `<tr><td>${window.UI.fmtDay(a.given_date)}</td>
+        const totalOutstanding = adv.reduce((sum, a) => sum + (a.outstanding || 0), 0);
+        document.getElementById("pe-adv-rows").innerHTML = adv.length
+          ? adv.map(a => `<tr><td>${window.UI.fmtDay(a.given_date)}</td>
               <td class="num">${window.UI.money(a.advance_amount)}</td>
               <td class="num">${window.UI.money(a.outstanding)}</td></tr>`).join("")
           : `<tr><td colspan="3" style="color:var(--color-text-muted);">No advances.</td></tr>`;
         document.getElementById("pe-adv-out").textContent =
-          "Outstanding: " + window.UI.money(adv.total_outstanding);
+          "Outstanding: " + window.UI.money(totalOutstanding);
         document.getElementById("pe-ded-rows").innerHTML = ded.length
           ? ded.map(d => `<tr><td>${esc(d.deduction_type)}</td>
               <td class="num">${window.UI.money(d.amount)}</td>

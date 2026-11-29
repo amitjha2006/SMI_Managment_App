@@ -192,8 +192,8 @@
     document.getElementById("emp-save-btn").textContent = "Save";
     document.getElementById("emp-msg").textContent = "";
     document.getElementById("emp-form").style.display = "block";
+    document.getElementById("emp-id").disabled = false;
     document.getElementById("emp-name").focus();
-  };
 
   window.cancelEmployeeForm = function () {
     editingEmployeeId = null;

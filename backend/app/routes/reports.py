@@ -512,6 +512,9 @@ def production_history(
             wpct = (wastage / consumed * 100) if consumed else 0.0
             rows.append({
                 "production_number": e.production_number,
+                "date": e.production_date.isoformat() if e.production_date else None,
+                "product": e.product.name if e.product else None,
+                "status": e.status.value if e.status else None,
                 "material": mat_name or "",
                 "consumed_kg": round(consumed, 2),
                 "wastage_kg": round(wastage, 2),

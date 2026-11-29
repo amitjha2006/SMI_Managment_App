@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-031 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-032 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -385,6 +385,20 @@ _PRESEEDED: list[dict[str, Any]] = [
             "frontend/pages/followup.html"
         ],
         "severity": "low",
+    },
+    {
+        "id": "BUG-032",
+        "title": "Production History page - missing date/product/status + bad wastage colors",
+        "description": "Production History table showed '--' in Date, Product and Status columns because production_history() did not return date, product_name or status per row. Also columns 9-10 (wastage) had blue background/white text that clashed with the existing red wastage coloring. Backend now returns production_date, product name and status per row; frontend removed the blue/white column styling so wastage keeps its red negative styling only.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-032",
+        "files_touched": [
+            "backend/app/routes/reports.py",
+            "frontend/pages/production-history.html"
+        ],
+        "severity": "medium",
     },
 ]
 

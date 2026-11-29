@@ -190,5 +190,16 @@
       "frontend/pages/followup.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-032": {
+    "title": "Production History page - missing date/product/status + bad wastage colors",
+    "description": "Production History table showed '--' in Date, Product and Status columns because production_history() did not return date, product_name or status per row. Also columns 9-10 (wastage) had blue background/white text that clashed with the existing red wastage coloring. Backend now returns production_date, product name and status per row; frontend removed the blue/white column styling so wastage keeps its red negative styling only.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-032",
+    "files": [
+      "backend/app/routes/reports.py",
+      "frontend/pages/production-history.html"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

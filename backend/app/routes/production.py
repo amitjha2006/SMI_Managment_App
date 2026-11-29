@@ -563,6 +563,7 @@ def archive_production_entry(entry_id: int, request: Request, db: Session = Depe
             db.add(RawMaterialStockMovement(
                 raw_material_id=cm.raw_material_id,
                 movement_type="adjustment",
+                unit=rm.unit or "kg",
                 reference_type="production_entry",
                 reference_id=entry_id,
                 quantity=(cm.quantity_kg or 0),

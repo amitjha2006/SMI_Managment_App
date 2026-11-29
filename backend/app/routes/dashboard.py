@@ -256,14 +256,16 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         .count()
     )
 
-    # Pending sales invoices: invoices whose challan still owes money
-    pending_invoices_count = 0
+    # Pending customer dues: distinct challans with outstanding balance (not
+    # invoices - multiple invoices per challan would double-count otherwise).
+    pending_challans = set()
     pending_invoices_amount = Decimal("0")
     for inv in db.query(SalesInvoice).filter(SalesInvoice.is_archived == False).all():  # noqa: E712
         ch = inv.challan
-        if ch and ch.outstanding_amount and ch.outstanding_amount > 0:
-            pending_invoices_count += 1
+        if ch and not ch.is_archived and ch.outstanding_amount and ch.outstanding_amount > 0:
+            pending_challans.add(ch.id)
             pending_invoices_amount += ch.outstanding_amount or Decimal("0")
+    pending_invoices_count = len(pending_challans)
 
     # Cashflow this month (received vs paid)
     received = (
@@ -309,6 +311,16 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     # Low stock items: raw materials below threshold + finished sizes below threshold
     low_stock_items = low_stock_count + low_pack_alerts
 
+    # Production pending: draft or in_progress production entries
+    production_pending = (
+        db.query(ProductionEntry)
+        .filter(
+            ProductionEntry.status.in_(("draft", "in_progress")),
+            ProductionEntry.is_archived == False,  # noqa: E712
+        )
+        .count()
+    )
+
     # Production today (kg), created today on the IST wall clock
     production_today_kg = (
         db.query(func.sum(ProductionEntry.target_quantity))
@@ -340,6 +352,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "payables_aging": payables_aging,
         "payables_overdue": payables_overdue,
         "receivables_overdue": receivables_overdue,
+        "open_challans": ready_to_dispatch,
         "ready_to_dispatch": ready_to_dispatch,
         "pending_invoices_count": pending_invoices_count,
         "pending_invoices_amount": float(pending_invoices_amount),
@@ -348,6 +361,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "low_pack_alerts": low_pack_alerts,
         "low_stock_items": low_stock_items,
         "production_today_kg": float(production_today_kg),
+        "production_pending": production_pending,
     }
 
 

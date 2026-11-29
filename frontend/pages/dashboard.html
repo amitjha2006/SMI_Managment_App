@@ -44,6 +44,8 @@
   <div class="stat-card" id="card-cash-flow"><h4><span class="stat-icon">💵</span> Cash Flow</h4><div class="stat-value" id="stat-cash">—</div><div class="stat-sub" id="stat-cash-sub">This month</div><a href="#/expenses" style="font-size:12px;">View expenses →</a></div>
   <div class="stat-card"><h4><span class="stat-icon">⚠️</span> Low Stock Items</h4><div class="stat-value" id="stat-low">—</div><div class="stat-sub" id="stat-low-sub">Below reorder level</div><a href="#/inventory" style="font-size:12px;">Review inventory →</a></div>
   <div class="stat-card"><h4><span class="stat-icon">🏭</span> Production Today</h4><div class="stat-value" id="stat-prod-today">—</div><div class="stat-sub" id="stat-prod-today-sub">Produced today</div><a href="#/production" style="font-size:12px;">View production →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon">📋</span> Open Challans</h4><div class="stat-value" id="stat-open-challans">—</div><div class="stat-sub">Awaiting dispatch/delivery</div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon">⏳</span> Production Pending</h4><div class="stat-value" id="stat-production-pending">—</div><div class="stat-sub">Draft or in-progress batches</div><a href="#/production" style="font-size:12px;">View production →</a></div>
   <p id="stat-error" role="status" style="grid-column:1/-1; margin:0; font-size:13px; color:var(--color-danger);"></p>
 </div>
 
@@ -340,6 +342,8 @@
         lowEl.style.color = lowCount > 0 ? "var(--color-warning)" : "";
       }
       set("stat-prod-today", fmtKg(data.production_today_kg));
+      set("stat-open-challans", data.open_challans || 0);
+      set("stat-production-pending", data.production_pending || 0);
     } catch (e) {
       console.error("Dashboard stats error", e);
       // Every card staying "—" looks like "no data"; say what actually failed

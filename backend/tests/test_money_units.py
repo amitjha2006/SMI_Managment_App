@@ -57,7 +57,7 @@ def test_payroll_money_cells_carry_rupees():
         "payroll still defines a local bare formatter"
     )
     for cell in ("window.UI.money(a.advance_amount)", "window.UI.money(a.outstanding)",
-                 "window.UI.money(d.amount)", "window.UI.money(adv.total_outstanding)"):
+                 "window.UI.money(d.amount)", "window.UI.money(totalOutstanding)"):
         assert cell in html, f"payroll cell not on the shared formatter: {cell}"
 
 

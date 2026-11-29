@@ -1,5 +1,5 @@
 """Bug fix registry — stored in ApplicationSetting and exposed via the
-``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-029 (all approved).
+``/bug-fixes`` routes. Pre-seeded with BUG-001 through BUG-030 (all approved).
 
 Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 """
@@ -359,6 +359,19 @@ _PRESEEDED: list[dict[str, Any]] = [
             "frontend/pages/monthly-sales.html"
         ],
         "severity": "low",
+    },
+    {
+        "id": "BUG-030",
+        "title": "Profit & Loss revenue excludes non-confirmed challan statuses",
+        "description": "profit_loss() filtered revenue to challans with status == 'confirmed' only, but the database stores statuses in UPPERCASE ('CONFIRMED', 'DELIVERED', 'DISPATCHED', 'PAID', 'PARTIALLY_PAID') so the case-sensitive comparison matched nothing or only the CONFIRMED subset (₹ 9,330). Changed to status != 'draft' so all completed challans (confirmed, paid, delivered, dispatched, partially paid) are included in revenue.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "APPROVED: BUG-030",
+        "files_touched": [
+            "backend/app/routes/reports.py"
+        ],
+        "severity": "high",
     },
 ]
 

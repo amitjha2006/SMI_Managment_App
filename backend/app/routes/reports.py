@@ -562,9 +562,9 @@ def profit_loss(
             q = q.filter(col < tdate)
         return q
 
-    # Revenue: confirmed sales challans
+    # Revenue: all confirmed/paid/dispatched sales challans (non-draft, non-archived)
     q_sales = _in_range(db.query(SalesChallan).filter(
-        SalesChallan.status == "confirmed",
+        SalesChallan.status != "draft",
         SalesChallan.is_archived == False,  # noqa: E712
     ), SalesChallan.challan_date)
     revenue = sum(float(ch.total_price or 0) for ch in q_sales.all())

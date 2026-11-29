@@ -170,5 +170,15 @@
       "frontend/pages/monthly-sales.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-030": {
+    "title": "Profit & Loss revenue excludes non-confirmed challan statuses",
+    "description": "profit_loss() filtered revenue to challans with status == 'confirmed' only, but the database stores statuses in UPPERCASE ('CONFIRMED', 'DELIVERED', 'DISPATCHED', 'PAID', 'PARTIALLY_PAID') so the case-sensitive comparison matched nothing or only the CONFIRMED subset (₹ 9,330). Changed to status != 'draft' so all completed challans (confirmed, paid, delivered, dispatched, partially paid) are included in revenue.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-030",
+    "files": [
+      "backend/app/routes/reports.py"
+    ],
+    "test_file": "backend/tests/test_purchase_invoice_charges.py"
   }
 }

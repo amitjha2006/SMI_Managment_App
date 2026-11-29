@@ -244,21 +244,24 @@ def list_advances(employee_id: int | None = None, db: Session = Depends(get_db))
 
 @router.post("/advances")
 def record_advance(payload: dict, request: Request, db: Session = Depends(get_db)):
-    employee_id = (payload or {}).get("employee_id")
-    date_str = (payload or {}).get("date")
-    amount = (payload or {}).get("amount")
-    if not employee_id or not date_str or amount is None:
-        raise HTTPException(status_code=400, detail="employee_id, date, amount required")
-    from datetime import datetime
-    adv = EmployeeAdvance(
-        employee_id=employee_id,
-        given_date=datetime.fromisoformat(date_str),
-        amount=amount,
-    )
-    db.add(adv)
-    _audit(db, request, "employees", "advance_create", record=adv, record_type="employee_advance", new_values={"employee_id": employee_id, "amount": float(amount)})
-    db.commit()
-    return {"status": "recorded", "id": adv.id}
+    try:
+        employee_id = (payload or {}).get("employee_id")
+        date_str = (payload or {}).get("date")
+        amount = (payload or {}).get("amount")
+        if not employee_id or not date_str or amount is None:
+            raise HTTPException(status_code=400, detail="employee_id, date, amount required")
+        adv = EmployeeAdvance(
+            employee_id=employee_id,
+            given_date=datetime.fromisoformat(date_str),
+            amount=amount,
+        )
+        db.add(adv)
+        _audit(db, request, "employees", "advance_create", record=adv, record_type="employee_advance", new_values={"employee_id": employee_id, "amount": float(amount)})
+        db.commit()
+        return {"status": "recorded", "id": adv.id}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to record advance: {str(e)}")
 
 
 # Deductions
@@ -272,23 +275,26 @@ def list_deductions(employee_id: int | None = None, db: Session = Depends(get_db
 
 @router.post("/deductions")
 def record_deduction(payload: dict, request: Request, db: Session = Depends(get_db)):
-    employee_id = (payload or {}).get("employee_id")
-    date_str = (payload or {}).get("date")
-    amount = (payload or {}).get("amount")
-    reason = (payload or {}).get("reason")
-    if not employee_id or not date_str or amount is None:
-        raise HTTPException(status_code=400, detail="employee_id, date, amount required")
-    from datetime import datetime
-    ded = Deduction(
-        employee_id=employee_id,
-        date=datetime.fromisoformat(date_str),
-        amount=amount,
-        reason=reason,
-    )
-    db.add(ded)
-    _audit(db, request, "employees", "deduction_create", record=ded, record_type="deduction", new_values={"employee_id": employee_id, "amount": float(amount)})
-    db.commit()
-    return {"status": "recorded", "id": ded.id}
+    try:
+        employee_id = (payload or {}).get("employee_id")
+        date_str = (payload or {}).get("date")
+        amount = (payload or {}).get("amount")
+        reason = (payload or {}).get("reason")
+        if not employee_id or not date_str or amount is None:
+            raise HTTPException(status_code=400, detail="employee_id, date, amount required")
+        ded = Deduction(
+            employee_id=employee_id,
+            date=datetime.fromisoformat(date_str),
+            amount=amount,
+            reason=reason,
+        )
+        db.add(ded)
+        _audit(db, request, "employees", "deduction_create", record=ded, record_type="deduction", new_values={"employee_id": employee_id, "amount": float(amount)})
+        db.commit()
+        return {"status": "recorded", "id": ded.id}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to record deduction: {str(e)}")
 
 
 # Payroll

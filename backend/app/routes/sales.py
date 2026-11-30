@@ -1890,12 +1890,12 @@ def monthly_sales_analysis(
     months = []
     for month, y in month_pairs:
         month_start = date(y, month, 1)
-        month_end = date(y, month, 1) + timedelta(days=32)
-        month_end = date(month_end.year, month_end.month, 1) - timedelta(days=1)
+        next_month_start = date(y, month, 1) + timedelta(days=32)
+        next_month_start = date(next_month_start.year, next_month_start.month, 1)
 
         challans = db.query(SalesChallan).filter(
             SalesChallan.challan_date >= month_start,
-            SalesChallan.challan_date <= month_end,
+            SalesChallan.challan_date < next_month_start,
             SalesChallan.is_archived == False,  # noqa: E712
         ).all()
 

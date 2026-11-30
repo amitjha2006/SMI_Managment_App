@@ -915,7 +915,7 @@ def analysis_monthly_sales(fy=None, year=None, db=None):
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="Invalid fy")
         start = date(fy, 4, 1)
-        end = date(fy + 1, 3, 31)
+        next_year_start = date(fy + 1, 4, 1)
         out_year, out_fy = None, fy
     elif year is not None:
         try:
@@ -923,12 +923,12 @@ def analysis_monthly_sales(fy=None, year=None, db=None):
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="Invalid year")
         start = date(year, 1, 1)
-        end = date(year, 12, 31)
+        next_year_start = date(year + 1, 1, 1)
         out_year, out_fy = year, None
     else:
         now = _ist_wall().date()
         start = date(now.year, 1, 1)
-        end = date(now.year, 12, 31)
+        next_year_start = date(now.year + 1, 1, 1)
         out_year, out_fy = now.year, None
 
     rows = (
@@ -936,7 +936,7 @@ def analysis_monthly_sales(fy=None, year=None, db=None):
         .filter(
             SalesChallan.is_archived == False,  # noqa: E712
             SalesChallan.challan_date >= start,
-            SalesChallan.challan_date <= end,
+            SalesChallan.challan_date < next_year_start,
         )
         .all()
     )

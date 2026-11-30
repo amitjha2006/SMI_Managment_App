@@ -905,7 +905,7 @@ def analysis_monthly_sales(fy=None, year=None, db=None):
 
     Returns {months:[{key,label,amount}], grand_total_amount, fy, year}.
     fy=2026 => Apr 2026..Mar 2027; year=2026 => Jan..Dec 2026.
-    Only confirmed, non-archived challans count.
+    All non-archived challans count (matches dashboard SALES THIS MONTH KPI).
     """
     from collections import defaultdict
 
@@ -934,7 +934,6 @@ def analysis_monthly_sales(fy=None, year=None, db=None):
     rows = (
         db.query(SalesChallan)
         .filter(
-            SalesChallan.status == "confirmed",
             SalesChallan.is_archived == False,  # noqa: E712
             SalesChallan.challan_date >= start,
             SalesChallan.challan_date <= end,

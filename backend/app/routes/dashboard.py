@@ -61,7 +61,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     last_month_start = (month_start - timedelta(days=1)).replace(
         day=1, hour=0, minute=0, second=0, microsecond=0
     )
-    today = now.date()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     def in_month(dt):
         if dt is None:
@@ -335,8 +335,8 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     production_today_kg = (
         db.query(func.sum(ProductionEntry.target_quantity))
         .filter(
-            ProductionEntry.production_date >= today,
-            ProductionEntry.production_date < today + timedelta(days=1),
+            ProductionEntry.production_date >= today_start,
+            ProductionEntry.production_date < today_start + timedelta(days=1),
             ProductionEntry.is_archived == False,  # noqa: E712
         )
         .scalar()
@@ -378,13 +378,13 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 @router.get("/dashboard/production-today")
 def production_today(db: Session = Depends(get_db)):
     """Production entries for today (by production_date business date)."""
-    from datetime import date
-    today = _ist_wall().date()
+    now = _ist_wall()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     entries = (
         db.query(ProductionEntry)
         .filter(
-            ProductionEntry.production_date >= today,
-            ProductionEntry.production_date < today + timedelta(days=1),
+            ProductionEntry.production_date >= today_start,
+            ProductionEntry.production_date < today_start + timedelta(days=1),
             ProductionEntry.is_archived == False,  # noqa: E712
         )
         .order_by(ProductionEntry.production_date.desc())

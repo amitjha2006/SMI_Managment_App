@@ -629,25 +629,37 @@ def summary_report(
     tdate = dt_to.date()
 
     # Sales: total, received (collections), outstanding dues, by status
-    sales_q = db.query(SalesChallan).filter(
+    # Match dashboard: >= month_start with no upper bound when no to_date given.
+    sales_filters = [
         SalesChallan.challan_date >= fdate,
-        SalesChallan.challan_date <= tdate,
         SalesChallan.is_archived == False,  # noqa: E712
-    )
+    ]
+    if to_date:
+        sales_filters.append(SalesChallan.challan_date <= tdate)
+    sales_q = db.query(SalesChallan).filter(*sales_filters)
     sales_rows = sales_q.all()
     total_sales = sum(float(ch.total_price or 0) for ch in sales_rows)
 
     # Received = customer payments in period
-    coll_q = db.query(CustomerPayment).filter(
+    coll_filters = [
         CustomerPayment.payment_date >= fdate,
-        CustomerPayment.payment_date <= tdate,
-    )
+    ]
+    if to_date:
+        coll_filters.append(CustomerPayment.payment_date <= tdate)
+    coll_q = db.query(CustomerPayment).filter(*coll_filters)
     collections = coll_q.all()
     total_collections = sum(float(p.amount or 0) for p in collections)
 
-    # Outstanding sales dues per challan balance
+    # Outstanding sales dues per challan balance (exclude drafts, matches dashboard)
     balances = _snap.all_challan_balances(db)
-    total_outstanding = sum(b for b in balances.values() if b > 0)
+    total_outstanding = 0.0
+    for ch in db.query(SalesChallan).filter(
+        SalesChallan.is_archived == False,  # noqa: E712
+        SalesChallan.status != "DRAFT",
+    ).all():
+        bal = balances.get(ch.id, 0)
+        if bal > 0:
+            total_outstanding += float(bal)
 
     # Sales by status
     by_status = {}
@@ -657,22 +669,26 @@ def summary_report(
     sales_by_status = [{"status": k, "count": v} for k, v in sorted(by_status.items())]
 
     # Purchases: total, paid, outstanding, count
-    purchases_q = db.query(PurchaseInvoice).filter(
+    purch_filters = [
         PurchaseInvoice.invoice_date >= fdate,
-        PurchaseInvoice.invoice_date <= tdate,
         PurchaseInvoice.is_archived == False,  # noqa: E712
-    )
+    ]
+    if to_date:
+        purch_filters.append(PurchaseInvoice.invoice_date <= tdate)
+    purchases_q = db.query(PurchaseInvoice).filter(*purch_filters)
     purchases_rows = purchases_q.all()
     total_purchases = sum(float(inv.total_amount or 0) for inv in purchases_rows)
     total_paid = sum(float(inv.paid_amount or 0) for inv in purchases_rows)
     total_purchase_outstanding = sum(float(inv.outstanding_amount or 0) for inv in purchases_rows)
 
     # Expenses: total, by category
-    expenses_q = db.query(Expense).filter(
+    exp_filters = [
         Expense.date >= fdate,
-        Expense.date <= tdate,
         Expense.is_archived == False,  # noqa: E712
-    )
+    ]
+    if to_date:
+        exp_filters.append(Expense.date <= tdate)
+    expenses_q = db.query(Expense).filter(*exp_filters)
     expenses_rows = expenses_q.all()
     total_expenses = sum(float(e.amount or 0) for e in expenses_rows)
 
@@ -683,11 +699,13 @@ def summary_report(
     expenses_by_category = [{"category": k, "total": v} for k, v in sorted(by_category.items())]
 
     # Production: by status
-    prod_q = db.query(ProductionEntry).filter(
+    prod_filters = [
         ProductionEntry.production_date >= fdate,
-        ProductionEntry.production_date <= tdate,
         ProductionEntry.is_archived == False,  # noqa: E712
-    )
+    ]
+    if to_date:
+        prod_filters.append(ProductionEntry.production_date <= tdate)
+    prod_q = db.query(ProductionEntry).filter(*prod_filters)
     prod_rows = prod_q.all()
     prod_by_status = {}
     for pe in prod_rows:

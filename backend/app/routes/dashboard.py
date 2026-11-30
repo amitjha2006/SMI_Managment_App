@@ -28,6 +28,7 @@ from backend.app.models import (
     NotificationLog,
     PackagingSize,
     ProductionEntry,
+    ProductionOutput,
     PurchaseInvoice,
     RawMaterial,
     RawMaterialStockMovement,
@@ -333,7 +334,8 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 
     # Production today (kg), by production_date (the business date of the run)
     production_today_kg = (
-        db.query(func.sum(ProductionEntry.target_quantity))
+        db.query(func.sum(ProductionOutput.quantity_kg))
+        .join(ProductionEntry, ProductionOutput.production_entry_id == ProductionEntry.id)
         .filter(
             ProductionEntry.production_date >= today_start,
             ProductionEntry.production_date < today_start + timedelta(days=1),

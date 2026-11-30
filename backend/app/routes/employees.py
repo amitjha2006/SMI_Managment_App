@@ -15,7 +15,7 @@ from backend.app.models import (
     Leave,
     SalaryPayment,
 )
-from backend.app.models.employee import EmployeeStatus
+from backend.app.models.employee import EmployeeStatus, EmployeeType
 from backend.app.schemas import EmployeeCreate, EmployeeSchema, EmployeeUpdate
 from backend.app.core.shared import (
     _audit,
@@ -50,7 +50,8 @@ def create_employee(employee: dict, request: Request, db: Session = Depends(get_
     e = Employee(
         employee_id=employee_id,
         name=employee.get("name"),
-        employee_type=employee.get("employee_type"),
+        employee_type=EmployeeType(employee.get("employee_type")) if employee.get("employee_type") else None,
+        status=EmployeeStatus(employee.get("status")) if employee.get("status") else EmployeeStatus.ACTIVE,
         phone=employee.get("phone"),
         address=employee.get("address"),
         aadhaar_no=employee.get("aadhaar_no"),
@@ -119,6 +120,10 @@ def update_employee(employee_id: int, employee: dict, request: Request, db: Sess
         if value is not None:
             if field == "joining_date" and isinstance(value, str):
                 value = datetime.fromisoformat(value).date() if value else None
+            elif field == "employee_type" and isinstance(value, str):
+                value = EmployeeType(value)
+            elif field == "status" and isinstance(value, str):
+                value = EmployeeStatus(value)
             setattr(e, field, value)
     _audit(db, request, "employees", "update", record=e, record_type="employee", new_values={"name": e.name, "employee_type": str(e.employee_type)}, notes=reason)
     db.commit()

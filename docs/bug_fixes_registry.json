@@ -234,5 +234,18 @@
       "frontend/pages/payroll.html"
     ],
     "test_file": "backend/tests/test_purchase_invoice_charges.py"
+  },
+  "BUG-036": {
+    "title": "Employees page blank - JS parse error + enum case mismatch 500",
+    "description": "Frontend employees-page.js had missing closing brace for openNewEmployeeForm() causing 'Unexpected token )' parse error. Backend GET /employees returned 500 because SQLAlchemy SQLEnum stores/retrieves by enum name (FULL_TIME, ACTIVE) but DB had lowercase values (full_time, active). Fixes: added missing brace; convert string employee_type/status to enums in create/update/import paths; uppercased DB values in both databases.",
+    "status": "approved",
+    "approved_commit": "PENDING: BUG-036",
+    "files": [
+      "frontend/js/employees-page.js",
+      "backend/app/routes/employees.py",
+      "backend/app/services/excel_import.py",
+      "frontend/pages/employees.html"
+    ],
+    "test_file": "backend/tests/test_reported_bugs.py"
   }
 }

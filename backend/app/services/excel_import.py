@@ -41,6 +41,7 @@ from backend.app.models import (
     SalesChallanItem,
     Supplier,
 )
+from backend.app.models.employee import EmployeeStatus, EmployeeType
 from backend.app.services.challan_snapshot import apply_snapshot, company_profile, default_footer
 from backend.app.services.hsn_codes import normalize_hsn
 from backend.app.services.stock_posting import post_challan_sales_movements
@@ -1212,8 +1213,8 @@ def import_employees(
             email=normalize_text(row.get("Email")),
             phone=normalize_text(row.get("Phone") or row.get("Contact")),
             address=normalize_text(row.get("Address")),
-            employee_type=emp_type,
-            status=emp_status,
+            employee_type=EmployeeType(emp_type) if emp_type else None,
+            status=EmployeeStatus(emp_status) if emp_status else EmployeeStatus.ACTIVE,
             joining_date=parse_date(row.get("Joining Date") or row.get("Join Date")),
             salary=parse_decimal(row.get("Salary")) or Decimal("0"),
             bank_account_no=normalize_text(row.get("Bank Account No") or row.get("Account No")),

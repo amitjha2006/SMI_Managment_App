@@ -124,6 +124,12 @@ def test_create_bug_fix_title_required(db):
 
 def test_create_bug_fix_gets_next_id_and_is_pending(db):
     req_admin, admin = _req(db)
+    # Compute expected next ID from current registry instead of hardcoding.
+    listed_before = bug_fixes.list_bug_fixes(db)
+    existing_ids = {b["id"] for b in listed_before["bugs"] if b["id"].startswith("BUG-")}
+    next_num = max(int(i[4:]) for i in existing_ids) + 1 if existing_ids else 1
+    expected_id = f"BUG-{next_num:03d}"
+
     result = bug_fixes.create_bug_fix(
         {
             "title": "Newly found bug",
@@ -134,7 +140,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
         req_admin,
         db,
     )
-    assert result["id"] == "BUG-036", result
+    assert result["id"] == expected_id, result
     assert result["status"] == "pending"
     assert result["title"] == "Newly found bug"
     assert result["severity"] == "high"
@@ -145,7 +151,7 @@ def test_create_bug_fix_gets_next_id_and_is_pending(db):
     # It shows up in the list.
     listed = bug_fixes.list_bug_fixes(db)
     ids = {b["id"] for b in listed["bugs"]}
-    assert "BUG-036" in ids
-    new_bug = next(b for b in listed["bugs"] if b["id"] == "BUG-036")
+    assert expected_id in ids
+    new_bug = next(b for b in listed["bugs"] if b["id"] == expected_id)
     assert new_bug["status"] == "pending"
     assert new_bug["approved_by"] is None

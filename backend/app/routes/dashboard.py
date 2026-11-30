@@ -105,40 +105,32 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         if in_month(m.created_at):
             consumed_month += m.quantity or Decimal("0")
 
-    # Finished stock: produced vs sold this month and all-time balance (kg)
+    # Finished stock: current stock balance (kg) across ALL movement types.
+    # add: PRODUCTION, OPENING, ADJUSTMENT  |  sub: SALES, WASTAGE, RETURN
+    add_types = (
+        FinishedProductMovementType.PRODUCTION,
+        FinishedProductMovementType.OPENING,
+        FinishedProductMovementType.ADJUSTMENT,
+    )
+    sub_types = (
+        FinishedProductMovementType.SALES,
+        FinishedProductMovementType.WASTAGE,
+        FinishedProductMovementType.RETURN,
+    )
+    finished_all = Decimal("0")
     produced_month = Decimal("0")
     sold_month = Decimal("0")
-    produced_all = Decimal("0")
-    sold_all = Decimal("0")
-    prod_type = FinishedProductMovementType.PRODUCTION
-    sale_type = FinishedProductMovementType.SALES
-    adj_type = FinishedProductMovementType.ADJUSTMENT
-    adj_all = Decimal("0")
-    for m in (
-        db.query(FinishedProductStockMovement)
-        .filter(FinishedProductStockMovement.movement_type == prod_type)
-        .all()
-    ):
+    for m in db.query(FinishedProductStockMovement).all():
         q = m.quantity or Decimal("0")
-        produced_all += q
-        if in_month(m.created_at):
-            produced_month += q
-    for m in (
-        db.query(FinishedProductStockMovement)
-        .filter(FinishedProductStockMovement.movement_type == sale_type)
-        .all()
-    ):
-        q = m.quantity or Decimal("0")
-        sold_all += q
-        if in_month(m.created_at):
-            sold_month += q
-    for m in (
-        db.query(FinishedProductStockMovement)
-        .filter(FinishedProductStockMovement.movement_type == adj_type)
-        .all()
-    ):
-        adj_all += m.quantity or Decimal("0")
-    finished_kg = produced_all - sold_all + adj_all
+        if m.movement_type in add_types:
+            finished_all += q
+            if m.movement_type == FinishedProductMovementType.PRODUCTION and in_month(m.created_at):
+                produced_month += q
+        elif m.movement_type in sub_types:
+            finished_all -= q
+            if m.movement_type == FinishedProductMovementType.SALES and in_month(m.created_at):
+                sold_month += q
+    finished_kg = finished_all
 
     # Finished packets: per-size balance (kg) divided by that size's weight.
     # Movement types mirror _low_finished_sizes in shared.py:

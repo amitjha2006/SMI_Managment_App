@@ -23,6 +23,7 @@ from backend.app.models import (
     ProductionEntry,
     ProductionStageEntry,
     RawMaterial,
+    SalesChallan,
     SizeRateHistory,
     FinishedProductStockMovement,
 )

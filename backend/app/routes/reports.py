@@ -181,7 +181,7 @@ def raw_material_summary(
 
 
 # Stock health report
-@router.get("/reports/summary")
+@router.get("/reports/stock-health")
 def reports_summary(
     from_date: str | None = None,
     to_date: str | None = None,
@@ -623,57 +623,145 @@ def summary_report(
     else:
         dt_to = datetime.now()
 
-    # Sales
-    sales = db.query(SalesChallan).filter(
-        SalesChallan.challan_date >= dt_from.date(),
-        SalesChallan.challan_date <= dt_to.date(),
+    fdate = dt_from.date()
+    tdate = dt_to.date()
+
+    # Sales: total, received (collections), outstanding dues, by status
+    sales_q = db.query(SalesChallan).filter(
+        SalesChallan.challan_date >= fdate,
+        SalesChallan.challan_date <= tdate,
         SalesChallan.is_archived == False,  # noqa: E712
-    ).all()
-    total_sales = sum(float(ch.total_price or 0) for ch in sales)
-    total_challans = len(sales)
+    )
+    sales_rows = sales_q.all()
+    total_sales = sum(float(ch.total_price or 0) for ch in sales_rows)
 
-    # Purchases
-    purchases = db.query(PurchaseInvoice).filter(
-        PurchaseInvoice.invoice_date >= dt_from.date(),
-        PurchaseInvoice.invoice_date <= dt_to.date(),
-        PurchaseInvoice.is_archived == False,  # noqa: E712
-    ).all()
-    total_purchases = sum(float(inv.total_amount or 0) for inv in purchases)
-
-    # Collections
-    collections = db.query(CustomerPayment).filter(
-        CustomerPayment.payment_date >= dt_from.date(),
-        CustomerPayment.payment_date <= dt_to.date(),
-    ).all()
+    # Received = customer payments in period
+    coll_q = db.query(CustomerPayment).filter(
+        CustomerPayment.payment_date >= fdate,
+        CustomerPayment.payment_date <= tdate,
+    )
+    collections = coll_q.all()
     total_collections = sum(float(p.amount or 0) for p in collections)
 
-    # Supplier payments
-    sup_payments = db.query(SupplierPayment).filter(
-        SupplierPayment.payment_date >= dt_from.date(),
-        SupplierPayment.payment_date <= dt_to.date(),
-    ).all()
-    total_sup_payments = sum(float(p.amount or 0) for p in sup_payments)
+    # Outstanding sales dues per challan balance
+    balances = _snap.all_challan_balances(db)
+    total_outstanding = sum(b for b in balances.values() if b > 0)
 
-    # Expenses
-    expenses = db.query(Expense).filter(
-        Expense.date >= dt_from.date(),
-        Expense.date <= dt_to.date(),
+    # Sales by status
+    by_status = {}
+    for ch in sales_rows:
+        st = ch.status or "unknown"
+        by_status[st] = by_status.get(st, 0) + 1
+    sales_by_status = [{"status": k, "count": v} for k, v in sorted(by_status.items())]
+
+    # Purchases: total, paid, outstanding, count
+    purchases_q = db.query(PurchaseInvoice).filter(
+        PurchaseInvoice.invoice_date >= fdate,
+        PurchaseInvoice.invoice_date <= tdate,
+        PurchaseInvoice.is_archived == False,  # noqa: E712
+    )
+    purchases_rows = purchases_q.all()
+    total_purchases = sum(float(inv.total_amount or 0) for inv in purchases_rows)
+    total_paid = sum(float(inv.paid_amount or 0) for inv in purchases_rows)
+    total_purchase_outstanding = sum(float(inv.outstanding_amount or 0) for inv in purchases_rows)
+
+    # Expenses: total, by category
+    expenses_q = db.query(Expense).filter(
+        Expense.date >= fdate,
+        Expense.date <= tdate,
         Expense.is_archived == False,  # noqa: E712
-    ).all()
-    total_expenses = sum(float(e.amount or 0) for e in expenses)
+    )
+    expenses_rows = expenses_q.all()
+    total_expenses = sum(float(e.amount or 0) for e in expenses_rows)
 
-    # Dues
-    dues = _snap.all_challan_balances(db)
-    total_dues = sum(b for b in dues.values() if b > 0)
+    by_category = {}
+    for e in expenses_rows:
+        cat = e.category.name if e.category else "uncategorized"
+        by_category[cat] = by_category.get(cat, 0) + float(e.amount or 0)
+    expenses_by_category = [{"category": k, "total": v} for k, v in sorted(by_category.items())]
+
+    # Production: by status
+    prod_q = db.query(ProductionEntry).filter(
+        ProductionEntry.production_date >= fdate,
+        ProductionEntry.production_date <= tdate,
+        ProductionEntry.is_archived == False,  # noqa: E712
+    )
+    prod_rows = prod_q.all()
+    prod_by_status = {}
+    for pe in prod_rows:
+        st = pe.status or "unknown"
+        prod_by_status[st] = prod_by_status.get(st, 0) + 1
+    production_by_status = [{"status": k, "count": v} for k, v in sorted(prod_by_status.items())]
+
+    # Low stock: raw materials where current_stock <= threshold_stock
+    low_stock_rows = db.query(RawMaterial).filter(
+        RawMaterial.is_active == True,  # noqa: E712
+        RawMaterial.watch_stock == True,  # noqa: E712
+    ).all()
+    low_stock = []
+    for m in low_stock_rows:
+        cur = float(m.current_stock or 0)
+        thr = float(m.threshold_stock or 0)
+        if cur <= thr:
+            low_stock.append({
+                "name": m.name,
+                "stock": cur,
+                "unit": m.unit or "",
+                "threshold": thr,
+            })
+
+    # Top dues: customers with outstanding challan balances
+    due_challans = (
+        db.query(SalesChallan)
+        .filter(
+            SalesChallan.is_archived == False,  # noqa: E712
+            SalesChallan.status != "DRAFT",
+        )
+        .all()
+    )
+    by_customer = {}
+    for ch in due_challans:
+        bal = balances.get(ch.id, 0)
+        if bal <= 0:
+            continue
+        c = ch.customer
+        row = by_customer.setdefault(
+            c.id,
+            {"customer": c.name or "", "outstanding": 0.0},
+        )
+        row["outstanding"] += float(bal)
+    top_dues = sorted(
+        [{"customer": v["customer"], "outstanding": v["outstanding"]} for v in by_customer.values()],
+        key=lambda r: r["outstanding"],
+        reverse=True,
+    )[:10]
 
     return {
-        "period": {"from": dt_from.date().isoformat(), "to": dt_to.date().isoformat()},
-        "sales": {"count": total_challans, "amount": total_sales},
-        "purchases": {"count": len(purchases), "amount": total_purchases},
+        "period": {"from": fdate.isoformat(), "to": tdate.isoformat()},
+        "sales": {
+            "amount": total_sales,
+            "received": total_collections,
+            "outstanding": total_outstanding,
+            "by_status": sales_by_status,
+        },
+        "purchases": {
+            "amount": total_purchases,
+            "paid": total_paid,
+            "outstanding": total_purchase_outstanding,
+            "count": len(purchases_rows),
+        },
         "collections": {"count": len(collections), "amount": total_collections},
-        "supplier_payments": {"count": len(sup_payments), "amount": total_sup_payments},
-        "expenses": {"count": len(expenses), "amount": total_expenses},
-        "outstanding_dues": total_dues,
+        "supplier_payments": {"count": 0, "amount": 0},
+        "expenses": {
+            "amount": total_expenses,
+            "by_category": expenses_by_category,
+        },
+        "production": {
+            "by_status": production_by_status,
+        },
+        "low_stock": low_stock,
+        "top_dues": top_dues,
+        "outstanding_dues": total_outstanding,
     }
 
 
@@ -988,16 +1076,19 @@ def analysis_monthly_export(fy=None, year=None, db=None):
 # Custom reports
 @router.get("/reports/custom/fields")
 def custom_report_fields():
-    """Available fields for custom report builder."""
+    """Available fields for custom report builder.
+
+    Keys must match the row dict keys produced by _custom_report_rows() so
+    that selected columns render actual data instead of '--'.
+    """
     return {
-        "sales_challan": ["challan_number", "date", "customer", "total_amount", "status"],
-        "purchase_invoice": ["invoice_number", "date", "supplier", "total_amount", "transport_charges"],
-        "production_entry": ["production_number", "created_at", "product", "status"],
-        "customer": ["name", "phone", "address", "gstin"],
-        "supplier": ["name", "phone", "address", "gstin"],
-        "product": ["name", "category", "default_rate", "gst_rate"],
-        "raw_material": ["name", "unit", "current_stock", "threshold_stock"],
-        "employee": ["name", "role", "phone", "basic_salary"],
+        "sales": ["date", "challan", "customer", "product", "packaging", "quantity", "weight_kg", "amount"],
+        "purchases": ["date", "invoice", "supplier", "material", "quantity", "amount", "paid", "outstanding"],
+        "expenses": ["date", "category", "description", "amount", "payee"],
+        "production": ["date", "number", "product", "packaging", "target_kg", "actual_kg", "status"],
+        "dues": ["customer", "company", "contact", "outstanding"],
+        "payments_in": ["date", "customer", "amount", "method", "reference"],
+        "payments_out": ["date", "supplier", "amount", "method", "reference"],
     }
 
 
@@ -1158,6 +1249,40 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
                 "actual_kg": float(pe.actual_output or 0),
                 "status": pe.status.value if pe.status else None,
                 "created_at": pe.created_at.isoformat() if pe.created_at else None,
+            })
+
+    elif src == "payments_in":
+        full_columns = ["date", "customer", "amount", "method", "reference"]
+        q = db.query(CustomerPayment).filter(
+            CustomerPayment.payment_date >= fdate,
+            CustomerPayment.payment_date <= tdate,
+        )
+        for p in q.order_by(CustomerPayment.payment_date.desc()).all():
+            c = p.customer
+            rows.append({
+                "date": p.payment_date.isoformat() if p.payment_date else None,
+                "customer": c.name if c else None,
+                "amount": float(p.amount or 0),
+                "method": p.payment_method or "",
+                "reference": p.reference or "",
+                "created_at": p.created_at.isoformat() if p.created_at else None,
+            })
+
+    elif src == "payments_out":
+        full_columns = ["date", "supplier", "amount", "method", "reference"]
+        q = db.query(SupplierPayment).filter(
+            SupplierPayment.payment_date >= fdate,
+            SupplierPayment.payment_date <= tdate,
+        )
+        for p in q.order_by(SupplierPayment.payment_date.desc()).all():
+            s = p.supplier
+            rows.append({
+                "date": p.payment_date.isoformat() if p.payment_date else None,
+                "supplier": s.name if s else None,
+                "amount": float(p.amount or 0),
+                "method": p.payment_method or "",
+                "reference": p.reference or "",
+                "created_at": p.created_at.isoformat() if p.created_at else None,
             })
 
     columns = wanted or full_columns

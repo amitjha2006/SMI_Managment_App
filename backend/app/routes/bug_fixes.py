@@ -443,6 +443,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "severity": "high",
     },
     {
+        "id": "BUG-036",
+        "title": "Employees page blank - JS parse error + enum case mismatch 500",
+        "description": "Frontend employees-page.js had missing closing brace for openNewEmployeeForm() causing 'Unexpected token )' parse error. Backend GET /employees returned 500 because SQLAlchemy SQLEnum stores/retrieves by enum name (FULL_TIME, ACTIVE) but DB had lowercase values (full_time, active). Fixes: added missing brace; convert string employee_type/status to enums in create/update/import paths; uppercased DB values in both databases.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "4b1cf8d",
+        "files_touched": ["frontend/js/employees-page.js", "backend/app/routes/employees.py", "backend/app/services/excel_import.py", "frontend/pages/employees.html"],
+        "severity": "high",
+    },
+    {
         "id": "BUG-045",
         "title": "Dashboard cash flow KPI shows wrong data",
         "description": "CustomerPayment.payment_date, Expense.date stored as bare date objects (.date()) in DateTime(timezone=True) columns, causing SQLite date-string comparison to fail against datetime month_start on the 1st of the month. Dashboard also compared Expense.date against month_start.date() (date) instead of month_start (datetime). Fixed by storing full datetimes and using consistent month_start (datetime) comparison in all three cash-flow queries.",

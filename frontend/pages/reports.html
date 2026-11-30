@@ -210,9 +210,9 @@
     document.getElementById("cr-to").value = "";
     document.getElementById("cr-result").innerHTML = "";
     document.getElementById("cr-count").textContent = "";
-    // Blank dates make the server fall back to the FY window, which is what
-    // "reset" should restore. No persistence for custom report state, so do
-    // not call saveReportFilters() (that saves basic report state only).
+    // Blank dates mean "no date filter" on the server — all data is shown.
+    // No persistence for custom report state, so do not call
+    // saveReportFilters() (that saves basic report state only).
     runCustomReport();
   };
 

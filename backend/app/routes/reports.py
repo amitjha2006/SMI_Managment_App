@@ -614,14 +614,16 @@ def summary_report(
     db: Session = Depends(get_db),
 ):
     """Executive summary report."""
+    now = _ist_wall()
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if from_date:
         dt_from = datetime.fromisoformat(from_date)
     else:
-        dt_from = datetime.now() - timedelta(days=30)
+        dt_from = month_start
     if to_date:
         dt_to = datetime.fromisoformat(to_date)
     else:
-        dt_to = datetime.now()
+        dt_to = now
 
     fdate = dt_from.date()
     tdate = dt_to.date()

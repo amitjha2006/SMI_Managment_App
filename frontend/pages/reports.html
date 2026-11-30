@@ -209,17 +209,25 @@
     document.getElementById("cr-from").value = "";
     document.getElementById("cr-to").value = "";
     // Blank dates make the server fall back to the FY window, which is what
-    // "reset" should restore. Overwrite saved state so a reload stays clean.
-    saveReportFilters();
+    // "reset" should restore. No persistence for custom report state, so do
+    // not call saveReportFilters() (that saves basic report state only).
     runCustomReport();
   };
 
   window.resetSysReport = function () {
+    sysReportKey = null;
+    document.querySelectorAll("#sysrep-btns button").forEach(b => {
+      b.classList.remove("btn-primary");
+      b.classList.add("btn-secondary");
+    });
     document.getElementById("sysrep-from").value = "";
     document.getElementById("sysrep-to").value = "";
     document.getElementById("sysrep-entity").value = "";
-    saveReportFilters();
-    runSysReport();
+    document.getElementById("sysrep-entity-label").textContent = "Filter";
+    document.getElementById("sysrep-result").innerHTML = "";
+    document.getElementById("sysrep-count").textContent = "";
+    // No persistence for system report state, so do not call
+    // saveReportFilters() (that saves basic report state only).
   };
 
   // Quick date presets: local calendar math (IST-native server values are

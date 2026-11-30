@@ -19,7 +19,7 @@ from backend.app.models.employee import (
     SalaryPayment,
 )
 from backend.app.models.expense import Expense, ExpenseCategory
-from backend.app.models.finished_product import FinishedProductStockMovement
+from backend.app.models.finished_product import FinishedProductMovementType, FinishedProductStockMovement
 from backend.app.models.notification import NotificationLog, NotificationRule
 from backend.app.models.print_footer import PrintFooter
 from backend.app.models.product import (
@@ -87,6 +87,7 @@ __all__ = [
     "ProductionStatus",
     "ProductWorkflowStage",
     "FinishedProductStockMovement",
+    "FinishedProductMovementType",
     "SalesChallan",
     "SalesChallanItem",
     "CustomerPayment",

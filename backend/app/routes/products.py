@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.models import (
     ApplicationSetting,
+    FinishedProductMovementType,
     HSNCode,
     PackagingSize,
     Product,
@@ -20,6 +21,7 @@ from backend.app.models import (
     ProductFormulationStep,
     PrintFooter,
     ProductionEntry,
+    ProductionStageEntry,
     RawMaterial,
     SizeRateHistory,
     FinishedProductStockMovement,
@@ -774,15 +776,18 @@ def report_by_category(
     from_date: str | None = None,
     to_date: str | None = None,
 ):
-    """Sales report grouped by product category, with wastage and packing gain.
+    """Sales report grouped by product category, with production, stock, wastage
+    and packing gain.
 
-    Returns {rows, totals} where each row is {category, quantity, amount,
-    wastage_kg, packing_gain_kg} and totals has wastage_kg and packing_gain_kg.
+    Returns {rows, totals} where each row has category, products, revenue,
+    revenue_share, qty_sold_kg, produced_kg, stage_input_kg, stock_kg,
+    stock_value, wastage_kg, packing_gain_kg.
     """
     from datetime import datetime
+
     from backend.app.services import challan_snapshot as _snap
 
-    from backend.app.models import SalesChallan
+    # ---- Challan sales grouped by category ----
     q = db.query(SalesChallan).filter(SalesChallan.is_archived == False)  # noqa: E712
     if from_date:
         q = q.filter(SalesChallan.challan_date >= datetime.fromisoformat(from_date).date())
@@ -790,27 +795,8 @@ def report_by_category(
         q = q.filter(SalesChallan.challan_date <= datetime.fromisoformat(to_date).date())
     challans = q.all()
 
-    # Wastage and packing gain from production stage entries (non-archived).
-    wq = (
-        db.query(ProductionEntry)
-        .join(Product, ProductionEntry.product_id == Product.id)
-        .filter(ProductionEntry.is_archived == False)  # noqa: E712
-    )
-    entries = wq.all()
-    cat_wastage = {}
-    cat_packing_gain = {}
-    for e in entries:
-        cat = e.product.category if e.product else None
-        cat_name = cat if cat else "Uncategorized"
-        if category_id and (not e.product or e.product.category_id != category_id):
-            continue
-        ws = sum(float(s.wastage_quantity or 0) for s in (e.stage_entries or []))
-        pg = sum(float(s.packing_gain_kg or 0) for s in (e.stage_entries or []))
-        cat_wastage[cat_name] = cat_wastage.get(cat_name, 0.0) + ws
-        cat_packing_gain[cat_name] = cat_packing_gain.get(cat_name, 0.0) + pg
-
-    # Group challan sales by category.
-    cat_totals = {}
+    cat_totals = {}      # cat_name -> {"qty": float, "amount": float}
+    cat_products = {}    # cat_name -> set of product ids
     for ch in challans:
         for item in ch.items:
             cat_name = (item.product.category if item.product and item.product.category else "Uncategorized")
@@ -818,27 +804,95 @@ def report_by_category(
                 continue
             if cat_name not in cat_totals:
                 cat_totals[cat_name] = {"qty": 0, "amount": 0}
+                cat_products[cat_name] = set()
             cat_totals[cat_name]["qty"] += float(item.quantity or 0)
             cat_totals[cat_name]["amount"] += float(item.amount or 0)
+            if item.product:
+                cat_products[cat_name].add(item.product.id)
 
-    all_cats = set(cat_totals) | set(cat_wastage) | set(cat_packing_gain)
+    # ---- Production data per category ----
+    peq = (
+        db.query(ProductionEntry)
+        .join(Product, ProductionEntry.product_id == Product.id)
+        .filter(ProductionEntry.is_archived == False)  # noqa: E712
+    )
+    entries = peq.all()
+    cat_wastage = {}
+    cat_packing_gain = {}
+    cat_produced = {}
+    cat_stage_input = {}
+    for e in entries:
+        cat = e.product.category if e.product else None
+        cat_name = cat if cat else "Uncategorized"
+        if category_id and (not e.product or e.product.category_id != category_id):
+            continue
+        ws = sum(float(s.wastage_quantity or 0) for s in (e.stage_entries or []))
+        pg = sum(float(s.packing_gain_kg or 0) for s in (e.stage_entries or []))
+        si = sum(float(s.input_quantity or 0) for s in (e.stage_entries or []))
+        cat_wastage[cat_name] = cat_wastage.get(cat_name, 0.0) + ws
+        cat_packing_gain[cat_name] = cat_packing_gain.get(cat_name, 0.0) + pg
+        cat_produced[cat_name] = cat_produced.get(cat_name, 0.0) + float(e.actual_output or 0)
+        cat_stage_input[cat_name] = cat_stage_input.get(cat_name, 0.0) + si
+
+    # ---- Finished stock per category ----
+    smq = db.query(FinishedProductStockMovement).join(Product)
+    if category_id:
+        smq = smq.filter(Product.category_id == category_id)
+    movements = smq.all()
+    cat_stock = {}
+    cat_stock_value = {}
+    for m in movements:
+        cat = m.product.category if m.product else None
+        cat_name = cat if cat else "Uncategorized"
+        qty = float(m.quantity or 0)
+        rate = float(m.rate_per_kg or 0)
+        mt = m.movement_type
+        if mt == FinishedProductMovementType.PRODUCTION:
+            sign = 1
+        elif mt == FinishedProductMovementType.SALES:
+            sign = -1
+        elif mt == FinishedProductMovementType.WASTAGE:
+            sign = -1
+        else:
+            # OPENING, ADJUSTMENT, RETURN all add stock
+            sign = 1
+        cat_stock[cat_name] = cat_stock.get(cat_name, 0.0) + sign * qty
+        cat_stock_value[cat_name] = cat_stock_value.get(cat_name, 0.0) + sign * qty * rate
+
+    # ---- Build rows ----
+    all_cats = set(cat_totals) | set(cat_wastage) | set(cat_packing_gain) | set(cat_stock)
     rows = []
     tot_wastage = 0.0
     tot_packing_gain = 0.0
+    tot_revenue = 0.0
     for c in sorted(all_cats):
+        revenue = round(cat_totals.get(c, {}).get("amount", 0), 2)
+        tot_revenue += revenue
         rows.append({
             "category": c,
-            "quantity": round(cat_totals.get(c, {}).get("qty", 0), 2),
-            "amount": round(cat_totals.get(c, {}).get("amount", 0), 2),
+            "products": len(cat_products.get(c, set())),
+            "revenue": revenue,
+            "revenue_share": 0,  # filled below
+            "qty_sold_kg": round(cat_totals.get(c, {}).get("qty", 0), 2),
+            "produced_kg": round(cat_produced.get(c, 0.0), 2),
+            "stage_input_kg": round(cat_stage_input.get(c, 0.0), 2),
+            "stock_kg": round(cat_stock.get(c, 0.0), 2),
+            "stock_value": round(cat_stock_value.get(c, 0.0), 2),
             "wastage_kg": round(cat_wastage.get(c, 0.0), 2),
             "packing_gain_kg": round(cat_packing_gain.get(c, 0.0), 2),
         })
         tot_wastage += cat_wastage.get(c, 0.0)
         tot_packing_gain += cat_packing_gain.get(c, 0.0)
 
+    # Revenue share percentage
+    for r in rows:
+        r["revenue_share"] = round((r["revenue"] / tot_revenue * 100) if tot_revenue > 0 else 0, 1)
+
     return {
         "rows": rows,
         "totals": {
+            "products": sum(len(s) for s in cat_products.values()),
+            "revenue": round(tot_revenue, 2),
             "wastage_kg": round(tot_wastage, 2),
             "packing_gain_kg": round(tot_packing_gain, 2),
         },

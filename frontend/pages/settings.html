@@ -707,7 +707,7 @@ async function previewReport() {
   const msg = document.getElementById("rep-msg");
   const box = document.getElementById("rep-preview");
   try {
-    const data = await window.UI.api("/settings/email/preview", { method: "POST", body: JSON.stringify({ sections: selectedSections() }) });
+    const data = await window.UI.api("/settings/email/preview", { method: "POST", body: { sections: selectedSections() } });
     const sections = selectedSections().join(", ");
     box.innerHTML = `
       <div style="background:#fff; border:1px solid #ddd; border-radius:6px; padding:16px; font-size:13px; line-height:1.5; color:#333;">

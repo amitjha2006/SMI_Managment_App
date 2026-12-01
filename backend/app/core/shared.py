@@ -377,11 +377,11 @@ def _send_email(db: Session, to_email: str, subject: str, body: str) -> dict:
     host = _get("email.smtp_host")
     if not host:
         raise HTTPException(status_code=400, detail="SMTP host not configured")
-    username = _get("email.username")
-    password = _get("email.password")
+    username = _get("email.smtp_user")
+    password = _get("email.smtp_password")
     port = int(_get("email.smtp_port", "587") or 587)
     use_tls = str(_get("email.use_tls", "true")).lower() != "false"
-    from_addr = _get("email.from_addr", username or "")
+    from_addr = _get("email.from_email", username or "")
 
     raw = (to_email or "").strip()
     if not raw:
@@ -418,13 +418,13 @@ def _send_email_test(db: Session, to_email: str) -> bool:
         from email.mime.text import MIMEText
         msg = MIMEText("Test email from Shresth Masala Industry Management System")
         msg["Subject"] = "Test Email"
-        msg["From"] = cfg.get("from_addr", cfg.get("username", ""))
+        msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
         msg["To"] = to_email
         with smtplib.SMTP(cfg["smtp_host"], cfg.get("smtp_port", 587)) as server:
             if cfg.get("use_tls", True):
                 server.starttls()
-            if cfg.get("username") and cfg.get("password"):
-                server.login(cfg["username"], cfg["password"])
+            if cfg.get("smtp_user") and cfg.get("smtp_password"):
+                server.login(cfg["smtp_user"], cfg["smtp_password"])
             server.send_message(msg)
         return True
     except Exception:

@@ -507,7 +507,7 @@ async function toggleFooter(id, active) {
 
 async function setDefaultFooter(id) {
   try {
-    await window.UI.api("/print-footers/" + id, { method: "PUT", body: { is_default: true } });
+    await window.UI.api("/print-footers/" + id, { method: "PUT", body: { is_active: true } });
     footersMsg("Default footer updated.", false);
     loadFootersSettings();
   } catch (e) { footersMsg(e.message || "Could not set default.", true); }

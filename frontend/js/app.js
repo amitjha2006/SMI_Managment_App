@@ -352,15 +352,22 @@ window.App = (function () {
       // Execute any inline scripts from the loaded HTML (innerHTML ignores them).
       // Each script is isolated: one failing script must not abort its
       // siblings or bubble up and trip the error card below.
+      // Execute inline scripts by creating a script element. This runs in the
+      // global scope so all top-level function declarations are visible to
+      // inline onclick handlers and other global code. Using new Function()
+      // instead confines declarations to a local scope, making them
+      // unreachable from HTML event handlers.
       container.querySelectorAll("script").forEach((oldScript) => {
         try {
-          const newScript = document.createElement("script");
           if (oldScript.src) {
+            const newScript = document.createElement("script");
             newScript.src = oldScript.src;
+            container.appendChild(newScript);
           } else {
+            const newScript = document.createElement("script");
             newScript.textContent = oldScript.textContent;
+            container.appendChild(newScript);
           }
-          container.appendChild(newScript);
         } catch (e) {
           console.warn("page script failed for " + url, e);
         }

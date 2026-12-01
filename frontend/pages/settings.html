@@ -534,19 +534,16 @@ async function saveBackupSettings(event) {
   if (!__release) return;
   const msg = document.getElementById("set-msg");
   try {
-    const res = await fetch("/settings/backup", { method: "PUT",
-      headers: {"Content-Type":"application/json"}, body: JSON.stringify({
-        enabled: document.getElementById("set-auto-enabled").value === "true",
-        schedule_hour: parseInt(document.getElementById("set-auto-hour").value),
-        retention_days: parseInt(document.getElementById("set-keep").value),
-      }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    const data = await window.UI.api("/settings/backup", { method: "PUT", body: {
+      enabled: document.getElementById("set-auto-enabled").value === "true",
+      schedule_hour: parseInt(document.getElementById("set-auto-hour").value),
+      retention_days: parseInt(document.getElementById("set-keep").value),
+    }});
     msg.textContent = `Saved — daily at ${String(data.auto_hour).padStart(2, "0")}:00, keeping last ${data.keep_count}.`;
-    __release();
     msg.style.color = "var(--color-success)";
+    __release();
   } catch (e) {
-    msg.textContent = (e.message || "Failed");
+    msg.textContent = (e.message || "Failed to save backup settings.");
     msg.style.color = "var(--color-danger)";
     __release();
   }
@@ -567,7 +564,7 @@ async function saveBackupFolder(event) {
     if (window.App && window.App.refreshBackupStatus) window.App.refreshBackupStatus();
     __release();
   } catch (e) {
-    msg.textContent = (e.message || "Failed");
+    msg.textContent = (e.message || "Failed to save backup folder.");
     msg.style.color = "var(--color-danger)";
     __release();
   }
@@ -615,16 +612,13 @@ async function saveEmailSettings(event) {
       alert_recipient: document.getElementById("em-alert-to").value.trim(),
     };
     if (pw) payload.smtp_password = pw;
-    const res = await fetch("/settings/email", { method: "PUT",
-      headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    const data = await window.UI.api("/settings/email", { method: "PUT", body: payload });
     document.getElementById("em-pass").value = "";
     msg.textContent = "Email settings saved.";
     msg.style.color = "var(--color-success)";
     __release();
   } catch (e) {
-    msg.textContent = (e.message || "Failed");
+    msg.textContent = (e.message || "Failed to save email settings.");
     msg.style.color = "var(--color-danger)";
     __release();
   }
@@ -634,14 +628,11 @@ async function sendTestEmail() {
   const msg = document.getElementById("em-msg");
   try {
     msg.textContent = "Sending…";
-    const res = await fetch("/settings/email/test", { method: "POST",
-      headers: {"Content-Type":"application/json"}, body: "{}" });
-    const data = await res.json();
-    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    const data = await window.UI.api("/settings/email/test", { method: "POST", body: {} });
     msg.textContent = "Test mail sent to " + (data.to || []).join(", ");
     msg.style.color = "var(--color-success)";
   } catch (e) {
-    msg.textContent = (e.message || "Failed");
+    msg.textContent = (e.message || "Failed to send test email.");
     msg.style.color = "var(--color-danger)";
   }
 }

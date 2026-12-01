@@ -328,7 +328,7 @@ async function loadSalesInvoiceSettings() {
 }
 
 async function saveSalesInvoiceSettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -394,7 +394,7 @@ async function loadCompanySettings() {
 }
 
 async function saveCompanySettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -541,7 +541,7 @@ async function loadBackupSettings() {
 }
 
 async function saveBackupSettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -567,7 +567,7 @@ async function saveBackupSettings(event) {
 }
 
 async function saveBackupFolder(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -621,7 +621,7 @@ async function loadEmailSettings() {
 }
 
 async function saveEmailSettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -654,7 +654,7 @@ async function saveEmailSettings(event) {
 }
 
 async function sendTestEmail(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const msg = document.getElementById("em-msg");
   try {
     msg.textContent = "Sending…";
@@ -711,7 +711,7 @@ async function previewReport() {
 }
 
 async function saveReportSettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {
@@ -765,7 +765,7 @@ async function loadSessionSettings() {
 }
 
 async function saveSessionSettings(event) {
-  event.preventDefault();
+  event && event.preventDefault();
   const btn = event.target && event.target.closest ? event.target.closest("button") : null;
   let released = false;
   const release = () => {

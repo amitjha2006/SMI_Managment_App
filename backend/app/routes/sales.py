@@ -47,6 +47,7 @@ from backend.app.core.shared import (
     _request_user_and_role,
 )
 from backend.app.services import challan_snapshot as _snap
+from backend.app.services.amount_in_words import amount_in_words
 from backend.app.services.pdf_export import render_invoice_pdf
 from backend.app.services.stock_posting import challan_stock_posted, post_challan_sales_movements
 
@@ -448,6 +449,7 @@ def _challan_dict(c):
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "dispatched_at": c.dispatched_at,
         "items": c.items or [],
+        "total_in_words": amount_in_words(c.total_price or 0),
     }
 
 
@@ -2035,7 +2037,7 @@ def _invoice_to_dict(inv: SalesInvoice, db: Session = None) -> dict:
         "sgst": float(inv.sgst or 0),
         "igst": float(inv.igst or 0),
         "grand_total": float(inv.grand_total or 0),
-        "total_in_words": "",
+        "total_in_words": amount_in_words(inv.grand_total or 0),
         "company_terms": inv.company_terms or company.get("terms", ""),
     }
 

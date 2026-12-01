@@ -683,6 +683,7 @@ class SalesChallanItemSchema(SalesChallanItemBase):
     # challan. Optional because rows predating the snapshot are still NULL.
     product_name: str | None = None
     size_name: str | None = None
+    hsn_code: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

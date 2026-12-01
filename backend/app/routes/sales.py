@@ -486,6 +486,7 @@ def update_challan(challan_id: int, challan, request: Request, db: Session = Dep
                 packaging_size_id=item.get("packaging_size_id"),
                 product_name=prod.name if prod else "",
                 size_name=size_row.size_name if size_row else "",
+                hsn_code=item.get("hsn_code") or (prod.hsn_code if prod else None),
                 quantity=qty,
                 weight=weight,
                 rate_per_kg=rate,

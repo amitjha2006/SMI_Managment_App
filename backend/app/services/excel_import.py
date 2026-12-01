@@ -1008,6 +1008,7 @@ def import_sales_challans(
                 # Freeze the printed description while product/size are resolved.
                 product_name=item["product"].name,
                 size_name=item["packaging_size"].size_name,
+                hsn_code=item["product"].hsn_code,
             )
             db.add(db_item)
             db_items.append(db_item)

@@ -92,6 +92,7 @@ class SalesChallanItem(Base):
     # retroactively change an issued challan.
     product_name = Column(Text, nullable=True)
     size_name = Column(Text, nullable=True)
+    hsn_code = Column(String(12), nullable=True)
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
 
     challan = relationship("SalesChallan", back_populates="items")

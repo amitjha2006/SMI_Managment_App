@@ -224,6 +224,7 @@ def _ensure_columns():
         )
     pending.append(("sales_challan_items", "product_name", "TEXT"))
     pending.append(("sales_challan_items", "size_name", "TEXT"))
+    pending.append(("sales_challan_items", "hsn_code", "VARCHAR(12)"))
     # Which print footer was picked for a challan. Plain INTEGER, not a real
     # FK: deleting a footer must stay safe, and the frozen company_terms text
     # is the print source of truth, not this pointer.

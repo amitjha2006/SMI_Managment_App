@@ -773,7 +773,7 @@ class TestMigrationVerification:
                               "company_email", "company_terms", "cust_company_name", "cust_address",
                               "cust_gst_no", "cust_contact_number", "company_snapshot_at", "footer_id",
                               "is_archived", "archived_at", "archived_by"],
-            "sales_challan_items": ["product_name", "size_name"],
+            "sales_challan_items": ["product_name", "size_name", "hsn_code"],
             "products": ["category_id", "gst_rate", "help_text", "hsn_code"],
             "raw_materials": ["hsn_code", "watch_stock"],
             "packaging_sizes": ["threshold_packets", "wrapper_weight_kg", "wrapper_material_id"],

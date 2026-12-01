@@ -291,12 +291,16 @@ def update_email_settings(payload: dict, request: Request, db: Session = Depends
     if not setting:
         setting = ApplicationSetting(key="email", value={})
         db.add(setting)
-    existing = setting.value if isinstance(setting.value, dict) else {}
-    if isinstance(existing, str):
+    raw = setting.value if setting.value is not None else ""
+    if isinstance(raw, dict):
+        existing = raw
+    elif isinstance(raw, str):
         try:
-            existing = json.loads(existing)
+            existing = json.loads(raw)
         except Exception:
             existing = {}
+    else:
+        existing = {}
     if not isinstance(existing, dict):
         existing = {}
     # Don't log password in audit
@@ -342,6 +346,21 @@ def update_email_settings(payload: dict, request: Request, db: Session = Depends
         from backend.app.routes.reports import REPORT_SECTION_CHOICES
         value["report_sections"] = list(REPORT_SECTION_CHOICES)
     setting.value = json.dumps(value)
+    # Also store individual keys so _get_setting can read them without JSON parsing.
+    _set_setting(db, "email.smtp_host", value.get("smtp_host", ""))
+    _set_setting(db, "email.smtp_port", str(value.get("smtp_port", 587)))
+    _set_setting(db, "email.smtp_user", value.get("smtp_user", ""))
+    _set_setting(db, "email.smtp_password", value.get("smtp_password", ""))
+    _set_setting(db, "email.from_email", value.get("from_email", ""))
+    _set_setting(db, "email.from_name", value.get("from_name", ""))
+    _set_setting(db, "email.use_tls", str(value.get("use_tls", True)))
+    _set_setting(db, "email.alert_recipient", value.get("alert_recipient", ""))
+    _set_setting(db, "email.report_to", value.get("alert_recipient", ""))
+    _set_setting(db, "email.report_enabled", str(value.get("report_enabled", False)))
+    _set_setting(db, "email.report_hour", str(value.get("report_hour", 8)))
+    _set_setting(db, "email.report_frequency", value.get("report_frequency", "daily"))
+    _set_setting(db, "email.report_weekday", str(value.get("report_weekday", 4)))
+    _set_setting(db, "email.report_sections", ",".join(value.get("report_sections", [])))
     # Audit without password
     audit_value = {**value, "smtp_password": "***"}
     _audit(db, request, "settings", "email_update", record=setting, record_type="application_setting", new_values=audit_value)

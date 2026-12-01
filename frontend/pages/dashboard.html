@@ -927,7 +927,7 @@ async function loadAttention() {
     let lowRawNames = [];
     let lowPackNames = [];
     try {
-      const rep = await window.UI.api("/reports/summary");
+      const rep = await window.UI.api("/reports/stock-health");
       lowRawNames = (rep.low_stock || []).map(m => m.name).filter(Boolean);
       lowPackNames = (rep.low_packs || []).map(m => m.name).filter(Boolean);
       lowNames = lowRawNames.concat(lowPackNames);

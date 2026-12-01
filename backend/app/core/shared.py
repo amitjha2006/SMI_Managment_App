@@ -384,6 +384,14 @@ def _send_email(db: Session, to_email: str, subject: str, body: str) -> dict:
     use_tls = str(_get("email.use_tls", "true")).lower() != "false"
     from_addr = _get("email.from_email", username or "")
 
+    # Fall back to old key names used before the settings fix.
+    if not username:
+        username = _get("email.username")
+    if not password:
+        password = _get("email.password")
+    if not from_addr:
+        from_addr = _get("email.from_addr", username or "")
+
     raw = (to_email or "").strip()
     if not raw:
         raise HTTPException(status_code=400, detail="No recipient address")
@@ -409,27 +417,45 @@ def _send_email(db: Session, to_email: str, subject: str, body: str) -> dict:
 
 
 def _send_email_test(db: Session, to_email: str) -> bool:
+    """Send a test email using individual setting keys (no JSON parsing needed)."""
     from backend.app.models import ApplicationSetting
-    import json
+
     settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
     if not settings_row:
         return False
-    cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
+
     try:
         import smtplib
         from email.mime.text import MIMEText
-        # Send to each email individually
+
+        host = _get_setting(db, "email.smtp_host")
+        if not host:
+            return False
+        port = int(_get_setting(db, "email.smtp_port", "587") or 587)
+        use_tls = str(_get_setting(db, "email.use_tls", "true")).lower() != "false"
+        username = _get_setting(db, "email.smtp_user")
+        password = _get_setting(db, "email.smtp_password")
+        from_email = _get_setting(db, "email.from_email", username or "")
+
+        # Fall back to old key names used before the settings fix.
+        if not username:
+            username = _get_setting(db, "email.username")
+        if not password:
+            password = _get_setting(db, "email.password")
+        if not from_email:
+            from_email = _get_setting(db, "email.from_addr", username or "")
+
         emails = [e.strip() for e in (to_email or "").split(",") if e.strip()]
-        with smtplib.SMTP(cfg.get("smtp_host", ""), cfg.get("smtp_port", 587)) as server:
-            if cfg.get("use_tls", True):
+        with smtplib.SMTP(host, port) as server:
+            if use_tls:
                 server.starttls()
-            if cfg.get("smtp_user") and cfg.get("smtp_password"):
-                server.login(cfg["smtp_user"], cfg["smtp_password"])
+            if username and password:
+                server.login(username, password)
             success_count = 0
             for email in emails:
                 msg = MIMEText("Test email from Shresth Masala Industry Management System")
                 msg["Subject"] = "Test Email"
-                msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
+                msg["From"] = from_email
                 msg["To"] = email
                 try:
                     server.send_message(msg)
@@ -498,12 +524,56 @@ def _resolve_footer(db: Session, footer_id):
 
 
 def _send_scheduled_report(db: Session, report_type: str) -> bool:
+    """Send a scheduled report email. Reads individual setting keys, falls back
+    to parsing the 'email' JSON blob if individual keys are not stored."""
     from backend.app.models import ApplicationSetting
-    import json
-    settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
-    cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
-    if not cfg or not isinstance(cfg, dict) or not (cfg.get("report_to") or cfg.get("alert_recipient")):
+
+    host = _get_setting(db, "email.smtp_host")
+    port = int(_get_setting(db, "email.smtp_port", "587") or 587)
+    use_tls = str(_get_setting(db, "email.use_tls", "true")).lower() != "false"
+    username = _get_setting(db, "email.smtp_user")
+    password = _get_setting(db, "email.smtp_password")
+    from_email = _get_setting(db, "email.from_email", username or "")
+    report_to = _get_setting(db, "email.report_to")
+    alert_recipient = _get_setting(db, "email.alert_recipient")
+    sections_str = _get_setting(db, "email.report_sections", "")
+
+    # Fall back to old key names used before the settings fix.
+    if not username:
+        username = _get_setting(db, "email.username")
+    if not password:
+        password = _get_setting(db, "email.password")
+    if not from_email:
+        from_email = _get_setting(db, "email.from_addr", username or "")
+
+    # If individual keys are empty (settings saved before this fix), fall back
+    # to parsing the 'email' JSON blob.
+    if not host or not sections_str or not report_to:
+        row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
+        if row and row.value:
+            try:
+                cfg = json.loads(row.value) if isinstance(row.value, str) else row.value
+                if isinstance(cfg, dict):
+                    host = host or cfg.get("smtp_host", "")
+                    port = int(cfg.get("smtp_port", port) or port)
+                    use_tls = str(cfg.get("use_tls", use_tls)).lower() != "false"
+                    username = username or cfg.get("smtp_user", "") or cfg.get("username", "")
+                    password = password or cfg.get("smtp_password", "") or cfg.get("password", "")
+                    from_email = from_email or cfg.get("from_email", username or "") or cfg.get("from_addr", "")
+                    report_to = report_to or cfg.get("report_to") or cfg.get("alert_recipient", "")
+                    alert_recipient = alert_recipient or cfg.get("alert_recipient", "")
+                    if not sections_str:
+                        sections_raw = cfg.get("report_sections", [])
+                        sections_str = ",".join(sections_raw) if isinstance(sections_raw, list) else str(sections_raw or "")
+            except Exception:
+                pass
+
+    if not host:
         return False
+    to_email = report_to or alert_recipient
+    if not to_email:
+        return False
+
     try:
         import smtplib
         from email.mime.text import MIMEText
@@ -511,13 +581,12 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
 
         msg = MIMEMultipart()
         msg["Subject"] = f"Shresth Masala - {report_type.replace('_', ' ').title()} Report"
-        msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
-        msg["To"] = cfg.get("report_to") or cfg.get("alert_recipient", "")
+        msg["From"] = from_email
+        msg["To"] = to_email
 
-        # Daily / weekly reports use the built daily-report body.
         if report_type in ("daily", "weekly"):
+            sections = [s.strip() for s in sections_str.split(",") if s.strip()] if sections_str else []
             from backend.app.routes.reports import _build_daily_report
-            sections = cfg.get("report_sections") or []
             _subject, text_body, _html_body = _build_daily_report(db, sections)
             msg.attach(MIMEText(text_body, "plain"))
         elif report_type in ("sales_summary", "purchase_summary", "production_summary"):
@@ -532,16 +601,11 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
         else:
             msg.attach(MIMEText(f"Report type {report_type} not yet implemented for email.", "plain"))
 
-        host = cfg.get("smtp_host", "")
-        if not host:
-            return False
-        port = int(cfg.get("smtp_port", 587) or 587)
-        use_tls = str(cfg.get("use_tls", True)).lower() != "false"
         with smtplib.SMTP(host, port) as server:
             if use_tls:
                 server.starttls()
-            if cfg.get("smtp_user") and cfg.get("smtp_password"):
-                server.login(cfg["smtp_user"], cfg["smtp_password"])
+            if username and password:
+                server.login(username, password)
             server.send_message(msg)
         return True
     except Exception:

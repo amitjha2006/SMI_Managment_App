@@ -665,8 +665,13 @@ async function sendTestEmail(event) {
       return;
     }
     const data = await window.UI.api("/settings/email/test", { method: "POST", body: { to_email } });
-    msg.textContent = "Test mail sent to " + data.to;
-    msg.style.color = "var(--color-success)";
+    if (data.status === "sent") {
+      msg.textContent = "Test mail sent to " + data.to;
+      msg.style.color = "var(--color-success)";
+    } else {
+      msg.textContent = "Failed to send test email.";
+      msg.style.color = "var(--color-danger)";
+    }
   } catch (e) {
     msg.textContent = (e.message || "Failed to send test email.");
     msg.style.color = "var(--color-danger)";
@@ -815,8 +820,13 @@ async function sendReportNow() {
     const data = await window.UI.api("/settings/email/send-report", { method: "POST", body: {
       report_type: document.getElementById("rep-frequency").value
     }});
-    msg.textContent = "Report sent to " + (data.report_to || "recipients") + ".";
-    msg.style.color = "var(--color-success)";
+    if (data.status === "sent") {
+      msg.textContent = "Report sent to recipients.";
+      msg.style.color = "var(--color-success)";
+    } else {
+      msg.textContent = "Failed to send report.";
+      msg.style.color = "var(--color-danger)";
+    }
   } catch (e) {
     msg.textContent = (e.message || "Failed");
     msg.style.color = "var(--color-danger)";

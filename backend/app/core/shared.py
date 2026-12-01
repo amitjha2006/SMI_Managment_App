@@ -417,16 +417,19 @@ def _send_email_test(db: Session, to_email: str) -> bool:
     try:
         import smtplib
         from email.mime.text import MIMEText
-        msg = MIMEText("Test email from Shresth Masala Industry Management System")
-        msg["Subject"] = "Test Email"
-        msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
-        msg["To"] = to_email
+        # Send to each email individually
+        emails = [e.strip() for e in (to_email or "").split(",") if e.strip()]
         with smtplib.SMTP(cfg["smtp_host"], cfg.get("smtp_port", 587)) as server:
             if cfg.get("use_tls", True):
                 server.starttls()
             if cfg.get("smtp_user") and cfg.get("smtp_password"):
                 server.login(cfg["smtp_user"], cfg["smtp_password"])
-            server.send_message(msg)
+            for email in emails:
+                msg = MIMEText("Test email from Shresth Masala Industry Management System")
+                msg["Subject"] = "Test Email"
+                msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
+                msg["To"] = email
+                server.send_message(msg)
         return True
     except Exception:
         return False

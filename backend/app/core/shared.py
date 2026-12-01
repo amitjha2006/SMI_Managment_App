@@ -420,7 +420,7 @@ def _send_email_test(db: Session, to_email: str) -> bool:
         from email.mime.text import MIMEText
         # Send to each email individually
         emails = [e.strip() for e in (to_email or "").split(",") if e.strip()]
-        with smtplib.SMTP(cfg["smtp_host"], cfg.get("smtp_port", 587)) as server:
+        with smtplib.SMTP(cfg.get("smtp_host", ""), cfg.get("smtp_port", 587)) as server:
             if cfg.get("use_tls", True):
                 server.starttls()
             if cfg.get("smtp_user") and cfg.get("smtp_password"):
@@ -447,7 +447,7 @@ def _seed_default_footer(db: Session) -> None:
     terms = _get_setting(db, "company.terms", "")
     if not terms:
         return
-    if db.query(PrintFooter).first():
+    if db.query(PrintFooter).filter(PrintFooter.is_active == True).first():  # noqa: E712
         return
     f = PrintFooter(name="Default", body=terms, is_active=True)
     db.add(f)
@@ -502,20 +502,26 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
     import json
     settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
     cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
-    if not cfg or not isinstance(cfg, dict) or not cfg.get("report_to"):
+    if not cfg or not isinstance(cfg, dict) or not (cfg.get("report_to") or cfg.get("alert_recipient")):
         return False
     try:
         import smtplib
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
-        from backend.app.services.excel_export import run_export
 
         msg = MIMEMultipart()
         msg["Subject"] = f"Shresth Masala - {report_type.replace('_', ' ').title()} Report"
-        msg["From"] = cfg.get("from_addr", cfg.get("username", ""))
+        msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
         msg["To"] = cfg.get("report_to") or cfg.get("alert_recipient", "")
 
-        if report_type in ("sales_summary", "purchase_summary", "production_summary"):
+        # Daily / weekly reports use the built daily-report body.
+        if report_type in ("daily", "weekly"):
+            from backend.app.routes.reports import _build_daily_report
+            sections = cfg.get("report_sections") or []
+            _subject, text_body, _html_body = _build_daily_report(db, sections)
+            msg.attach(MIMEText(text_body, "plain"))
+        elif report_type in ("sales_summary", "purchase_summary", "production_summary"):
+            from backend.app.services.excel_export import run_export
             result = run_export(db, report_type)
             csv_content = result["content"].decode()
             msg.attach(MIMEText(f"Attached is the {report_type.replace('_', ' ')} report.", "plain"))
@@ -526,11 +532,16 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
         else:
             msg.attach(MIMEText(f"Report type {report_type} not yet implemented for email.", "plain"))
 
-        with smtplib.SMTP(cfg["smtp_host"], cfg.get("smtp_port", 587)) as server:
-            if cfg.get("use_tls", True):
+        host = cfg.get("smtp_host", "")
+        if not host:
+            return False
+        port = int(cfg.get("smtp_port", 587) or 587)
+        use_tls = str(cfg.get("use_tls", True)).lower() != "false"
+        with smtplib.SMTP(host, port) as server:
+            if use_tls:
                 server.starttls()
-            if cfg.get("username") and cfg.get("password"):
-                server.login(cfg["username"], cfg["password"])
+            if cfg.get("smtp_user") and cfg.get("smtp_password"):
+                server.login(cfg["smtp_user"], cfg["smtp_password"])
             server.send_message(msg)
         return True
     except Exception:

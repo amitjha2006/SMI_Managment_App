@@ -292,6 +292,13 @@ def update_email_settings(payload: dict, request: Request, db: Session = Depends
         setting = ApplicationSetting(key="email", value={})
         db.add(setting)
     existing = setting.value if isinstance(setting.value, dict) else {}
+    if isinstance(existing, str):
+        try:
+            existing = json.loads(existing)
+        except Exception:
+            existing = {}
+    if not isinstance(existing, dict):
+        existing = {}
     # Don't log password in audit
     value = {
         "smtp_host": payload.get("smtp_host", existing.get("smtp_host", "")),

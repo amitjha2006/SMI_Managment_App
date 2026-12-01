@@ -658,7 +658,13 @@ async function sendTestEmail(event) {
   const msg = document.getElementById("em-msg");
   try {
     msg.textContent = "Sending…";
-    const data = await window.UI.api("/settings/email/test", { method: "POST", body: {} });
+    const to_email = document.getElementById("em-alert-to").value.trim();
+    if (!to_email) {
+      msg.textContent = "Please enter a recipient email address.";
+      msg.style.color = "var(--color-danger)";
+      return;
+    }
+    const data = await window.UI.api("/settings/email/test", { method: "POST", body: { to_email } });
     msg.textContent = "Test mail sent to " + (data.to || []).join(", ");
     msg.style.color = "var(--color-success)";
   } catch (e) {

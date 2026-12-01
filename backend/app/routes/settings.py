@@ -112,7 +112,14 @@ def update_backup_settings(payload: dict, request: Request, db: Session = Depend
     setting.value = json.dumps(value)
     _audit(db, request, "settings", "backup_update", record=setting, record_type="application_setting", new_values=value)
     db.commit()
-    return value
+    return {
+        "schedule_hour": value["schedule_hour"],
+        "retention_days": value["retention_days"],
+        "enabled": value["enabled"],
+        "auto_hour": value["schedule_hour"],
+        "keep_count": value["retention_days"],
+        "folder": value.get("folder", ""),
+    }
 
 
 # Settings - sales invoice
@@ -192,12 +199,12 @@ def update_company_settings(payload: dict, request: Request, db: Session = Depen
         setting = ApplicationSetting(key="company", value={})
         db.add(setting)
     setting.value = json.dumps({
-        "company.name": payload.get("name", "Shresth Masala Industry"),
-        "company.address": payload.get("address", ""),
-        "company.gstin": payload.get("gstin", ""),
-        "company.phone": payload.get("phone", ""),
-        "company.email": payload.get("email", ""),
-        "company.terms": payload.get("terms", ""),
+        "company.name": payload.get("company.name", payload.get("name", "Shresth Masala Industry")),
+        "company.address": payload.get("company.address", payload.get("address", "")),
+        "company.gstin": payload.get("company.gstin", payload.get("gstin", "")),
+        "company.phone": payload.get("company.phone", payload.get("phone", "")),
+        "company.email": payload.get("company.email", payload.get("email", "")),
+        "company.terms": payload.get("company.terms", payload.get("terms", "")),
         "logo_path": payload.get("logo_path", ""),
     })
     _audit(db, request, "settings", "company_update", record=setting, record_type="application_setting", new_values=setting.value)
@@ -294,8 +301,32 @@ def update_email_settings(payload: dict, request: Request, db: Session = Depends
         "from_email": payload.get("from_email", existing.get("from_email", "")),
         "from_name": payload.get("from_name", existing.get("from_name", "")),
         "use_tls": payload.get("use_tls", existing.get("use_tls", True)),
-        "alert_recipient": payload.get("alert_recipient", existing.get("alert_recipient", "")),
+        "alert_recipient": payload.get("alert_recipient", payload.get("email.report_to", existing.get("alert_recipient", ""))),
     }
+    if "report_enabled" in payload:
+        value["report_enabled"] = payload["report_enabled"]
+    elif "report_enabled" in existing:
+        value["report_enabled"] = existing["report_enabled"]
+    else:
+        value["report_enabled"] = False
+    if "report_hour" in payload:
+        value["report_hour"] = int(payload["report_hour"])
+    elif "report_hour" in existing:
+        value["report_hour"] = existing["report_hour"]
+    else:
+        value["report_hour"] = 8
+    if "report_frequency" in payload:
+        value["report_frequency"] = payload["report_frequency"]
+    elif "report_frequency" in existing:
+        value["report_frequency"] = existing["report_frequency"]
+    else:
+        value["report_frequency"] = "daily"
+    if "report_weekday" in payload:
+        value["report_weekday"] = int(payload["report_weekday"])
+    elif "report_weekday" in existing:
+        value["report_weekday"] = existing["report_weekday"]
+    else:
+        value["report_weekday"] = 4
     if "report_sections" in payload:
         value["report_sections"] = payload["report_sections"]
     elif "report_sections" in existing:

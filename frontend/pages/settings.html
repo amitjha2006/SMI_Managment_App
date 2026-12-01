@@ -665,7 +665,7 @@ async function sendTestEmail(event) {
       return;
     }
     const data = await window.UI.api("/settings/email/test", { method: "POST", body: { to_email } });
-    msg.textContent = "Test mail sent to " + (data.to || []).join(", ");
+    msg.textContent = "Test mail sent to " + data.to;
     msg.style.color = "var(--color-success)";
   } catch (e) {
     msg.textContent = (e.message || "Failed to send test email.");

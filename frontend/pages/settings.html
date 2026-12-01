@@ -328,24 +328,32 @@ async function loadSalesInvoiceSettings() {
 }
 
 async function saveSalesInvoiceSettings(event) {
-  const __release = window.UI.submitGuard(event);
-  if (!__release) return;
-  const msg = document.getElementById("si-msg");
-  const body = {
-    invoice_from_date: document.getElementById("si-from").value,
-    invoice_prefix: document.getElementById("si-prefix").value.trim().toUpperCase(),
-    supply_type: document.getElementById("si-supply").value,
+  event.preventDefault();
+  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
   };
   try {
+    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
+    const msg = document.getElementById("si-msg");
+    const body = {
+      invoice_from_date: document.getElementById("si-from").value,
+      invoice_prefix: document.getElementById("si-prefix").value.trim().toUpperCase(),
+      supply_type: document.getElementById("si-supply").value,
+    };
     await window.UI.api("/settings/sales-invoice", { method: "PUT", body });
     msg.style.color = "var(--color-success)";
     msg.textContent = "Saved.";
     loadSalesInvoiceSettings();
-    __release();
   } catch (e) {
+    const msg = document.getElementById("si-msg");
     msg.style.color = "var(--color-danger)";
     msg.textContent = e.message || "Could not save";
-    __release();
+  } finally {
+    release();
   }
 }
 
@@ -645,7 +653,7 @@ async function saveEmailSettings(event) {
   }
 }
 
-async function sendTestEmail() {
+async function sendTestEmail(event) {
   event.preventDefault();
   const msg = document.getElementById("em-msg");
   try {
@@ -693,11 +701,7 @@ async function previewReport() {
   const msg = document.getElementById("rep-msg");
   const box = document.getElementById("rep-preview");
   try {
-    const res = await fetch("/settings/email/preview", { method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ sections: selectedSections() }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    const data = await window.UI.api("/settings/email/preview", { method: "POST", body: JSON.stringify({ sections: selectedSections() }) });
     box.textContent = data.subject + "\nTo: " + (data.to || "—") + "\n\n" + data.body;
     box.style.display = "block";
   } catch (e) {
@@ -791,9 +795,7 @@ async function sendReportNow() {
   const msg = document.getElementById("rep-msg");
   try {
     msg.textContent = "Sending…";
-    const res = await fetch("/settings/email/send-report", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    const data = await window.UI.api("/settings/email/send-report", { method: "POST" });
     msg.textContent = "Report sent to " + (data.report_to || "recipients") + ".";
     msg.style.color = "var(--color-success)";
   } catch (e) {
@@ -847,8 +849,7 @@ async function copyShareLink(url) {
 async function revokeShare(linkId) {
   if (!confirm("Revoke this share link? It will stop working immediately.")) return;
   try {
-    const res = await fetch("/dashboard/shares/" + encodeURIComponent(linkId), { method: "DELETE" });
-    if (!res.ok) throw new Error("Failed");
+    await window.UI.api("/dashboard/shares/" + encodeURIComponent(linkId), { method: "DELETE" });
     window.UI.notify("Link revoked", "success");
     loadShares();
   } catch (e) {

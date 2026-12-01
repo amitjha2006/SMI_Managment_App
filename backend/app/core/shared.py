@@ -424,13 +424,18 @@ def _send_email_test(db: Session, to_email: str) -> bool:
                 server.starttls()
             if cfg.get("smtp_user") and cfg.get("smtp_password"):
                 server.login(cfg["smtp_user"], cfg["smtp_password"])
+            success_count = 0
             for email in emails:
                 msg = MIMEText("Test email from Shresth Masala Industry Management System")
                 msg["Subject"] = "Test Email"
                 msg["From"] = cfg.get("from_email", cfg.get("smtp_user", ""))
                 msg["To"] = email
-                server.send_message(msg)
-        return True
+                try:
+                    server.send_message(msg)
+                    success_count += 1
+                except Exception:
+                    continue
+            return success_count > 0
     except Exception:
         return False
 

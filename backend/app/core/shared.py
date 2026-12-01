@@ -1,4 +1,5 @@
 """Shared utilities for routes — extracted from main.py to avoid circular imports."""
+import json
 import re
 from contextlib import suppress
 from datetime import datetime, timedelta, timezone
@@ -498,10 +499,11 @@ def _resolve_footer(db: Session, footer_id):
 
 def _send_scheduled_report(db: Session, report_type: str) -> bool:
     from backend.app.models import ApplicationSetting
+    import json
     settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
-    if not settings_row or not settings_row.value.get("report_to"):
-        return False
     cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
+    if not cfg or not isinstance(cfg, dict) or not cfg.get("report_to"):
+        return False
     try:
         import smtplib
         from email.mime.text import MIMEText
@@ -511,7 +513,7 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
         msg = MIMEMultipart()
         msg["Subject"] = f"Shresth Masala - {report_type.replace('_', ' ').title()} Report"
         msg["From"] = cfg.get("from_addr", cfg.get("username", ""))
-        msg["To"] = cfg["report_to"]
+        msg["To"] = cfg.get("report_to") or cfg.get("alert_recipient", "")
 
         if report_type in ("sales_summary", "purchase_summary", "production_summary"):
             result = run_export(db, report_type)

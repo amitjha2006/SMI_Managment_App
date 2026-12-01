@@ -501,7 +501,7 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
     settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
     if not settings_row or not settings_row.value.get("report_to"):
         return False
-    cfg = settings_row.value
+    cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
     try:
         import smtplib
         from email.mime.text import MIMEText

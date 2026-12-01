@@ -409,10 +409,11 @@ def _send_email(db: Session, to_email: str, subject: str, body: str) -> dict:
 
 def _send_email_test(db: Session, to_email: str) -> bool:
     from backend.app.models import ApplicationSetting
+    import json
     settings_row = db.query(ApplicationSetting).filter(ApplicationSetting.key == "email").first()
     if not settings_row:
         return False
-    cfg = settings_row.value
+    cfg = json.loads(settings_row.value) if isinstance(settings_row.value, str) else settings_row.value
     try:
         import smtplib
         from email.mime.text import MIMEText

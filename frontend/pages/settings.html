@@ -812,7 +812,9 @@ async function sendReportNow() {
   const msg = document.getElementById("rep-msg");
   try {
     msg.textContent = "Sending…";
-    const data = await window.UI.api("/settings/email/send-report", { method: "POST" });
+    const data = await window.UI.api("/settings/email/send-report", { method: "POST", body: {
+      report_type: document.getElementById("rep-frequency").value
+    }});
     msg.textContent = "Report sent to " + (data.report_to || "recipients") + ".";
     msg.style.color = "var(--color-success)";
   } catch (e) {

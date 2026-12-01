@@ -81,7 +81,7 @@ class SalesChallanItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     challan_id = Column(Integer, ForeignKey("sales_challans.id"), nullable=False)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
-    packaging_size_id = Column(Integer, ForeignKey("packaging_sizes.id"), nullable=False)
+    packaging_size_id = Column(Integer, ForeignKey("packaging_sizes.id"), nullable=True)
     quantity = Column(Numeric(15, 3), nullable=False)  # quantity in packets/units
     weight = Column(Numeric(15, 3), nullable=False)  # weight in kg
     rate_per_kg = Column(Numeric(15, 2), nullable=False)
@@ -203,7 +203,7 @@ class SalesInvoiceItem(Base):
     invoice_id = Column(Integer, ForeignKey("sales_invoices.id"), nullable=False)
     sequence = Column(Integer, default=1, nullable=False)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
-    packaging_size_id = Column(Integer, ForeignKey("packaging_sizes.id"), nullable=False)
+    packaging_size_id = Column(Integer, ForeignKey("packaging_sizes.id"), nullable=True)
 
     product_name = Column(Text, nullable=True)
     size_name = Column(Text, nullable=True)

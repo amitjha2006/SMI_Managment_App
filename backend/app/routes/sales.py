@@ -398,6 +398,7 @@ def create_challan(challan: SalesChallanCreate, request: Request, db: Session = 
             "weight": weight,
             "rate_per_kg": rate,
             "amount": amount,
+            "hsn_code": item.get("hsn_code") or (prod.hsn_code if prod else None),
         })
 
     c = SalesChallan(

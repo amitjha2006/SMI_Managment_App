@@ -675,6 +675,7 @@ class SalesChallanItemCreate(SalesChallanItemBase):
     # amount is computed by compute_challan_line (weight * rate) when omitted;
     # frontend sends product_id/packaging_size_id/quantity/weight/rate_per_kg only.
     amount: Decimal = Field(default=Decimal("0"), ge=0)
+    hsn_code: str | None = Field(None, max_length=12)
 
 
 class SalesChallanItemSchema(SalesChallanItemBase):

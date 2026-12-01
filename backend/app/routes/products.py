@@ -437,6 +437,20 @@ def update_print_footer(footer_id: int, payload: dict, request: Request, db: Ses
     if is_active is not None:
         if is_active:
             db.query(PrintFooter).filter(PrintFooter.is_active == True).update({PrintFooter.is_active: False})  # noqa: E712
+            # Set this footer as the company default in sales settings.
+            from backend.app.core.shared import _set_setting
+            sales = db.query(ApplicationSetting).filter(ApplicationSetting.key == "sales").first()
+            if not sales:
+                sales = ApplicationSetting(key="sales", value={})
+                db.add(sales)
+            try:
+                sales_val = json.loads(sales.value) if isinstance(sales.value, str) else (sales.value or {})
+            except Exception:
+                sales_val = {}
+            if not isinstance(sales_val, dict):
+                sales_val = {}
+            sales_val["footer_id"] = footer_id
+            sales.value = json.dumps(sales_val)
         footer.is_active = is_active
     _audit(db, request, "settings", "footer_update", record=footer, record_type="print_footer", new_values={"name": footer.name, "body": footer.body, "is_active": footer.is_active})
     db.commit()

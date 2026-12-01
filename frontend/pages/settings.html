@@ -449,12 +449,12 @@ async function loadFootersSettings() {
     box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Terms text</th><th>Challans</th><th></th></tr></thead><tbody>` +
       rows.map(f =>
         `<tr><td>${escFooter(f.name)}` +
-        (f.is_active ? ` <span class="badge badge-success" title="Used when a challan picks Company default">default</span>` : "") +
-        (f.is_active ? "" : ` <span class="badge badge-archived">off</span>`) + `</td>` +
+        (f.is_default ? ` <span class="badge badge-success" title="Company default — used for new challans">default</span>` : f.is_active ? ` <span class="badge badge-info" title="Active — available for selection on challans">active</span>` : "") +
+        (!f.is_active ? ` <span class="badge badge-archived">off</span>` : "") + `</td>` +
         `<td style="white-space:normal; min-width:220px;">${escFooter(f.body || "—")}</td>` +
         `<td class="num">${f.challan_count || 0}</td>` +
         `<td style="white-space:nowrap;">` +
-        (f.is_active ? "" : `<button class="btn btn-sm btn-tool" type="button" onclick="setDefaultFooter(${f.id})" title="Use for new challans unless they pick another">Default</button> `) +
+        (f.is_active && !f.is_default ? `<button class="btn btn-sm btn-tool" type="button" onclick="setDefaultFooter(${f.id})" title="Use for new challans unless they pick another">Default</button> ` : "") +
         `<button class="btn btn-sm btn-warn" type="button" data-approve onclick="renameFooter(${f.id}, '${escFooter(f.name).replace(/'/g, "\\'")}')">Rename</button> ` +
         `<button class="btn btn-sm btn-restore" type="button" data-approve onclick="toggleFooter(${f.id}, ${f.is_active ? 0 : 1})">${f.is_active ? "Hide" : "Show"}</button> ` +
         `<button class="btn btn-sm btn-danger" type="button" data-approve onclick="deleteFooter(${f.id})">Delete</button>` +

@@ -587,8 +587,9 @@ def _send_scheduled_report(db: Session, report_type: str) -> bool:
         if report_type in ("daily", "weekly"):
             sections = [s.strip() for s in sections_str.split(",") if s.strip()] if sections_str else []
             from backend.app.routes.reports import _build_daily_report
-            _subject, text_body, _html_body = _build_daily_report(db, sections)
+            _subject, text_body, html_body = _build_daily_report(db, sections)
             msg.attach(MIMEText(text_body, "plain"))
+            msg.attach(MIMEText(html_body, "html"))
         elif report_type in ("sales_summary", "purchase_summary", "production_summary"):
             from backend.app.services.excel_export import run_export
             result = run_export(db, report_type)

@@ -697,6 +697,7 @@ class SalesChallanBase(BaseModel):
     delivered_at: datetime | None = Field(None)
     transporter: str | None = Field(None, max_length=100)
     vehicle_no: str | None = Field(None, max_length=50)
+    footer_id: int | None = None
 
 
 class SalesChallanCreate(SalesChallanBase):

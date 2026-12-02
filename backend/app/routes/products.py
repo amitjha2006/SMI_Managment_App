@@ -462,7 +462,7 @@ def delete_print_footer(footer_id: int, request: Request, db: Session = Depends(
     footer = db.query(PrintFooter).filter(PrintFooter.id == footer_id).first()
     if not footer:
         raise HTTPException(status_code=404, detail="Footer not found")
-    _audit(db, request, "settings", "footer_delete", record=footer, record_type="print_footer", old_values={"text": footer.text})
+    _audit(db, request, "settings", "footer_delete", record=footer, record_type="print_footer", old_values={"text": footer.body})
     db.delete(footer)
     db.commit()
     return {"status": "deleted", "id": footer_id}

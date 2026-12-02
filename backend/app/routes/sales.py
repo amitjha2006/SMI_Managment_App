@@ -466,6 +466,7 @@ def create_challan(challan: SalesChallanCreate, request: Request, db: Session = 
         total_price=total_price,
         total_weight=total_weight,
         notes=ch.get("notes"),
+        footer_id=ch.get("footer_id"),
     )
     db.add(c)
     try:

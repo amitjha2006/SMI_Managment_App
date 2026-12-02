@@ -1001,20 +1001,18 @@
     if (!typedNo && !confirm("Leave the challan number blank for auto-numbering?\n\nOK = use the next automatic number.\nCancel = go back and type one.")) { __release(); return; }
     try {
       const footerVal = document.getElementById("ch-footer").value;
-      const res = await fetch("/challans", {
+      const res = await window.UI.api("/challans", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           customer_id: parseInt(customerId),
           challan_date: document.getElementById("ch-date").value,
           challan_number: typedNo || null,
           notes: document.getElementById("ch-notes").value,
           footer_id: footerVal ? parseInt(footerVal) : null,
           items: items,
-        }),
+        },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(window.UI.formatError(data, "Failed to create challan"));
+      const data = res;
       msg.textContent = `Created challan ${data.challan_number || ""} — ${fmtW2(data.total_weight)} kg, ₹ ${data.total_price || 0}`;
       document.getElementById("challan-form-wrap").style.display = "none";
       document.getElementById("new-challan-form").reset();

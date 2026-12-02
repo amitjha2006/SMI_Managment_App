@@ -1230,8 +1230,6 @@
     // (which must exist first). Saying so on the printed face is the
     // cheapest way to stop it being filed or claimed as an invoice, so the
     // wording is part of the document rather than a note in the help file.
-    const notAnInvoice = `<div class="cp-notinv">This is a delivery challan tracking movement
-      of goods, not a tax invoice.</div>`;
 
     const head = (d.stamped || d.company_name) ? `
         <div class="cp-co">
@@ -1277,7 +1275,6 @@
           <div class="cp-kind">Delivery Challan</div>
           <div class="cp-no"><b>${escP(d.challan_number)}</b> &nbsp;&middot;&nbsp; Date: ${fmtD(d.challan_date)}
             &nbsp;&middot;&nbsp; Status: ${escP(d.status)}</div>
-          ${notAnInvoice}
         </div>
 
         <div class="cp-parties">

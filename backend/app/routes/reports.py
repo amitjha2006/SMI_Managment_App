@@ -1681,51 +1681,300 @@ def _build_daily_report(db, sections=None):
         sections = list(REPORT_SECTION_CHOICES)
     sections = set(sections)
     subject = "Daily Report — Shresth Masala Industry"
-    lines = [f"{subject}", ""]
-    html = [f"<h2>{subject}</h2>"]
 
-    if "dues" in sections:
-        dues_rows = dues_followup(db)
-        if dues_rows:
-            lines.append("Dues follow-up (oldest due first):")
-            html.append("<h3>Dues follow-up</h3><ul>")
-            for d in dues_rows:
-                name = d["customer_name"]
-                city = d.get("city") or ""
-                full_name = f"{name}, {city}" if city else name
-                amount = d["total_outstanding"]
-                days = d["max_age_days"]
-                lines.append(f"{full_name}: ₹{amount:.2f} — {days} days waiting")
-                html.append(f"<li>{full_name}: ₹{amount:.2f} — {days} days waiting</li>")
-            html.append("</ul>")
+    # ---- Gather data ----
+    dues_rows = dues_followup(db) if "dues" in sections else []
+    low_stock_rows = reports_summary(None, None, db).get("low_stock", []) if "low_stock" in sections else []
+
+    # Stat cards
+    total_due_amount = sum((d.get("total_outstanding") or 0) for d in dues_rows)
+    total_due_count = len(dues_rows)
+    oldest = dues_rows[0] if dues_rows else None
+    oldest_days = oldest["max_age_days"] if oldest else 0
+    oldest_name = oldest["customer_name"] if oldest else "—"
+    critical_count = sum(1 for d in dues_rows if d["max_age_days"] > 90 and (d.get("total_outstanding") or 0) > 5000)
+    low_stock_count = len(low_stock_rows)
+
+    # Age buckets
+    buckets = {
+        "0-30 days": {"count": 0, "amount": 0},
+        "31-60 days": {"count": 0, "amount": 0},
+        "61-90 days": {"count": 0, "amount": 0},
+        "91-180 days": {"count": 0, "amount": 0},
+        "181-365 days": {"count": 0, "amount": 0},
+        "365+ days": {"count": 0, "amount": 0},
+    }
+    for d in dues_rows:
+        age = d["max_age_days"]
+        if age <= 30:
+            key = "0-30 days"
+        elif age <= 60:
+            key = "31-60 days"
+        elif age <= 90:
+            key = "61-90 days"
+        elif age <= 180:
+            key = "91-180 days"
+        elif age <= 365:
+            key = "181-365 days"
         else:
-            lines.append("Dues follow-up: nothing overdue.")
-            html.append("<p>Dues follow-up: nothing overdue.</p>")
+            key = "365+ days"
+        buckets[key]["count"] += 1
+        buckets[key]["amount"] += d.get("total_outstanding") or 0
 
-    if len(lines) <= 2:
-        lines.append("Nothing to report.")
-        html.append("<p>Nothing to report.</p>")
+    # Top dues by amount (top 8)
+    top_dues = sorted(dues_rows, key=lambda d: (d.get("total_outstanding") or 0), reverse=True)[:8]
 
-    if "low_stock" in sections:
-        low = reports_summary(None, None, db).get("low_stock", [])
-        if low:
-            lines.append("Low stock watch:")
-            html.append("<h3>Low stock watch</h3><ul>")
-            for d in low:
-                lines.append(f"{d['name']}: {d['current_stock']}kg (threshold {d['threshold_stock']}kg)")
-                html.append(f"<li>{d['name']}: {d['current_stock']}kg (threshold {d['threshold_stock']}kg)</li>")
-            html.append("</ul>")
+    def fmt_rs(n):
+        try:
+            v = float(n or 0)
+        except (TypeError, ValueError):
+            v = 0
+        return "₹ " + format(v, ",.2f")
+
+    def esc_html(s):
+        return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    def bucket_row(key, b):
+        color = age_color(key)
+        return (
+            '<div class="bucket-row">'
+            '<span><span class="bucket-dot" style="background:' + color + '"></span>'
+            + esc_html(key) + '</span>'
+            '<span>' + fmt_rs(b["amount"]) + " · " + str(b["count"]) + " "
+            + ("account" if b["count"] == 1 else "accounts") + '</span>'
+            '</div>'
+        )
+
+    def top_due_row(d):
+        amount = d.get("total_outstanding") or 0
+        days = d["max_age_days"]
+        if days > 90 and amount > 5000:
+            badge_class = "badge-urgent"
+            label = "Urgent"
+        elif days > 30:
+            badge_class = "badge-followup"
+            label = "Follow up"
         else:
-            lines.append("Low stock watch: none.")
-            html.append("<p>Low stock watch: none.</p>")
+            badge_class = "badge-recent"
+            label = "Recent"
+        return (
+            '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee;">'
+            '<span title="' + esc_html(d["customer_name"]) + '">' + esc_html(d["customer_name"]) + '</span>'
+            '<span class="amount">' + fmt_rs(amount) + '</span>'
+            '<span class="badge ' + badge_class + '">' + label + '</span>'
+            '</div>'
+        )
 
-    if len(lines) <= 2:
-        lines.append("Nothing to report.")
-        html.append("<p>Nothing to report.</p>")
+    def low_stock_row(item):
+        return (
+            '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee;">'
+            '<span>' + esc_html(item.get("name", "—")) + '</span>'
+            '<span class="amount" style="color:#dc2626; font-weight:700;">'
+            + str(item.get("current_stock", 0)) + 'kg</span>'
+            '</div>'
+        )
 
-    text = "\n".join(lines)
-    html_body = "\n".join(html)
-    return subject, text, html_body
+    def followup_row(d):
+        amount = d.get("total_outstanding") or 0
+        days = d["max_age_days"]
+        if days > 90 and amount > 5000:
+            badge_class = "badge-urgent"
+            label = "Urgent"
+        elif days > 30:
+            badge_class = "badge-followup"
+            label = "Follow up"
+        else:
+            badge_class = "badge-recent"
+            label = "Recent"
+        return (
+            '<tr>'
+            '<td title="' + esc_html(d["customer_name"]) + '">' + esc_html(d["customer_name"]) + '</td>'
+            '<td class="amount">' + fmt_rs(amount) + '</td>'
+            '<td class="days">' + str(days) + '</td>'
+            '<td><span class="badge ' + badge_class + '">' + label + '</span></td>'
+            '</tr>'
+        )
+
+    # ---- Build bucket rows ----
+    bucket_rows = ""
+    for key in ["0-30 days", "31-60 days", "61-90 days", "91-180 days", "181-365 days", "365+ days"]:
+        b = buckets[key]
+        if b["count"] > 0:
+            bucket_rows += bucket_row(key, b)
+    if not bucket_rows:
+        bucket_rows = '<p style="color:#999;">No dues data.</p>'
+
+    # ---- Build top dues rows ----
+    top_due_rows = ""
+    for d in top_dues:
+        top_due_rows += top_due_row(d)
+    if not top_due_rows:
+        top_due_rows = '<p style="color:#999;">No dues data.</p>'
+
+    # ---- Build low stock rows ----
+    low_stock_rows_html = ""
+    for item in low_stock_rows:
+        low_stock_rows_html += low_stock_row(item)
+    if not low_stock_rows_html:
+        low_stock_rows_html = '<p style="color:#999;">No low stock items.</p>'
+
+    # ---- Build follow-up rows ----
+    followup_rows = ""
+    for d in dues_rows:
+        followup_rows += followup_row(d)
+    if not followup_rows:
+        followup_rows = (
+            '<tr><td colspan="4" style="color:#999; text-align:center; padding:24px;">'
+            'No dues follow-up data.</td></tr>'
+        )
+
+    # ---- Assemble HTML ----
+    html = (
+        '<!DOCTYPE html>'
+        '<html><head><meta charset="utf-8">'
+        '<style>'
+        'body { font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5; }'
+        '.card { border: 1px solid #ddd; border-radius: 6px; padding: 12px; margin-bottom: 12px; }'
+        '.stat-row { display: flex; gap: 10px; margin-bottom: 16px; }'
+        '.stat-card { flex: 1; border-left: 4px solid #008078; padding: 10px; background: #fafafa; }'
+        '.stat-card.critical { border-left-color: #dc2626; }'
+        '.stat-card.warning { border-left-color: #d97706; }'
+        '.stat-card.low { border-left-color: #008078; }'
+        '.stat-value { font-size: 24px; font-weight: 700; color: #111; }'
+        '.stat-label { font-size: 12px; color: #666; margin-top: 4px; }'
+        '.stat-sub { font-size: 11px; color: #999; }'
+        'h2 { font-size: 18px; margin: 0 0 8px; color: #111; }'
+        'h3 { font-size: 15px; margin: 16px 0 8px; color: #111; }'
+        '.two-col { display: flex; gap: 24px; margin-bottom: 16px; }'
+        '.two-col > div { flex: 1; }'
+        'table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }'
+        'th { text-align: left; padding: 6px; background: #f2f2f2; border-bottom: 2px solid #ddd; }'
+        'td { padding: 5px 8px; border-bottom: 1px solid #ddd; }'
+        'td.amount { text-align: right; }'
+        'td.days { text-align: center; font-weight: 700; }'
+        'td.priority { text-align: center; }'
+        '.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }'
+        '.badge-urgent { background: #fee2e2; color: #991b1b; }'
+        '.badge-followup { background: #fef3c7; color: #92400e; }'
+        '.badge-recent { background: #dcfce7; color: #166534; }'
+        '.bucket-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eee; }'
+        '.bucket-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }'
+        '.footer { font-size: 11px; color: #999; margin-top: 16px; border-top: 1px solid #ddd; padding-top: 8px; }'
+        '</style></head><body>'
+        '<h2>' + esc_html(subject) + '</h2>'
+    )
+
+    # Stat cards
+    html += (
+        '<div class="stat-row">'
+        '<div class="stat-card">'
+        '<div class="stat-value">' + fmt_rs(total_due_amount) + '</div>'
+        '<div class="stat-label">Total Dues Outstanding</div>'
+        '<div class="stat-sub">' + str(total_due_count) + ' accounts outstanding</div>'
+        '</div>'
+        '<div class="stat-card">'
+        '<div class="stat-value">' + str(oldest_days) + '</div>'
+        '<div class="stat-label">Oldest Unpaid</div>'
+        '<div class="stat-sub">' + esc_html(oldest_name) + '</div>'
+        '</div>'
+        '<div class="stat-card critical">'
+        '<div class="stat-value">' + str(critical_count) + '</div>'
+        '<div class="stat-label">Critical Accounts</div>'
+        '<div class="stat-sub">&gt;90 days &amp; &gt;₹5,000</div>'
+        '</div>'
+        '<div class="stat-card warning">'
+        '<div class="stat-value">' + str(low_stock_count) + '</div>'
+        '<div class="stat-label">Low Stock Items</div>'
+        '<div class="stat-sub">Below reorder level</div>'
+        '</div>'
+        '</div>'
+    )
+
+    # Two-column: Dues by Age Bucket + Top Dues
+    html += (
+        '<div class="two-col">'
+        '<div class="card">'
+        '<h3>🧾 Dues by Age Bucket</h3>'
+        + bucket_rows +
+        '</div>'
+        '<div class="card">'
+        '<h3>💰 Top Dues by Amount</h3>'
+        + top_due_rows +
+        '</div>'
+        '</div>'
+    )
+
+    # Low Stock Watch
+    html += (
+        '<div class="card">'
+        '<h3>⚠️ Low Stock Watch</h3>'
+        + low_stock_rows_html +
+        '</div>'
+    )
+
+    # Full Dues Follow-up List
+    html += (
+        '<div class="card">'
+        '<h3>📋 Full Dues Follow-up List (oldest due first)</h3>'
+        '<table>'
+        '<thead>'
+        '<tr><th>Party</th><th class="amount">Amount (₹)</th><th class="days">Days</th><th>Priority</th></tr>'
+        '</thead>'
+        '<tbody>'
+        + followup_rows +
+        '</tbody>'
+        '</table>'
+        '</div>'
+    )
+
+    html += (
+        '<div class="footer">'
+        'Generated from Shresth Masala Industry daily report · auto-tagged priority · &gt;180 days · 61-180 days · ≤60 days'
+        '</div>'
+        '</body></html>'
+    )
+
+    # ---- Plain text ----
+    text_lines = [subject, ""]
+    text_lines.append("Total Dues Outstanding: " + fmt_rs(total_due_amount) + " (" + str(total_due_count) + " accounts)")
+    text_lines.append("Oldest Unpaid: " + str(oldest_days) + " days — " + esc_html(oldest_name))
+    text_lines.append("Critical Accounts: " + str(critical_count) + " (&gt;90 days &gt;₹5,000)")
+    text_lines.append("Low Stock Items: " + str(low_stock_count))
+    text_lines.append("")
+    text_lines.append("Dues follow-up (oldest due first):")
+    for d in dues_rows:
+        name = d["customer_name"]
+        city = d.get("customer_city") or ""
+        full_name = name + (", " + city if city else "")
+        text_lines.append("  " + full_name + ": ₹" + format(d.get("total_outstanding") or 0, ".2f") + " — " + str(d["max_age_days"]) + " days waiting")
+    text_lines.append("")
+    text_lines.append("Low stock watch:")
+    for item in low_stock_rows:
+        text_lines.append("  " + item.get("name", "—") + ": " + str(item.get("current_stock", 0)) + "kg (threshold " + str(item.get("threshold_stock", 0)) + "kg)")
+
+    text = "\n".join(text_lines)
+    return subject, text, html
+
+
+def age_color(key):
+    colors = {
+        "0-30 days": "#16a34a",
+        "31-60 days": "#059669",
+        "61-90 days": "#d97706",
+        "91-180 days": "#b45309",
+        "181-365 days": "#dc2626",
+        "365+ days": "#7f1d1d",
+    }
+    return colors.get(key, "#666")
+
+
+def get_priority_label(days, amount):
+    if days > 90 and amount > 5000:
+        return "Urgent"
+    elif days > 30:
+        return "Follow up"
+    else:
+        return "Recent"
 
 
 def expense_history_options(db: Session):

@@ -243,10 +243,11 @@
   margin-right: 8px;
   vertical-align: middle;
 }
-.stat-icon-wrap img {
+.stat-icon-wrap svg {
   width: 20px;
   height: 20px;
   border-radius: 4px;
+  overflow: visible;
 }
 .emoji-fallback {
   font-size: 16px;
@@ -331,48 +332,40 @@
       .replace(/"/g, "&quot;");
   }
 
-  /* Spice SVG icons extracted from indian_spices_animated_pack_36.zip.
-     Maps each stat card to a spice icon. Gracefully falls back to emoji if
-     the SVG file is missing (imageonerror swaps in an emoji placeholder). */
+  /* Inline spice SVG icons from indian_spices_animated_pack_36.zip.
+     SVG XML is inlined directly (not via <img>) so CSS animations run. */
   const ICONS = {
-    "raw": "13_saffron_kesar_animated.svg",
-    "fin": "26_poppy_seeds_khus_khus_animated.svg",
-    "inv": "02_green_cardamom_elaichi_animated.svg",
-    "sales": "04_cinnamon_dalchini_animated.svg",
-    "out": "02_green_cardamom_elaichi_animated.svg",
-    "payable": "18_asafoetida_hing_animated.svg",
-    "cash": "23_tamarind_imli_animated.svg",
-    "low": "07_red_chilli_lal_mirch_animated.svg",
-    "prod-today": "24_garam_masala_spice_bowl_animated.svg",
-    "open-challans": "10_coriander_seeds_dhaniya_animated.svg",
-    "production-pending": "14_nutmeg_jaiphal_animated.svg",
+    "raw": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes raw-pulseGlow {0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}.spice-anim-pulse{transform-origin:60px 60px;animation:raw-pulseGlow 2.8s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FFF5F2"/><g class="spice-anim-pulse"><g transform="translate(60,60)"><path d="M-25,32 C-20,10 -15,-15 -2,-34 C-1,-37 4,-37 2,-32 C0,-14 -12,12 -18,34 Z" fill="#D32F2F"/><path d="M-2,-34 C0,-38 5,-35 3,-30 C1,-24 0,-14 -3,-4" fill="#E53935"/><circle cx="1" cy="-35" r="3" fill="#FF5722"/><path d="M-10,35 C0,15 10,-8 24,-24 C26,-26 29,-24 27,-21 C15,-4 6,18 -4,36 Z" fill="#C62828"/><circle cx="26" cy="-23" r="2.8" fill="#FF7043"/><path d="M-20,34 C-8,18 12,8 20,-5 C22,-8 25,-7 23,-4 C15,8 -4,22 -16,36 Z" fill="#B71C1C"/></g></g></svg>`,
+    "fin": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes fin-swayGentle {0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}.spice-anim-sway{transform-origin:60px 60px;animation:fin-swayGentle 3.5s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FBF9F5"/><g class="spice-anim-sway"><g transform="translate(60,60)"><path d="M-36,-2 C-36,24 -20,34 0,34 C20,34 36,24 36,-2 Z" fill="#E0D6C3"/><ellipse cx="0" cy="-2" rx="36" ry="12" fill="#D3C7B2"/><ellipse cx="0" cy="-4" rx="32" ry="10" fill="#F5EFE6"/><g fill="#A89B84" opacity="0.7"><circle cx="-18" cy="-5" r="1.5"/><circle cx="-10" cy="-7" r="1.6"/><circle cx="-2" cy="-4" r="1.4"/><circle cx="8" cy="-6" r="1.5"/><circle cx="16" cy="-4" r="1.5"/><circle cx="-14" cy="-2" r="1.3"/><circle cx="-6" cy="-1" r="1.5"/><circle cx="3" cy="-2" r="1.4"/><circle cx="12" cy="-1" r="1.3"/><circle cx="20" cy="-3" r="1.5"/><circle cx="-22" cy="-3" r="1.4"/><circle cx="0" cy="-8" r="1.5"/></g></g></g></svg>`,
+    "inv": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><defs><linearGradient id="elaichiGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9CCC65"/><stop offset="100%" stop-color="#558B2F"/></linearGradient></defs><style>@keyframes inv-swayGentle {0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}.spice-anim-sway{transform-origin:60px 60px;animation:inv-swayGentle 3.5s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#F4F8EC"/><g class="spice-anim-sway"><g transform="translate(60,60) rotate(-22)"><path d="M0,-42 C26,-20 28,22 0,42 C-28,22 -26,-20 0,-42 Z" fill="url(#elaichiGrad)"/><path d="M0,-40 C14,-18 16,18 0,40" fill="none" stroke="#33691E" stroke-width="2.5" stroke-linecap="round"/><path d="M0,-40 C-14,-18 -16,18 0,40" fill="none" stroke="#33691E" stroke-width="2.5" stroke-linecap="round"/><path d="M-4,-42 L0,-49 L4,-42 Z" fill="#33691E"/><circle cx="0" cy="43" r="3" fill="#33691E"/></g></g></svg>`,
+    "sales": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes sales-pulseGlow {0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}.spice-anim-pulse{transform-origin:60px 60px;animation:sales-pulseGlow 2.8s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FAF2EC"/><g class="spice-anim-pulse"><g transform="translate(60,60)"><g transform="rotate(18) translate(-14,-35)"><rect x="0" y="0" width="16" height="70" rx="5" fill="#8D4C24"/><ellipse cx="8" cy="3" rx="8" ry="4" fill="#BA6E3B"/></g><g transform="rotate(-24) translate(2,-36)"><rect x="0" y="0" width="17" height="72" rx="5" fill="#A3592D"/><ellipse cx="8.5" cy="3" rx="8.5" ry="4" fill="#C97E4A"/></g></g></g></svg>`,
+    "out": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><defs><linearGradient id="elaichiGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9CCC65"/><stop offset="100%" stop-color="#558B2F"/></linearGradient></defs><style>@keyframes out-swayGentle {0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}.spice-anim-sway{transform-origin:60px 60px;animation:out-swayGentle 3.5s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#F4F8EC"/><g class="spice-anim-sway"><g transform="translate(60,60) rotate(-22)"><path d="M0,-42 C26,-20 28,22 0,42 C-28,22 -26,-20 0,-42 Z" fill="url(#elaichiGrad)"/><path d="M-4,-42 L0,-49 L4,-42 Z" fill="#33691E"/><circle cx="0" cy="43" r="3" fill="#33691E"/></g></g></svg>`,
+    "payable": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes payable-floatSlow {0%,100%{transform:translateY(0px) rotate(0deg);}50%{transform:translateY(-4px) rotate(1.5deg);}}.spice-anim-float{transform-origin:60px 60px;animation:payable-floatSlow 3.2s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FDF7EA"/><g class="spice-anim-float"><g transform="translate(60,60)"><path d="M-30,12 L-24,-18 L-4,-28 L24,-16 L34,10 L16,28 L-16,30 Z" fill="#A87A4A"/><polygon points="-24,-18 -4,-28 8,-10 -12,2" fill="#BE8F5B"/><polygon points="8,-10 -4,-28 24,-16 16,8" fill="#CD9F6C"/><polygon points="-12,2 8,-10 16,8 16,28 -16,30" fill="#916436"/><circle cx="-28" cy="24" r="2.5" fill="#E2BA7F"/><circle cx="28" cy="22" r="2" fill="#E2BA7F"/><circle cx="-6" cy="34" r="2" fill="#E2BA7F"/></g></g></svg>`,
+    "cash": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes cash-swayGentle {0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}.spice-anim-sway{transform-origin:60px 60px;animation:cash-swayGentle 3.5s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FDF5EE"/><g class="spice-anim-sway"><g transform="translate(60,60)"><path d="M-36,-18 C-20,-30 15,-28 36,-10 C42,-5 42,6 35,12 C28,18 16,14 8,8 C0,2 -12,2 -20,8 C-28,14 -35,10 -38,2 C-42,-8 -40,-15 -36,-18 Z" fill="#8D5B36"/><ellipse cx="-24" cy="-10" rx="10" ry="12" fill="#A46E44"/><ellipse cx="2" cy="-11" rx="12" ry="13" fill="#A46E44"/><ellipse cx="25" cy="-2" rx="10" ry="11" fill="#A46E44"/><path d="M-38,-16 C-46,-20 -48,-28 -52,-28" stroke="#5D3A1F" stroke-width="2.5" stroke-linecap="round" fill="none"/></g></g></svg>`,
+    "low": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><defs><linearGradient id="mirchGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF3D00"/><stop offset="100%" stop-color="#B71C1C"/></linearGradient></defs><style>@keyframes low-pulseGlow {0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}.spice-anim-pulse{transform-origin:60px 60px;animation:low-pulseGlow 2.8s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FFF2F0"/><g class="spice-anim-pulse"><g transform="translate(60,60) rotate(16)"><path d="M-22,-30 C-2,-38 26,-12 28,15 C30,35 12,50 2,52 C5,40 15,30 12,15 C9,-2 -8,-15 -22,-22 Z" fill="url(#mirchGrad)"/><path d="M-22,-30 C-28,-34 -34,-33 -38,-26 C-35,-25 -30,-28 -25,-26 Z" fill="#43A047"/><path d="M-18,-32 C-22,-29 -26,-25 -25,-20 C-22,-22 -20,-26 -18,-32 Z" fill="#2E7D32"/></g></g></svg>`,
+    "prod-today": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><defs><radialGradient id="brassGrad" cx="40%" cy="30%" r="70%"><stop offset="0%" stop-color="#F5D061"/><stop offset="50%" stop-color="#D49B28"/><stop offset="100%" stop-color="#8F5E0A"/></radialGradient></defs><style>@keyframes prod-today-floatSlow {0%,100%{transform:translateY(0px) rotate(0deg);}50%{transform:translateY(-4px) rotate(1.5deg);}}.spice-anim-float{transform-origin:60px 60px;animation:prod-today-floatSlow 3.2s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FFFBF0"/><g class="spice-anim-float"><g transform="translate(60,60)"><path d="M-40,-5 C-40,28 -24,40 0,40 C24,40 40,28 40,-5 Z" fill="url(#brassGrad)"/><ellipse cx="0" cy="-5" rx="40" ry="15" fill="#8F5E0A"/><ellipse cx="0" cy="-6" rx="37" ry="12" fill="#D32F2F"/><ellipse cx="0" cy="-8" rx="28" ry="9" fill="#E65100"/><ellipse cx="0" cy="-10" rx="18" ry="6" fill="#F57C00"/><ellipse cx="1" cy="-11" rx="9" ry="3.5" fill="#FFB300"/></g></g></svg>`,
+    "open-challans": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes open-challans-pulseGlow {0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}.spice-anim-pulse{transform-origin:60px 60px;animation:open-challans-pulseGlow 2.8s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#FAF6EE"/><g class="spice-anim-pulse"><g transform="translate(60,60)"><g transform="translate(-10,-8)"><circle cx="0" cy="0" r="22" fill="#D2A679"/><circle cx="-5" cy="-5" r="18" fill="#DFB78C"/><path d="M-14,-14 C-7,-4 0,0 14,14" stroke="#A47547" stroke-width="2" fill="none"/><path d="M-18,0 C-6,0 6,6 18,6" stroke="#A47547" stroke-width="2" fill="none"/><path d="M0,-18 C0,-6 6,6 6,18" stroke="#A47547" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#754C24"/></g><g transform="translate(18,14)"><circle cx="0" cy="0" r="15" fill="#C6925E"/><path d="M-10,-8 C-4,-2 0,0 10,8" stroke="#8E5B2B" stroke-width="1.8" fill="none"/><path d="M-12,0 C-3,0 3,3 12,3" stroke="#8E5B2B" stroke-width="1.8" fill="none"/></g></g></g></svg>`,
+    "production-pending": `<svg xmlns="http://www.w3.org/2000/svg" class="inline-spice-icon" viewBox="0 0 120 120" width="28" height="28"><style>@keyframes production-pending-swayGentle {0%,100%{transform:rotate(-2deg);}50%{transform:rotate(2.5deg);}}.spice-anim-sway{transform-origin:60px 60px;animation:production-pending-swayGentle 3.5s ease-in-out infinite;}</style><rect width="120" height="120" rx="24" fill="#F8F3EE"/><g class="spice-anim-sway"><g transform="translate(60,60) rotate(-18)"><ellipse cx="0" cy="0" rx="28" ry="36" fill="#5D3A1A"/><ellipse cx="-4" cy="-3" rx="24" ry="32" fill="#754C27"/><path d="M-18,-24 Q-6,-12 -16,2 Q-22,12 -12,24" stroke="#42250E" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M2,-28 Q10,-12 2,8 Q-2,18 4,28" stroke="#42250E" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="-10" cy="-14" r="4" fill="#99683D" opacity="0.7"/></g></g></svg>`,
   };
 
   const EMOJIS = {
-    "raw": "🧂",
-    "fin": "📦",
-    "inv": "💳",
-    "sales": "💰",
-    "out": "💳",
-    "payable": "🧾",
-    "cash": "💵",
-    "low": "⚠️",
-    "prod-today": "🏭",
-    "open-challans": "📋",
-    "production-pending": "⏳",
+    "raw": "🧂", "fin": "📦", "inv": "💳", "sales": "💰", "out": "💳",
+    "payable": "🧾", "cash": "💵", "low": "⚠️", "prod-today": "🏭",
+    "open-challans": "📋", "production-pending": "⏳",
+  };
+
+  const ICON_NAMES = {
+    "raw": "Saffron", "fin": "Poppy Seeds", "inv": "Cardamom", "sales": "Cinnamon",
+    "out": "Cardamom", "payable": "Asafoetida", "cash": "Tamarind", "low": "Red Chilli",
+    "prod-today": "Garam Masala", "open-challans": "Coriander", "production-pending": "Nutmeg",
   };
 
   function icon(key, fallback) {
-    const file = ICONS[key];
+    const svgHtml = ICONS[key];
     const emoji = EMOJIS[key] || fallback || "";
-    const names = {
-      "raw": "Saffron", "fin": "Poppy Seeds", "inv": "Cardamom", "sales": "Cinnamon",
-      "out": "Cardamom", "payable": "Asafoetida", "cash": "Tamarind", "low": "Red Chilli",
-      "prod-today": "Garam Masala", "open-challans": "Coriander", "production-pending": "Nutmeg",
-    };
-    return '<span class="stat-icon-wrap" title="' + esc(names[key] || "") + '">' +
-      '<img src="assets/icons/' + esc(file) + '" alt="" width="28" height="28" ' +
-      'onerror="this.parentNode.innerHTML=\'<span class=\\"emoji-fallback\\">\' + \'' + esc(emoji) + '\' + \'</span>\'" loading="lazy">' +
+    return '<span class="stat-icon-wrap" title="' + esc(ICON_NAMES[key] || "") + '">' +
+      svgHtml +
+      '<span class="emoji-fallback" style="display:none;">' + esc(emoji) + '</span>' +
       '</span>';
   }
 

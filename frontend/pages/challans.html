@@ -1233,7 +1233,7 @@
     const notAnInvoice = `<div class="cp-notinv">This is a delivery challan tracking movement
       of goods, not a tax invoice.</div>`;
 
-    const head = d.stamped ? `
+    const head = (d.stamped || d.company_name) ? `
         <div class="cp-co">
           <h1>${escP(d.company_name || "")}</h1>
           ${coLines}

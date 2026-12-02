@@ -153,6 +153,10 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         .order_by(SalesChallanItem.id)
         .all()
     )
+    # Fall back to current company profile for old challans created before
+    # company details were set — same fallback invoices use in _invoice_to_dict.
+    from backend.app.services.challan_snapshot import company_profile as _cp
+    company = _cp(db)
     return {
         "id": c.id,
         "challan_number": c.challan_number,
@@ -170,12 +174,12 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         "delivered_at": c.delivered_at.isoformat() if c.delivered_at else None,
         "transporter": c.transporter or "",
         "vehicle_no": c.vehicle_no or "",
-        "company_name": c.company_name or "",
-        "company_address": c.company_address or "",
-        "company_gstin": c.company_gstin or "",
-        "company_phone": c.company_phone or "",
-        "company_email": c.company_email or "",
-        "company_terms": c.company_terms or "",
+        "company_name": c.company_name or company.get("name", ""),
+        "company_address": c.company_address or company.get("address", ""),
+        "company_gstin": c.company_gstin or company.get("gstin", ""),
+        "company_phone": c.company_phone or company.get("phone", ""),
+        "company_email": c.company_email or company.get("email", ""),
+        "company_terms": c.company_terms or company.get("terms", ""),
         "cust_company_name": c.cust_company_name or "",
         "cust_address": c.cust_address or "",
         "cust_gst_no": c.cust_gst_no or "",

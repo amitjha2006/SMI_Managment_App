@@ -1247,6 +1247,7 @@
           <td>${i + 1}</td>
           <td>${escP(it.product_name || "—")}</td>
           <td>${escP(it.size_name || "—")}</td>
+          <td>${escP(it.hsn_code || "—")}</td>
           <td class="num">${num(it.quantity, 0)} pkts</td>
           <td class="num">${num(it.weight, 3)} kg</td>
           <td class="num">${num(it.rate_per_kg, 2)}/kg</td>
@@ -1287,17 +1288,18 @@
         <table>
           <thead><tr>
             <th style="width:5%">#</th>
-            <th style="width:30%">Product</th>
+            <th style="width:26%">Product</th>
             <th style="width:12%">Pack Size</th>
+            <th style="width:10%">HSN</th>
             <th style="width:11%" class="num">Qty</th>
               <th style="width:13%" class="num">Weight</th>
             <th style="width:13%" class="num">Rate</th>
             <th style="width:16%" class="num">Amount (₹)</th>
           </tr></thead>
-          <tbody>${rows || `<tr><td colspan="7">No items on this challan.</td></tr>`}</tbody>
+          <tbody>${rows || `<tr><td colspan="8">No items on this challan.</td></tr>`}</tbody>
           <tfoot>
             <tr>
-              <td colspan="3">Total</td>
+              <td colspan="4">Total</td>
               <td class="num">${num(totalPkts, 0)} pkts</td>
               <td class="num">${num(totalKg, 3)} kg</td>
               <td class="num"></td>

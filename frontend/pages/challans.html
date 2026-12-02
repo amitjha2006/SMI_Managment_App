@@ -1566,7 +1566,8 @@
           <div class="ip-kind">Tax Invoice</div>
           <div class="ip-taxdoc">This is a tax invoice. GST is charged on the amounts shown below.</div>
           <div class="ip-no"><b>${escP(d.invoice_number)}</b> &nbsp;&middot;&nbsp;
-            Date: ${fmtD(d.invoice_date)}</div>
+            Date: ${fmtD(d.invoice_date)}
+            ${d.challan_number ? `&nbsp;&middot;&nbsp; Delivery challan: ${escP(d.challan_number)}` : ""}</div>
         </div>
 
         <div class="ip-parties">

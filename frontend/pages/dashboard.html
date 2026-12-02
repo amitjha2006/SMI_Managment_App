@@ -35,17 +35,17 @@
 </script>
 
 <div class="stats-row" id="stats-row" aria-label="Dashboard statistics" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-  <div class="stat-card"><h4><span class="stat-icon">🧂</span> Raw Material</h4><div class="stat-value" id="stat-raw">—</div><div class="stat-sub" id="stat-raw-sub"></div><a href="#/raw-materials" style="font-size:12px;">View inventory →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">📦</span> Finished Goods</h4><div class="stat-value" id="stat-fin">—</div><div class="stat-sub" id="stat-fin-sub"></div><a href="#/products" style="font-size:12px;">View inventory →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">💳</span> Pending Customer Dues</h4><div class="stat-value" id="stat-inv">—</div><div class="stat-sub" id="stat-inv-sub"></div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">💰</span> Sales This Month</h4><div class="stat-value" id="stat-sales">—</div><div class="stat-sub" id="stat-sales-sub"></div><div class="stat-sub" id="stat-sales-chg"></div><a href="#/monthly-sales" style="font-size:12px;">View monthly sales →</a></div>
-  <div class="stat-card" id="card-cust-out"><h4><span class="stat-icon">💳</span> Customer Outstanding</h4><div class="stat-value" id="stat-out">—</div><div class="stat-sub">Receivable from customers</div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
-  <div class="stat-card" id="card-sup-pay"><h4><span class="stat-icon">🧾</span> Supplier Payable</h4><div class="stat-value" id="stat-payable">—</div><div class="stat-sub">Payable to suppliers</div><a href="#/invoices" style="font-size:12px;">View purchase invoices →</a></div>
-  <div class="stat-card" id="card-cash-flow"><h4><span class="stat-icon">💵</span> Cash Flow</h4><div class="stat-value" id="stat-cash">—</div><div class="stat-sub" id="stat-cash-sub">This month</div><a href="#/expenses" style="font-size:12px;">View expenses →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">⚠️</span> Low Stock Items</h4><div class="stat-value" id="stat-low">—</div><div class="stat-sub" id="stat-low-sub">Below reorder level</div><a href="#/inventory" style="font-size:12px;">Review inventory →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">🏭</span> Production Today</h4><div class="stat-value" id="stat-prod-today">—</div><div class="stat-sub" id="stat-prod-today-sub">Produced today</div><a href="#/production" style="font-size:12px;">View production →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">📋</span> Open Challans</h4><div class="stat-value" id="stat-open-challans">—</div><div class="stat-sub">Awaiting dispatch/delivery</div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
-  <div class="stat-card"><h4><span class="stat-icon">⏳</span> Production Pending</h4><div class="stat-value" id="stat-production-pending">—</div><div class="stat-sub">Draft or in-progress batches</div><a href="#/production" style="font-size:12px;">View production →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/13_saffron_kesar_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='🧂'"></span> Raw Material</h4><div class="stat-value" id="stat-raw">—</div><div class="stat-sub" id="stat-raw-sub"></div><a href="#/raw-materials" style="font-size:12px;">View inventory →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/26_poppy_seeds_khus_khus_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='📦'"></span> Finished Goods</h4><div class="stat-value" id="stat-fin">—</div><div class="stat-sub" id="stat-fin-sub"></div><a href="#/products" style="font-size:12px;">View inventory →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/02_green_cardamom_elaichi_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='💳'"></span> Pending Customer Dues</h4><div class="stat-value" id="stat-inv">—</div><div class="stat-sub" id="stat-inv-sub"></div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/04_cinnamon_dalchini_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='💰'"></span> Sales This Month</h4><div class="stat-value" id="stat-sales">—</div><div class="stat-sub" id="stat-sales-sub"></div><div class="stat-sub" id="stat-sales-chg"></div><a href="#/monthly-sales" style="font-size:12px;">View monthly sales →</a></div>
+  <div class="stat-card" id="card-cust-out"><h4><span class="stat-icon"><img src="assets/icons/02_green_cardamom_elaichi_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='💳'"></span> Customer Outstanding</h4><div class="stat-value" id="stat-out">—</div><div class="stat-sub">Receivable from customers</div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
+  <div class="stat-card" id="card-sup-pay"><h4><span class="stat-icon"><img src="assets/icons/18_asafoetida_hing_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='🧾'"></span> Supplier Payable</h4><div class="stat-value" id="stat-payable">—</div><div class="stat-sub">Payable to suppliers</div><a href="#/invoices" style="font-size:12px;">View purchase invoices →</a></div>
+  <div class="stat-card" id="card-cash-flow"><h4><span class="stat-icon"><img src="assets/icons/23_tamarind_imli_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='💵'"></span> Cash Flow</h4><div class="stat-value" id="stat-cash">—</div><div class="stat-sub" id="stat-cash-sub">This month</div><a href="#/expenses" style="font-size:12px;">View expenses →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/07_red_chilli_lal_mirch_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='⚠️'"></span> Low Stock Items</h4><div class="stat-value" id="stat-low">—</div><div class="stat-sub" id="stat-low-sub">Below reorder level</div><a href="#/inventory" style="font-size:12px;">Review inventory →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/24_garam_masala_spice_bowl_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='🏭'"></span> Production Today</h4><div class="stat-value" id="stat-prod-today">—</div><div class="stat-sub" id="stat-prod-today-sub">Produced today</div><a href="#/production" style="font-size:12px;">View production →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/10_coriander_seeds_dhaniya_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='📋'"></span> Open Challans</h4><div class="stat-value" id="stat-open-challans">—</div><div class="stat-sub">Awaiting dispatch/delivery</div><a href="#/challans" style="font-size:12px;">View challans →</a></div>
+  <div class="stat-card"><h4><span class="stat-icon"><img src="assets/icons/14_nutmeg_jaiphal_animated.svg" alt="" width="20" height="20" onerror="this.parentNode.innerHTML='⏳'"></span> Production Pending</h4><div class="stat-value" id="stat-production-pending">—</div><div class="stat-sub">Draft or in-progress batches</div><a href="#/production" style="font-size:12px;">View production →</a></div>
   <p id="stat-error" role="status" style="grid-column:1/-1; margin:0; font-size:13px; color:var(--color-danger);"></p>
 </div>
 
@@ -193,6 +193,54 @@
 .fg-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--color-text-muted); background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 12px; }
 .fg-pill strong { color: var(--color-text); }
 .fg-count { font-size: 11px; font-weight: 700; color: var(--color-text-muted); background: var(--color-bg-2); border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+
+/* --- Animations --- */
+
+/* Stat cards fade in with a small slide-up, staggered by card order. */
+.stat-card {
+  animation: statFadeIn 0.6s ease-out forwards;
+  opacity: 0;
+}
+.stat-card:nth-child(1) { animation-delay: 0.05s; }
+.stat-card:nth-child(2) { animation-delay: 0.1s; }
+.stat-card:nth-child(3) { animation-delay: 0.15s; }
+.stat-card:nth-child(4) { animation-delay: 0.2s; }
+.stat-card:nth-child(5) { animation-delay: 0.25s; }
+.stat-card:nth-child(6) { animation-delay: 0.3s; }
+.stat-card:nth-child(7) { animation-delay: 0.35s; }
+.stat-card:nth-child(8) { animation-delay: 0.4s; }
+.stat-card:nth-child(9) { animation-delay: 0.45s; }
+.stat-card:nth-child(10) { animation-delay: 0.5s; }
+.stat-card:nth-child(11) { animation-delay: 0.55s; }
+@keyframes statFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Icon hover: slight scale + tint. */
+.stat-icon img {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 4px;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.stat-icon img:hover {
+  transform: scale(1.25);
+  filter: saturate(1.4);
+}
+
+/* Sales chart line draws itself on render. */
+#sales-chart .chart-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: drawLine 1.2s ease-out forwards;
+}
+@keyframes drawLine {
+  to { stroke-dashoffset: 0; }
+}
 </style>
 
 <div id="customize-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:200; align-items:center; justify-content:center; padding:24px;">
@@ -257,6 +305,44 @@
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  /* Spice SVG icons extracted from indian_spices_animated_pack_36.zip.
+     Maps each stat card to a spice icon. Gracefully falls back to emoji if
+     the SVG file is missing (imageonerror swaps in an emoji placeholder). */
+  const ICONS = {
+    "raw": "13_saffron_kesar_animated.svg",
+    "fin": "26_poppy_seeds_khus_khus_animated.svg",
+    "inv": "02_green_cardamom_elaichi_animated.svg",
+    "sales": "04_cinnamon_dalchini_animated.svg",
+    "out": "02_green_cardamom_elaichi_animated.svg",
+    "payable": "18_asafoetida_hing_animated.svg",
+    "cash": "23_tamarind_imli_animated.svg",
+    "low": "07_red_chilli_lal_mirch_animated.svg",
+    "prod-today": "24_garam_masala_spice_bowl_animated.svg",
+    "open-challans": "10_coriander_seeds_dhaniya_animated.svg",
+    "production-pending": "14_nutmeg_jaiphal_animated.svg",
+  };
+
+  const EMOJIS = {
+    "raw": "🧂",
+    "fin": "📦",
+    "inv": "💳",
+    "sales": "💰",
+    "out": "💳",
+    "payable": "🧾",
+    "cash": "💵",
+    "low": "⚠️",
+    "prod-today": "🏭",
+    "open-challans": "📋",
+    "production-pending": "⏳",
+  };
+
+  function icon(key, fallback) {
+    const file = ICONS[key];
+    const emoji = EMOJIS[key] || fallback || "";
+    return '<img src="assets/icons/' + esc(file) + '" alt="" width="20" height="20" ' +
+      'onerror="this.parentNode.innerHTML=\'' + esc(emoji) + '\'" loading="lazy">';
   }
 
   async function fetchStats() {
@@ -1257,7 +1343,7 @@ function drawLineChart(svg, labels, vals, expVals, profitVals) {
     const pts = arr.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
     let o = "";
     if (fill) o += `<polygon points="${padL},${H - padB} ${pts} ${X(arr.length - 1).toFixed(1)},${H - padB}" fill="${fill}"/>`;
-    o += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    o += `<polyline class="chart-line" points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
     return o;
   };
   s += line(vals, "#008078", "rgba(37,99,235,0.12)");

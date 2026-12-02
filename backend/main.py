@@ -297,6 +297,7 @@ async def _lifespan(_app: "FastAPI"):
     both still get the scheduler.
     """
     start_auto_backup_scheduler()
+    start_report_scheduler()
     try:
         yield
     finally:
@@ -871,6 +872,45 @@ def start_auto_backup_scheduler():
                 db.close()
 
     thread = threading.Thread(target=run_backup, daemon=True)
+    thread.start()
+
+
+# Auto-daily-report scheduler
+def start_report_scheduler():
+    """Start the scheduled daily report email thread."""
+    import threading
+    from backend.app.core.config import settings
+    from backend.app.core.database import SessionLocal
+    from backend.app.models import ApplicationSetting
+
+    def run_report():
+        while True:
+            db = SessionLocal()
+            try:
+                enabled = _get_setting(db, "email.report_enabled")
+                frequency = _get_setting(db, "email.report_frequency")
+                hour = int(_get_setting(db, "email.report_hour", "8") or "8")
+                if enabled != "true" or frequency != "daily":
+                    return
+            finally:
+                db.close()
+
+            import time
+            from datetime import datetime, timedelta
+            now = _ist_wall()
+            next_run = now.replace(hour=hour, minute=0, second=0, microsecond=0)
+            if next_run <= now:
+                next_run += timedelta(days=1)
+            wait_seconds = (next_run - now).total_seconds()
+            time.sleep(wait_seconds)
+
+            db = SessionLocal()
+            try:
+                result = _report_tick(db)
+            finally:
+                db.close()
+
+    thread = threading.Thread(target=run_report, daemon=True)
     thread.start()
 
 

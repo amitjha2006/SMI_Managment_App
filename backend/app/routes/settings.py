@@ -305,14 +305,14 @@ def update_email_settings(payload: dict, request: Request, db: Session = Depends
         existing = {}
     # Don't log password in audit
     value = {
-        "smtp_host": payload.get("smtp_host", existing.get("smtp_host", "")),
+        "smtp_host": payload.get("smtp_host") or existing.get("smtp_host", ""),
         "smtp_port": payload.get("smtp_port", existing.get("smtp_port", 587)),
-        "smtp_user": payload.get("smtp_user", existing.get("smtp_user", "")),
-        "smtp_password": payload.get("smtp_password", existing.get("smtp_password", "")),
-        "from_email": payload.get("from_email", existing.get("from_email", "")),
-        "from_name": payload.get("from_name", existing.get("from_name", "")),
+        "smtp_user": payload.get("smtp_user") or existing.get("smtp_user", ""),
+        "smtp_password": payload.get("smtp_password") or existing.get("smtp_password", ""),
+        "from_email": payload.get("from_email") or existing.get("from_email", ""),
+        "from_name": payload.get("from_name") or existing.get("from_name", ""),
         "use_tls": payload.get("use_tls", existing.get("use_tls", True)),
-        "alert_recipient": payload.get("alert_recipient", payload.get("email.report_to", existing.get("alert_recipient", ""))),
+        "alert_recipient": payload.get("alert_recipient") or existing.get("alert_recipient", ""),
     }
     if "report_enabled" in payload:
         value["report_enabled"] = payload["report_enabled"]
@@ -456,7 +456,9 @@ def _report_tick(db: Session) -> str:
     to_email = _get_setting(db, "email.report_to")
     if not to_email:
         return "waiting"
-    _send_email(db, to_email, "Scheduled Report", "Scheduled report from Shresth Masala Industry")
+    success = _send_scheduled_report(db, "daily")
+    if not success:
+        return "failed"
     _set_setting(db, "email.report_last_sent", now.isoformat())
     db.commit()
     return "sent"

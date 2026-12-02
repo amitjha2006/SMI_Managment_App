@@ -24,6 +24,21 @@ APP_NAME = "ShresthMasalaIndustry"
 OLD_APP_DIR_NAMES = ("SMIMasalaFactory",)
 
 
+def bump_version(root: Path) -> str:
+    """Auto-increment the patch version in VERSION on every build."""
+    vf = root / "VERSION"
+    current = vf.read_text(encoding="utf-8").strip()
+    parts = current.split(".")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        parts[2] = str(int(parts[2]) + 1)
+    else:
+        parts = ["1", "0", "1"]
+    new = ".".join(parts)
+    vf.write_text(new + "\n", encoding="utf-8")
+    print(f"Version {current} -> {new}")
+    return new
+
+
 def ensure_icon(root: Path) -> str | None:
     """PyInstaller needs .ico on Windows; build it from the company logo.
 
@@ -144,6 +159,9 @@ def main():
     root = Path(__file__).resolve().parent.parent
     dist_path = root / "dist"
     build_path = root / "build"
+
+    # Auto-increment version on every build so each deployment is unique.
+    new_version = bump_version(root)
 
     # Preserve the live database across rebuilds: dist/ holds the previous
     # run's data/ (database + backups) next to the executable, and wiping it

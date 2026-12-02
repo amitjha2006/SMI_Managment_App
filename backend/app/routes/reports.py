@@ -978,6 +978,17 @@ def sales_trend(
             (mv.quantity or 0) * (mv.rate or 0)
         )
 
+    # Expenses: non-archived expenses in range, bucketed same as sales.
+    exp_by_bucket = {}
+    q_exp = db.query(Expense).filter(
+        Expense.is_archived == False,  # noqa: E712
+        Expense.date >= datetime(start.year, start.month, start.day if daily else 1),
+        Expense.date < datetime(today.year, today.month, today.day) + timedelta(days=1),
+    )
+    for e in q_exp.all():
+        key = bucket_key(e.date)
+        exp_by_bucket[key] = exp_by_bucket.get(key, 0.0) + float(e.amount or 0)
+
     # Walk forward day-by-day (7d/30d) or month-by-month (6m/1y) from start
     # to today so every point in the window gets a label (zero where no sales).
     labels = []
@@ -991,7 +1002,7 @@ def sales_trend(
         labels.append(cursor.strftime("%d %b" if daily else "%b %Y"))
         b = buckets.get(key, {"amount": 0.0, "count": 0})
         totals.append(round(b["amount"], 2))
-        expenses.append(0.0)
+        expenses.append(round(exp_by_bucket.get(key, 0.0), 2))
         material_cost.append(round(mat_cost_by_day.get(key, 0.0), 2))
         # Advance one day (daily) or one calendar month.
         if daily:

@@ -612,7 +612,7 @@ async function loadEmailSettings() {
     document.getElementById("rep-hour").value = d.report_hour || 8;
     document.getElementById("rep-frequency").value = d.report_frequency || "daily";
     document.getElementById("rep-weekday").value = d.report_weekday != null ? d.report_weekday : 4;
-    document.getElementById("rep-to").value = d.report_to || "";
+    document.getElementById("rep-to").value = d.alert_recipient || "";
     paintSectionBoxes(d.report_sections || []);
     syncFrequencyVisibility();
   } catch (e) {
@@ -718,7 +718,6 @@ async function previewReport() {
       <div style="background:#fff; border:1px solid #ddd; border-radius:6px; padding:16px; font-size:13px; line-height:1.5; color:#333;">
         <div style="border-bottom:1px solid #eee; padding-bottom:8px; margin-bottom:8px;">
           <strong style="font-size:14px;">${data.subject}</strong>
-          <span style="float:right; font-size:11px; color:#666;">Daily Report</span>
         </div>
         <div style="color:#666; font-size:11px; margin-bottom:8px;">To: ${data.to || "—"}</div>
         <div style="color:#666; font-size:11px; margin-bottom:8px;">Sections: ${sections}</div>

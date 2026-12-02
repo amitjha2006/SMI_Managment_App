@@ -76,7 +76,9 @@
     }
 
     function approvedCell(bug) {
-      if (!bug.approved_at) return "\u2014";
+      if (!bug.approved_at) {
+        return bug.status === "approved" ? "Approved" : "\u2014";
+      }
       return bug.approved_at + (bug.approved_by ? " by " + bug.approved_by : "");
     }
 

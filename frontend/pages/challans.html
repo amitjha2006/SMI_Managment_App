@@ -716,6 +716,12 @@
       : '<option value="">No sizes</option>');
     if (cur && [...packSel.options].some(o => o.value === cur)) packSel.value = cur;
     applyPackDefaults(div);
+    // Auto-fill HSN code from product master when product changes, but never
+    // overwrite a value the user already typed.
+    if (prod) {
+      const hsnIn = div.querySelector(".ch-hsn");
+      if (hsnIn && !hsnIn.value && prod.hsn_code) hsnIn.value = prod.hsn_code;
+    }
   }
 
   window.addChallanRow = function (inheritProduct) {
@@ -729,6 +735,7 @@
       `<div class="form-group"><label>Packet Size</label><select class="ch-pack" required><option value="">Select product first</option></select></div>` +
       `<div class="form-group"><label>Qty (packets)</label><input class="ch-qty" type="number" step="1" value="1" min="1" /><div class="ch-balance" style="font-size:11px; color:var(--color-text-muted); margin-top:2px; min-height:15px;"></div></div>` +
       `<div class="form-group"><label>Weight (kg, auto)</label><input class="ch-weight" type="number" step="0.001" value="0" min="0" readonly tabindex="-1" style="background:#f5f8fc; color:var(--color-text-muted);" title="Auto-computed from quantity × packet weight" /></div>` +
+      `<div class="form-group"><label>HSN Code</label><input class="ch-hsn" type="text" inputmode="text" autocomplete="off" placeholder="HSN" style="width:90px; text-transform:uppercase;" /></div>` +
       `<div class="form-group"><label>Sale Rate /kg</label><div style="display:flex; align-items:stretch;"><span style="display:flex; align-items:center; padding:0 8px; border:1px solid var(--color-border); border-right:0; border-radius:6px 0 0 6px; background:var(--color-surface-alt); font-size:14px; color:var(--color-text-muted);">₹</span><input class="ch-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="_" style="flex:1; min-width:70px; border-radius:0 6px 6px 0;" oninput="updateChallanTotal()" /></div></div>` +
       `<div class="form-group"><label>Amount</label><div class="ch-amt" style="font-weight:700; font-size:16px; white-space:nowrap; padding:8px 0;">₹ 0.00</div></div>` +
       `<div class="form-group" style="max-width:70px;"><label>&nbsp;</label><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.ch-item-row').remove(); updateChallanTotal();">✕</button></div>`;
@@ -868,7 +875,7 @@
         const prodSel = row.querySelector(".ch-prod");
         const packSel = row.querySelector(".ch-pack");
         prodSel.value = String(it.product_id || "");
-        fillChallanPackOptionsWithValues(prodSel, packSel, it.packaging_size_id, it.quantity, it.weight, it.rate_per_kg);
+        fillChallanPackOptionsWithValues(prodSel, packSel, it.packaging_size_id, it.quantity, it.weight, it.rate_per_kg, it.hsn_code);
       });
       if (!(d.items || []).length) window.addChallanRow();
       window.updateChallanTotal();
@@ -883,7 +890,7 @@
   // Set a row's pack dropdown then restore the stored qty/weight/rate.
   // fillChallanPackOptions applies the pack defaults (overwriting the rate),
   // so the stored values must be written after it, not before.
-  function fillChallanPackOptionsWithValues(prodSel, packSel, packId, qty, weight, rate) {
+  function fillChallanPackOptionsWithValues(prodSel, packSel, packId, qty, weight, rate, hsn_code) {
     fillChallanPackOptions(prodSel.closest(".ch-item-row"), prodSel, packSel);
     if (packId != null) packSel.value = String(packId);
     const row = prodSel.closest(".ch-item-row");
@@ -894,6 +901,8 @@
     if (weight != null) row.querySelector(".ch-weight").value = weight;
     // Same money face as fresh entry ("1,240.00"), parsed clean on save.
     if (rate != null) row.querySelector(".ch-rate").value = fmtRateInput(parseFloat(rate));
+    // Restore stored HSN code if present.
+    if (hsn_code != null) { const h = row.querySelector(".ch-hsn"); if (h) h.value = hsn_code || ""; }
   }
 
   window.saveChallan = async function (event) {
@@ -915,6 +924,7 @@
         quantity: parseFloat(r.querySelector(".ch-qty").value) || 0,
         weight: parseFloat(r.querySelector(".ch-weight").value) || 0,
         rate_per_kg: parseRateStr(r.querySelector(".ch-rate").value),
+        hsn_code: r.querySelector(".ch-hsn").value.trim() || null,
       });
     });
     if (!rows.length) { msg.textContent = "Add at least one line item with product and packet size."; __release(); return; }
@@ -943,6 +953,7 @@
                 quantity: r.quantity,
                 weight: r.weight,
                 rate_per_kg: r.rate_per_kg,
+                hsn_code: r.hsn_code,
               },
             });
           }
@@ -957,6 +968,7 @@
                 quantity: r.quantity,
                 weight: r.weight,
                 rate_per_kg: r.rate_per_kg,
+                hsn_code: r.hsn_code,
               },
             });
             if (created && created.id) kept.add(String(created.id));
@@ -979,8 +991,8 @@
       }
       return;
     }
-    const items = rows.map(({ product_id, packaging_size_id, quantity, weight, rate_per_kg }) =>
-      ({ product_id, packaging_size_id, quantity, weight, rate_per_kg }));
+    const items = rows.map(({ product_id, packaging_size_id, quantity, weight, rate_per_kg, hsn_code }) =>
+      ({ product_id, packaging_size_id, quantity, weight, rate_per_kg, hsn_code }));
     if (!items.length) { msg.textContent = "Add at least one line item with product and packet size."; __release(); return; }
     // Anti-forget nudge: a blank number auto-numbers, so confirm the blank
     // explicitly instead of decorating the box. Typed numbers flow straight

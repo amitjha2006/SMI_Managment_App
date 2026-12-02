@@ -142,6 +142,7 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
     _migrate_product_categories()
+    _backfill_challan_hsn_code()
     _seed_expense_categories()
 
 
@@ -479,6 +480,44 @@ def _seed_permissions():
             print(f"[permissions] seeded {added} new permission(s)")
     except Exception:
         db.rollback()
+    finally:
+        db.close()
+
+
+def _backfill_challan_hsn_code():
+    """Populate NULL hsn_code on existing sales_challan_items from products.hsn_code.
+
+    Safe to re-run: only fills rows where hsn_code IS NULL and product has a
+    non-NULL hsn_code. Does not overwrite values the user set manually.
+    """
+    from backend.app.models.product import Product  # noqa: PLC0415 - cycle via models
+    from backend.app.models.sales import SalesChallanItem  # noqa: PLC0415 - cycle via models
+
+    from backend.app.core.database import SessionLocal
+    db = SessionLocal()
+    try:
+        # Build a map of product_id -> hsn_code for products that have one.
+        prod_rows = db.query(Product.id, Product.hsn_code).filter(
+            Product.hsn_code.is_not(None)
+        ).all()
+        hsn_map = {pid: hsn for pid, hsn in prod_rows if hsn}
+        if not hsn_map:
+            return
+        # Only rows with NULL hsn_code whose product is in the map.
+        items = db.query(SalesChallanItem).filter(
+            SalesChallanItem.hsn_code.is_(None),
+            SalesChallanItem.product_id.in_(list(hsn_map.keys())),
+        ).all()
+        count = 0
+        for it in items:
+            it.hsn_code = hsn_map.get(it.product_id)
+            count += 1
+        if count:
+            db.commit()
+            print(f"[hsn backfill] filled {count} challan item rows", flush=True)
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
 

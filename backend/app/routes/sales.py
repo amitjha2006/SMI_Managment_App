@@ -201,6 +201,7 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
             }
             for it in items_data
         ],
+        "total_in_words": amount_in_words(c.total_price or 0),
     }
 
 

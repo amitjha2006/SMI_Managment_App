@@ -335,8 +335,9 @@
     let list = [];
     try {
       const d = await window.UI.api("/print-footers") || {};
-      def = d.default_id;
       list = (d.footers || []).filter(f => f.is_active !== false);
+      const defaultFooter = list.find(f => f.is_default);
+      def = defaultFooter ? defaultFooter.id : null;
     } catch (e) { console.error("Load footers", e); }
     sel.innerHTML = '<option value="' + (def || '') + '">Company default</option>' +
       window.UI.sortByName(list).map(f => `<option value="${f.id}"${def && f.id === def ? " selected" : ""}>${esc(f.name)}${def && f.id === def ? " (default)" : ""}</option>`).join("");

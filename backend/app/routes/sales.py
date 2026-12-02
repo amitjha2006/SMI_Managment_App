@@ -16,6 +16,7 @@ from backend.app.models import (
     FinishedProductStockMovement,
     PackagingSize,
     Product,
+    PrintFooter,
     ProductionEntry,
     PurchaseInvoice,
     RawMaterial,
@@ -153,6 +154,12 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         .order_by(SalesChallanItem.id)
         .all()
     )
+    # Fetch selected footer template body if set (per-challan footer override)
+    footer_body = ""
+    if c.footer_id:
+        footer = db.query(PrintFooter).filter(PrintFooter.id == c.footer_id).first()
+        if footer:
+            footer_body = footer.body or ""
     # Fall back to current company profile for old challans created before
     # company details were set — same fallback invoices use in _invoice_to_dict.
     from backend.app.services.challan_snapshot import company_profile as _cp
@@ -186,6 +193,7 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         "cust_contact_number": c.cust_contact_number or "",
         "company_snapshot_at": c.company_snapshot_at.isoformat() if c.company_snapshot_at else None,
         "footer_id": c.footer_id,
+        "footer_body": footer_body,
         "is_archived": c.is_archived,
         "archived_at": c.archived_at.isoformat() if c.archived_at else None,
         "archived_by": c.archived_by,

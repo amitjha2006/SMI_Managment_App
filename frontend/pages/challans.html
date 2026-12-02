@@ -1324,7 +1324,7 @@
           <div class="cp-sign">For ${escP(d.company_name || "the supplier")} &mdash; Authorised Signatory</div>
         </div>
 
-        ${d.company_terms ? `<div class="cp-terms"><b>Terms:</b> ${escP(d.company_terms)}</div>` : ""}
+        ${d.footer_body ? `<div class="cp-terms"><b>Terms:</b> ${escP(d.footer_body)}</div>` : (d.company_terms ? `<div class="cp-terms"><b>Terms:</b> ${escP(d.company_terms)}</div>` : "")}
       </div>`;
   }
 

@@ -947,18 +947,24 @@ def sales_trend(
         .all()
     )
 
-    # Bucket by calendar month within the period.
+    # For short periods (7d/30d) bucket by day; otherwise bucket by calendar
+    # month so each window gets enough data points.
+    daily = period in ("7d", "30d")
+
+    def bucket_key(d):
+        return (d.year, d.month, d.day) if daily else (d.year, d.month)
+
     buckets = {}
     for ch in challans:
         if not ch.challan_date:
             continue
-        key = (ch.challan_date.year, ch.challan_date.month)
+        key = bucket_key(ch.challan_date)
         b = buckets.setdefault(key, {"amount": 0.0, "count": 0})
         b["amount"] += float(ch.total_price or 0)
         b["count"] += 1
 
-    # Material cost: consumption movements valued at rate, bucketed by month.
-    mat_cost_by_month = {}
+    # Material cost: consumption movements valued at rate, bucketed same as sales.
+    mat_cost_by_day = {}
     q_mat = db.query(RawMaterialStockMovement).filter(
         RawMaterialStockMovement.movement_type == "consumption",
         RawMaterialStockMovement.rate.isnot(None),
@@ -967,31 +973,34 @@ def sales_trend(
         RawMaterialStockMovement.created_at < datetime(today.year, today.month, today.day) + timedelta(days=1),
     )
     for mv in q_mat.all():
-        key = (mv.created_at.year, mv.created_at.month)
-        mat_cost_by_month[key] = mat_cost_by_month.get(key, 0.0) + float(
+        key = bucket_key(mv.created_at)
+        mat_cost_by_day[key] = mat_cost_by_day.get(key, 0.0) + float(
             (mv.quantity or 0) * (mv.rate or 0)
         )
 
-    # Walk forward month by month from ``start`` to ``today`` so every
-    # month in the window gets a label (zero where no sales).
+    # Walk forward day-by-day (7d/30d) or month-by-month (6m/1y) from start
+    # to today so every point in the window gets a label (zero where no sales).
     labels = []
     totals = []
     expenses = []
     material_cost = []
-    cursor = date(start.year, start.month, 1)
-    end = date(today.year, today.month, 1)
+    cursor = date(start.year, start.month, start.day if daily else 1)
+    end = date(today.year, today.month, today.day if daily else 1)
     while cursor <= end:
-        key = (cursor.year, cursor.month)
-        labels.append(cursor.strftime("%b %Y"))
+        key = bucket_key(cursor)
+        labels.append(cursor.strftime("%d %b" if daily else "%b %Y"))
         b = buckets.get(key, {"amount": 0.0, "count": 0})
         totals.append(round(b["amount"], 2))
         expenses.append(0.0)
-        material_cost.append(round(mat_cost_by_month.get(key, 0.0), 2))
-        # Advance one calendar month.
-        if cursor.month == 12:
-            cursor = date(cursor.year + 1, 1, 1)
+        material_cost.append(round(mat_cost_by_day.get(key, 0.0), 2))
+        # Advance one day (daily) or one calendar month.
+        if daily:
+            cursor = cursor + timedelta(days=1)
         else:
-            cursor = date(cursor.year, cursor.month + 1, 1)
+            if cursor.month == 12:
+                cursor = date(cursor.year + 1, 1, 1)
+            else:
+                cursor = date(cursor.year, cursor.month + 1, 1)
 
     grand_total = round(sum(totals), 2)
     invoice_count = sum(b["count"] for b in buckets.values())

@@ -1627,10 +1627,12 @@ def dues_followup(db: Session = Depends(get_db)):
         if bal <= 0:
             continue
         cid = ch.customer_id
+        cust = ch.customer
         if cid not in by_customer:
             by_customer[cid] = {
-                "customer_name": ch.customer.name if ch.customer else "—",
-                "contact_number": ch.customer.contact_number if ch.customer else None,
+                "customer_name": cust.name if cust else "—",
+                "customer_city": cust.address if cust and cust.address else "",
+                "contact_number": cust.contact_number if cust else None,
                 "contact_number_2": None,
                 "total_outstanding": 0.0,
                 "oldest_challan_date": None,
@@ -1689,10 +1691,12 @@ def _build_daily_report(db, sections=None):
             html.append("<h3>Dues follow-up</h3><ul>")
             for d in dues_rows:
                 name = d["customer_name"]
+                city = d.get("city") or ""
+                full_name = f"{name}, {city}" if city else name
                 amount = d["total_outstanding"]
                 days = d["max_age_days"]
-                lines.append(f"  {name}: ₹{amount:.2f} — {days} days waiting")
-                html.append(f"<li>{name}: ₹{amount:.2f} — {days} days waiting</li>")
+                lines.append(f"{full_name}: ₹{amount:.2f} — {days} days waiting")
+                html.append(f"<li>{full_name}: ₹{amount:.2f} — {days} days waiting</li>")
             html.append("</ul>")
         else:
             lines.append("Dues follow-up: nothing overdue.")
@@ -1708,7 +1712,7 @@ def _build_daily_report(db, sections=None):
             lines.append("Low stock watch:")
             html.append("<h3>Low stock watch</h3><ul>")
             for d in low:
-                lines.append(f"  {d['name']}: {d['current_stock']}kg (threshold {d['threshold_stock']}kg)")
+                lines.append(f"{d['name']}: {d['current_stock']}kg (threshold {d['threshold_stock']}kg)")
                 html.append(f"<li>{d['name']}: {d['current_stock']}kg (threshold {d['threshold_stock']}kg)</li>")
             html.append("</ul>")
         else:

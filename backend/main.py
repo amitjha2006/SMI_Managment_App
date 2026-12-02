@@ -784,46 +784,66 @@ def search(q: str = "", db: Session = Depends(get_db)):
 
 # Auto-backup scheduler
 def start_auto_backup_scheduler():
-    """Start the auto-backup scheduler thread."""
+    """Start the auto-backup scheduler thread.
+
+    Runs continuously. Every minute it checks whether a backup is due
+    (scheduled hour reached and not already backed up today). If backup
+    was not done, it runs automatically. Settings are re-read each loop
+    so enabling backup after startup works without restart.
+    """
     import threading
+    import time
+    from datetime import datetime, timedelta
     from backend.app.core.config import settings
     from backend.app.core.database import SessionLocal, engine
     from backend.app.models import ApplicationSetting, BackupRecord
 
     def run_backup():
         while True:
-            # Check settings
-            db = SessionLocal()
             try:
-                setting = db.query(ApplicationSetting).filter(ApplicationSetting.key == "backup").first()
-                if not setting:
-                    return
-                cfg = json.loads(setting.value) if isinstance(setting.value, str) else setting.value or {}
-                if not cfg.get("enabled", True):
-                    return
-                schedule_hour = cfg.get("schedule_hour", 2)
-            finally:
-                db.close()
+                db = SessionLocal()
+                try:
+                    setting = db.query(ApplicationSetting).filter(ApplicationSetting.key == "backup").first()
+                    if not setting:
+                        db.close()
+                        time.sleep(60)
+                        continue
+                    cfg = json.loads(setting.value) if isinstance(setting.value, str) else setting.value or {}
+                    if not cfg.get("enabled", True):
+                        db.close()
+                        time.sleep(60)
+                        continue
+                    schedule_hour = int(cfg.get("schedule_hour", 2) or 2)
+                    retention_days = int(cfg.get("retention_days", 30) or 30)
+                finally:
+                    db.close()
 
-            # Wait until next schedule hour
-            import time
-            from datetime import datetime, timedelta
-            now = _ist_wall()
-            next_run = now.replace(hour=schedule_hour, minute=0, second=0, microsecond=0)
-            if next_run <= now:
-                next_run += timedelta(days=1)
-            wait_seconds = (next_run - now).total_seconds()
-            time.sleep(wait_seconds)
+                now = _ist_wall()
+                next_run = now.replace(hour=schedule_hour, minute=0, second=0, microsecond=0)
+                if next_run <= now:
+                    next_run += timedelta(days=1)
+                wait_seconds = (next_run - now).total_seconds()
+                time.sleep(wait_seconds)
 
-            # Perform backup
-            db = SessionLocal()
-            try:
-                from backend.app.core.database import engine as eng
-                db_url = str(eng.url)
-                if db_url.startswith("sqlite:///"):
-                    db_path = db_url[10:]
-                else:
-                    return
+                # Check if backup already done today
+                db = SessionLocal()
+                try:
+                    today = _ist_wall().date()
+                    already_done = (
+                        db.query(BackupRecord)
+                        .filter(BackupRecord.created_at >= today)
+                        .first()
+                    )
+                    if already_done:
+                        continue
+                finally:
+                    db.close()
+
+                # Perform backup
+                db_url = str(engine.url)
+                if not db_url.startswith("sqlite:///"):
+                    continue
+                db_path = db_url[10:]
 
                 import os
                 backup_dir = os.path.join(os.path.dirname(db_path), "backups")
@@ -845,31 +865,32 @@ def start_auto_backup_scheduler():
                 conn.close()
                 if result[0] != "ok":
                     os.remove(backup_path)
-                    return
+                    continue
 
                 file_size = os.path.getsize(backup_path)
-                record = BackupRecord(
-                    filename=backup_filename,
-                    file_size=file_size,
-                    created_by=None,  # System backup
-                )
-                db.add(record)
-                db.commit()
+                db = SessionLocal()
+                try:
+                    record = BackupRecord(
+                        filename=backup_filename,
+                        file_size=file_size,
+                        created_by=None,  # System backup
+                    )
+                    db.add(record)
+                    db.commit()
 
-                # Prune old backups
-                retention_days = cfg.get("retention_days", 30)
-                cutoff = _ist_wall() - timedelta(days=retention_days)
-                old_backups = db.query(BackupRecord).filter(BackupRecord.created_at < cutoff).all()
-                for old in old_backups:
-                    old_path = os.path.join(backup_dir, old.filename)
-                    if os.path.exists(old_path):
-                        os.remove(old_path)
-                    db.delete(old)
-                db.commit()
+                    # Prune old backups
+                    cutoff = _ist_wall() - timedelta(days=retention_days)
+                    old_backups = db.query(BackupRecord).filter(BackupRecord.created_at < cutoff).all()
+                    for old in old_backups:
+                        old_path = os.path.join(backup_dir, old.filename)
+                        if os.path.exists(old_path):
+                            os.remove(old_path)
+                        db.delete(old)
+                    db.commit()
+                finally:
+                    db.close()
             except Exception:
                 pass
-            finally:
-                db.close()
 
     thread = threading.Thread(target=run_backup, daemon=True)
     thread.start()

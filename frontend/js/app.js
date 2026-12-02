@@ -12,6 +12,7 @@ const AUTH_GATE_MS = 3000;
 window.App = (function () {
   const routes = {
     "/dashboard": "/frontend/pages/dashboard.html",
+    "/daily-report": "/frontend/pages/daily-report.html",
     "/alerts": "/frontend/pages/alerts.html",
     "/customers": "/frontend/pages/customers.html",
     "/suppliers": "/frontend/pages/suppliers.html",

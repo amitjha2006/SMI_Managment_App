@@ -1,0 +1,266 @@
+<!-- Daily Report — matches email format -->
+<div class="dash-compact">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; padding:4px 8px;">
+    <div>
+      <button class="btn btn-secondary btn-sm" onclick="window.location.href='#/'">⟳ Dashboard</button>
+      <button class="btn btn-secondary btn-sm" onclick="refreshReport()">🔄 Refresh</button>
+      <span id="report-date" style="font-size:13px; color:var(--color-text-muted); white-space:nowrap; margin-left:8px;"></span>
+    </div>
+    <a href="#/challans" class="btn btn-primary btn-sm">View All Challans →</a>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px; font-size:16px; display:flex; align-items:center; gap:8px;">
+      <span style="font-size:18px;">📊</span> Daily Report — Shresth Masala Industry
+    </h3>
+    <p id="report-subtitle" style="font-size:12px; color:var(--color-text-muted); margin:0 0 14px;">Daily Operations Report • <span id="report-day"></span></p>
+
+    <!-- Stat cards row matching email -->
+    <div class="stats-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:16px;">
+      <div class="stat-card" style="border-left:4px solid #008078;">
+        <h4 style="margin:0 0 3px; font-size:12px; color:var(--color-text-muted);">Total Dues Outstanding</h4>
+        <div class="stat-value" id="stat-total-dues">—</div>
+        <div class="stat-sub" id="stat-total-dues-sub">accounts outstanding</div>
+      </div>
+      <div class="stat-card" style="border-left:4px solid #e8730c;">
+        <h4 style="margin:0 0 3px; font-size:12px; color:var(--color-text-muted);">Oldest Unpaid</h4>
+        <div class="stat-value" id="stat-oldest-days">—</div>
+        <div class="stat-sub" id="stat-oldest-name">days — party</div>
+      </div>
+      <div class="stat-card" style="border-left:4px solid var(--color-danger);">
+        <h4 style="margin:0 0 3px; font-size:12px; color:var(--color-text-muted);">Critical Accounts</h4>
+        <div class="stat-value" id="stat-critical">—</div>
+        <div class="stat-sub">>90 days &amp; &gt;₹5,000</div>
+      </div>
+      <div class="stat-card" style="border-left:4px solid var(--color-warning);">
+        <h4 style="margin:0 0 3px; font-size:12px; color:var(--color-text-muted);">Low Stock Items</h4>
+        <div class="stat-value" id="stat-low-stock">—</div>
+        <div class="stat-sub">Ingredients ahead zero stock</div>
+      </div>
+    </div>
+
+    <!-- Two-column: Dues by Age Bucket + Top Dues by Amount -->
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-bottom:20px;" class="report-2col">
+
+      <!-- Dues by Age Bucket -->
+      <div class="card" style="margin-bottom:0;">
+        <h3 style="margin:0 0 10px; font-size:14px; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:16px;">🧾</span> Dues by Age Bucket
+        </h3>
+        <div id="age-bucket-list" style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          <p style="color:var(--color-text-muted);">Loading…</p>
+        </div>
+      </div>
+
+      <!-- Top Dues by Amount -->
+      <div class="card" style="margin-bottom:0;">
+        <h3 style="margin:0 0 10px; font-size:14px; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:16px;">💰</span> Top Dues by Amount
+        </h3>
+        <div id="top-dues-list" style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          <p style="color:var(--color-text-muted);">Loading…</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Low Stock Watch -->
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="margin:0 0 8px; font-size:14px; display:flex; align-items:center; gap:6px;">
+        <span style="font-size:16px;">⚠️</span> Low Stock Watch
+      </h3>
+      <div id="low-stock-list" style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+        <p style="color:var(--color-text-muted);">Loading…</p>
+      </div>
+    </div>
+
+    <!-- Full Dues Follow-up List -->
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:14px; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:16px;">📋</span> Full Dues Follow-up List (oldest due first)
+        </h3>
+        <a href="#/challans" style="font-size:12px;">View All Challans →</a>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="table" style="font-size:12px; width:100%;">
+          <thead>
+            <tr>
+              <th style="text-align:left;">Party</th>
+              <th style="text-align:right;">Amount (₹)</th>
+              <th style="text-align:center;">Days</th>
+              <th style="text-align:center;">Priority</th>
+            </tr>
+          </thead>
+          <tbody id="followup-table-body">
+            <tr><td colspan="4" style="color:var(--color-text-muted); text-align:center; padding:24px;">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="report-footer" style="font-size:11px; color:var(--color-text-muted); margin-top:6px;"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+.report-2col .card { margin-bottom: 0; }
+.age-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px solid var(--color-border-soft); }
+.age-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:8px; }
+.age-label { flex:1; }
+.age-amount { font-weight:700; font-variant-numeric: tabular-nums; }
+.top-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--color-border-soft); }
+.top-party { flex:1; font-size:12.5px; }
+.top-amount { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
+.priority-badge { display:inline-block; padding:1px 6px; border-radius:999px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; }
+.pri-urgent { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+.pri-followup { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+.pri-recent { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+.low-stock-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--color-border-soft); }
+.low-stock-name { flex:1; display:flex; align-items:center; gap:6px; font-size:12.5px; }
+.low-stock-name .name-hindi { font-size:11px; color:var(--color-text-muted); font-weight:400; }
+.low-stock-stock { font-variant-numeric: tabular-nums; white-space:nowrap; }
+</style>
+
+<script>
+(function(){
+  const fmtRs = n => "₹ " + (parseFloat(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ageColors = {
+    "0-30 days": "#16a34a",
+    "31-60 days": "#059669",
+    "61-90 days": "#d97706",
+    "91-180 days": "#b45309",
+    "181-365 days": "#dc2626",
+    "365+ days": "#7f1d1d",
+  };
+
+  async function refreshReport() {
+    const dateEl = document.getElementById("report-date");
+    const dayEl = document.getElementById("report-day");
+    const now = new Date();
+    const fmt = now.toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+    if (dateEl) dateEl.textContent = fmt;
+    if (dayEl) dayEl.textContent = fmt;
+
+    try {
+      const [stats, dues, stock] = await Promise.allSettled([
+        window.UI.api("/dashboard/stats"),
+        window.UI.api("/reports/dues-followup"),
+        window.UI.api("/reports/stock-health"),
+      ]);
+
+      // --- Stat cards ---
+      const totalDues = stats.status === "fulfilled" ? (stats.value.customer_outstanding != null ? stats.value.customer_outstanding : stats.value.outstanding_total) : 0;
+      const duesCount = stats.status === "fulfilled" ? stats.value.pending_invoices_count : 0;
+      document.getElementById("stat-total-dues").textContent = fmtRs(totalDues);
+      document.getElementById("stat-total-dues-sub").textContent = duesCount + " accounts outstanding";
+
+      const oldest = dues.status === "fulfilled" && dues.value.length > 0 ? dues.value[0] : null;
+      if (oldest) {
+        document.getElementById("stat-oldest-days").textContent = oldest.max_age_days;
+        document.getElementById("stat-oldest-name").textContent = oldest.max_age_days + " days — " + esc(oldest.customer_name || "—");
+      } else {
+        document.getElementById("stat-oldest-days").textContent = "—";
+        document.getElementById("stat-oldest-name").textContent = "No dues";
+      }
+
+      const critical = dues.status === "fulfilled" ? dues.value.filter(d => d.max_age_days > 90 && (d.total_outstanding||0) > 5000).length : 0;
+      document.getElementById("stat-critical").textContent = critical;
+
+      const lowStock = stock.status === "fulfilled" ? (stock.value.low_stock || []).length : 0;
+      document.getElementById("stat-low-stock").textContent = lowStock;
+
+      // --- Dues by Age Bucket ---
+      const bucketEl = document.getElementById("age-bucket-list");
+      if (dues.status === "fulfilled" && dues.value.length > 0) {
+        const buckets = {
+          "0-30 days": { count:0, amount:0 },
+          "31-60 days": { count:0, amount:0 },
+          "61-90 days": { count:0, amount:0 },
+          "91-180 days": { count:0, amount:0 },
+          "181-365 days": { count:0, amount:0 },
+          "365+ days": { count:0, amount:0 },
+        };
+        dues.value.forEach(d => {
+          let key = "365+ days";
+          if (d.max_age_days <= 30) key = "0-30 days";
+          else if (d.max_age_days <= 60) key = "31-60 days";
+          else if (d.max_age_days <= 90) key = "61-90 days";
+          else if (d.max_age_days <= 180) key = "91-180 days";
+          else if (d.max_age_days <= 365) key = "181-365 days";
+          buckets[key].count += 1;
+          buckets[key].amount += (d.total_outstanding||0);
+        });
+        bucketEl.innerHTML = Object.entries(buckets).map(([key, b]) => {
+          const color = ageColors[key] || "#666";
+          return `<div class="age-row"><span class="age-dot" style="background:${color}"></span><span class="age-label">${key}</span><span class="age-amount">${fmtRs(b.amount)} · ${b.count} ${b.count===1?"account":"accounts"}</span></div>`;
+        }).join("");
+      } else {
+        bucketEl.innerHTML = '<p style="color:var(--color-text-muted);">No dues data.</p>';
+      }
+
+      // --- Top Dues by Amount ---
+      const topEl = document.getElementById("top-dues-list");
+      if (dues.status === "fulfilled" && dues.value.length > 0) {
+        const top = [...dues.value].sort((a,b) => (b.total_outstanding||0) - (a.total_outstanding||0)).slice(0, 8);
+        topEl.innerHTML = top.map(d => {
+          const age = d.max_age_days;
+          let priClass = "pri-recent", priText = "Recent";
+          if (age > 90 && (d.total_outstanding||0) > 5000) { priClass = "pri-urgent"; priText = "Urgent"; }
+          else if (age > 30) { priClass = "pri-followup"; priText = "Follow up"; }
+          return `<div class="top-row"><span class="top-party">${esc(d.customer_name)}</span><span class="top-amount">${fmtRs(d.total_outstanding)}</span><span class="priority-badge ${priClass}">${priText}</span></div>`;
+        }).join("");
+      } else {
+        topEl.innerHTML = '<p style="color:var(--color-text-muted);">No dues data.</p>';
+      }
+
+      // --- Low Stock Watch ---
+      const lowEl = document.getElementById("low-stock-list");
+      if (stock.status === "fulfilled" && stock.value.low_stock && stock.value.low_stock.length > 0) {
+        lowEl.innerHTML = stock.value.low_stock.map(item => {
+          const name = item.name || item.raw_material_name || "—";
+          const hindi = item.name_hi ? ` (${esc(item.name_hi)})` : "";
+          const stock = item.stock_kg != null ? item.stock_kg + "kg" : (item.stock != null ? item.stock : "—");
+          return `<div class="low-stock-row"><span class="low-stock-name">${esc(name)}${hindi}</span><span class="low-stock-stock">${stock}</span></div>`;
+        }).join("");
+      } else {
+        lowEl.innerHTML = '<p style="color:var(--color-text-muted);">No low stock items.</p>';
+      }
+
+      // --- Full Dues Follow-up List ---
+      const tbody = document.getElementById("followup-table-body");
+      if (dues.status === "fulfilled" && dues.value.length > 0) {
+        tbody.innerHTML = dues.value.map(d => {
+          const age = d.max_age_days;
+          let priClass = "pri-recent", priText = "Recent";
+          if (age > 90 && (d.total_outstanding||0) > 5000) { priClass = "pri-urgent"; priText = "Urgent"; }
+          else if (age > 30) { priClass = "pri-followup"; priText = "Follow up"; }
+          return `<tr><td style="text-align:left;" title="${esc(d.customer_name)}">${esc(d.customer_name)}</td><td style="text-align:right; font-variant-numeric:tabular-nums;">${fmtRs(d.total_outstanding)}</td><td style="text-align:center; font-weight:700; color:var(--color-text);">${age}</td><td style="text-align:center;"><span class="priority-badge ${priClass}">${priText}</span></td></tr>`;
+        }).join("");
+        const elFooter = document.getElementById("report-footer");
+        if (elFooter) elFooter.textContent = "Generated from Shresth Masala Industry daily report · auto-tagged priority · >180 days · 61-180 days · ≤60 days";
+      } else {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--color-text-muted); text-align:center; padding:24px;">No dues follow-up data.</td></tr>';
+        const elFooter = document.getElementById("report-footer");
+        if (elFooter) elFooter.textContent = "";
+      }
+    } catch (e) {
+      console.error("Daily report error", e);
+      document.getElementById("age-bucket-list").innerHTML = '<p style="color:var(--color-danger);">Failed to load report data.</p>';
+    }
+  }
+
+  window.refreshReport = refreshReport;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  const hash = window.location.hash ? window.location.hash.replace("#","") : "/";
+  const seg = hash.split("?")[0] || "/";
+  if (seg === "/daily-report" || seg === "daily-report") {
+    refreshReport();
+  }
+})();
+
+</script>

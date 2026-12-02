@@ -47,6 +47,7 @@ from backend.app.core.shared import (
     _request_user_and_role,
 )
 from backend.app.services import challan_snapshot as _snap
+from backend.app.services import gst
 from backend.app.services.amount_in_words import amount_in_words
 from backend.app.services.pdf_export import render_invoice_pdf
 from backend.app.services.stock_posting import challan_stock_posted, post_challan_sales_movements
@@ -238,18 +239,43 @@ def create_invoice_from_challan(challan_id: int, request: Request, db: Session =
         intra_state=True,
         total_quantity=ch.total_weight,
         total_weight=ch.total_weight,
-        taxable_value=ch.total_price,
+        taxable_value=D("0"),
         total_tax=D("0"),
         cgst=D("0"),
         sgst=D("0"),
         igst=D("0"),
-        grand_total=ch.total_price,
+        grand_total=D("0"),
     )
     db.add(inv)
     db.flush()
 
-    # Copy challan items to invoice items
+    # Build per-line (amount, gst_rate) pairs; refuse if any rate is unconfigured (0).
+    lines = []
     for item in ch.items:
+        prod = db.query(Product).filter(Product.id == item.product_id).first()
+        rate = prod.gst_rate if prod else D("0")
+        if not gst.is_rate_configured(rate):
+            db.rollback()
+            raise HTTPException(
+                status_code=400,
+                detail=f"Product '{prod.name if prod else item.product_id}' has no GST rate configured. Set it in Products before invoicing.",
+            )
+        lines.append((D(str(item.amount)), rate))
+
+    # Extract GST (challan amounts are GST-INCLUSIVE; tax is extracted, not added).
+    extracted = gst.extract_lines(lines, intra_state=True)
+    totals = extracted["totals"]
+
+    inv.taxable_value = totals["taxable_value"]
+    inv.total_tax = totals["total_tax"]
+    inv.cgst = totals["cgst"]
+    inv.sgst = totals["sgst"]
+    inv.igst = totals["igst"]
+    inv.grand_total = totals["amount"]
+
+    # Copy challan items to invoice items with per-line GST.
+    for item, line in zip(ch.items, extracted["lines"]):
+        prod = db.query(Product).filter(Product.id == item.product_id).first()
         db.add(SalesInvoiceItem(
             invoice_id=inv.id,
             product_id=item.product_id,
@@ -261,6 +287,11 @@ def create_invoice_from_challan(challan_id: int, request: Request, db: Session =
             weight=item.weight,
             rate_per_kg=item.rate_per_kg,
             amount=item.amount,
+            gst_rate=line["rate"],
+            taxable_value=line["taxable_value"],
+            cgst=line["cgst"],
+            sgst=line["sgst"],
+            igst=line["igst"],
         ))
 
     _audit(db, request, "sales", "invoice_create", record=inv, record_type="sales_invoice",
@@ -272,6 +303,11 @@ def create_invoice_from_challan(challan_id: int, request: Request, db: Session =
         "invoice_number": inv.invoice_number,
         "challan_id": inv.challan_id,
         "grand_total": float(inv.grand_total or 0),
+        "taxable_value": float(inv.taxable_value or 0),
+        "total_tax": float(inv.total_tax or 0),
+        "cgst": float(inv.cgst or 0),
+        "sgst": float(inv.sgst or 0),
+        "igst": float(inv.igst or 0),
     }
 
 
@@ -801,27 +837,52 @@ def create_sales_invoice(payload: dict, request: Request, db: Session = Depends(
     from backend.app.services.document_sequence import next_invoice_number
     invoice_number = next_invoice_number(db)
     
-    # Calculate totals from challan
+    # Calculate totals from challan with GST extraction
     inv = SalesInvoice(
         invoice_number=invoice_number,
         invoice_date=_ist_wall(),
         challan_id=ch.id,
         customer_id=ch.customer_id,
-        intra_state=True,  # default, can be overridden
+        intra_state=True,
         total_quantity=ch.total_weight,
         total_weight=ch.total_weight,
-        taxable_value=ch.total_price,
+        taxable_value=D("0"),
         total_tax=D("0"),
         cgst=D("0"),
         sgst=D("0"),
         igst=D("0"),
-        grand_total=ch.total_price,
+        grand_total=D("0"),
     )
     db.add(inv)
     db.flush()
-    
-    # Copy challan items to invoice items
+
+    # Build per-line (amount, gst_rate) pairs; refuse if any rate is unconfigured (0).
+    lines = []
     for item in ch.items:
+        prod = db.query(Product).filter(Product.id == item.product_id).first()
+        rate = prod.gst_rate if prod else D("0")
+        if not gst.is_rate_configured(rate):
+            db.rollback()
+            raise HTTPException(
+                status_code=400,
+                detail=f"Product '{prod.name if prod else item.product_id}' has no GST rate configured. Set it in Products before invoicing.",
+            )
+        lines.append((D(str(item.amount)), rate))
+
+    # Extract GST (challan amounts are GST-INCLUSIVE; tax is extracted, not added).
+    extracted = gst.extract_lines(lines, intra_state=True)
+    totals = extracted["totals"]
+
+    inv.taxable_value = totals["taxable_value"]
+    inv.total_tax = totals["total_tax"]
+    inv.cgst = totals["cgst"]
+    inv.sgst = totals["sgst"]
+    inv.igst = totals["igst"]
+    inv.grand_total = totals["amount"]
+
+    # Copy challan items to invoice items with per-line GST.
+    for item, line in zip(ch.items, extracted["lines"]):
+        prod = db.query(Product).filter(Product.id == item.product_id).first()
         db.add(SalesInvoiceItem(
             invoice_id=inv.id,
             product_id=item.product_id,
@@ -833,9 +894,14 @@ def create_sales_invoice(payload: dict, request: Request, db: Session = Depends(
             weight=item.weight,
             rate_per_kg=item.rate_per_kg,
             amount=item.amount,
+            gst_rate=line["rate"],
+            taxable_value=line["taxable_value"],
+            cgst=line["cgst"],
+            sgst=line["sgst"],
+            igst=line["igst"],
         ))
-    
-    _audit(db, request, "sales", "invoice_create", record=inv, record_type="sales_invoice", 
+
+    _audit(db, request, "sales", "invoice_create", record=inv, record_type="sales_invoice",
            new_values={"invoice_number": invoice_number, "challan_id": ch.id})
     db.commit()
     db.refresh(inv)

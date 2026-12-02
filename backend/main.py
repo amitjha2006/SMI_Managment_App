@@ -888,9 +888,7 @@ def start_report_scheduler():
             db = SessionLocal()
             try:
                 enabled = _get_setting(db, "email.report_enabled")
-                frequency = _get_setting(db, "email.report_frequency")
-                hour = int(_get_setting(db, "email.report_hour", "8") or "8")
-                if enabled != "true" or frequency != "daily":
+                if enabled != "true":
                     return
             finally:
                 db.close()
@@ -898,9 +896,8 @@ def start_report_scheduler():
             import time
             from datetime import datetime, timedelta
             now = _ist_wall()
-            next_run = now.replace(hour=hour, minute=0, second=0, microsecond=0)
-            if next_run <= now:
-                next_run += timedelta(days=1)
+            # Wake up every hour to check if report is due
+            next_run = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
             wait_seconds = (next_run - now).total_seconds()
             time.sleep(wait_seconds)
 

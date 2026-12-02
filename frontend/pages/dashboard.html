@@ -229,6 +229,30 @@
   filter: saturate(1.4);
 }
 
+/* Larger stat-card icon wrapper for visibility. */
+.stat-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.stat-icon-wrap img {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+.emoji-fallback {
+  font-size: 16px;
+  line-height: 1;
+}
+
 /* Sales chart line draws itself on render. */
 #sales-chart .chart-line {
   fill: none;
@@ -341,8 +365,15 @@
   function icon(key, fallback) {
     const file = ICONS[key];
     const emoji = EMOJIS[key] || fallback || "";
-    return '<img src="assets/icons/' + esc(file) + '" alt="" width="20" height="20" ' +
-      'onerror="this.parentNode.innerHTML=\'' + esc(emoji) + '\'" loading="lazy">';
+    const names = {
+      "raw": "Saffron", "fin": "Poppy Seeds", "inv": "Cardamom", "sales": "Cinnamon",
+      "out": "Cardamom", "payable": "Asafoetida", "cash": "Tamarind", "low": "Red Chilli",
+      "prod-today": "Garam Masala", "open-challans": "Coriander", "production-pending": "Nutmeg",
+    };
+    return '<span class="stat-icon-wrap" title="' + esc(names[key] || "") + '">' +
+      '<img src="assets/icons/' + esc(file) + '" alt="" width="28" height="28" ' +
+      'onerror="this.parentNode.innerHTML=\'<span class=\\"emoji-fallback\\">\' + \'' + esc(emoji) + '\' + \'</span>\'" loading="lazy">' +
+      '</span>';
   }
 
   async function fetchStats() {

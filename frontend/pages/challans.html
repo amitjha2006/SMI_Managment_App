@@ -1618,7 +1618,11 @@
 
         ${d.company_terms ? `<div class="ip-terms">${escP(d.company_terms)}</div>` : ""}
       </div>`;
+    // Suppress browser print header showing "Challans" (page title) at top right.
+    const prevTitle = document.title;
+    document.title = "Tax Invoice";
     printOnly("printing-invoice");
+    document.title = prevTitle;
   };
 
   window.setChallanStatus = async function (id, status) {

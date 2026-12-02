@@ -146,6 +146,13 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
     if not row:
         raise HTTPException(status_code=404, detail="Challan not found")
     c, cust = row
+    # Query items fresh from DB to avoid SQLAlchemy session expiry after commit
+    items_data = (
+        db.query(SalesChallanItem)
+        .filter(SalesChallanItem.challan_id == c.id)
+        .order_by(SalesChallanItem.id)
+        .all()
+    )
     return {
         "id": c.id,
         "challan_number": c.challan_number,
@@ -190,8 +197,9 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
                 "amount": float(it.amount or 0),
                 "product_name": it.product_name or "",
                 "size_name": it.size_name or "",
+                "hsn_code": it.hsn_code or "",
             }
-            for it in (c.items or [])
+            for it in items_data
         ],
     }
 
@@ -468,10 +476,36 @@ def create_challan(challan: SalesChallanCreate, request: Request, db: Session = 
             detail=f"Challan number '{challan_number}' already exists",
         )
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
-def _challan_dict(c):
+def _challan_dict(c, db=None):
+    # Query items fresh from the database to avoid SQLAlchemy session expiry
+    # after db.commit() which can leave relationship attributes stale/None.
+    if db is not None:
+        items = (
+            db.query(SalesChallanItem)
+            .filter(SalesChallanItem.challan_id == c.id)
+            .order_by(SalesChallanItem.id)
+            .all()
+        )
+        items_data = [
+            {
+                "id": it.id,
+                "product_id": it.product_id,
+                "packaging_size_id": it.packaging_size_id,
+                "product_name": it.product_name or "",
+                "size_name": it.size_name or "",
+                "hsn_code": it.hsn_code or "",
+                "quantity": float(it.quantity or 0),
+                "weight": float(it.weight or 0),
+                "rate_per_kg": float(it.rate_per_kg or 0),
+                "amount": float(it.amount or 0),
+            }
+            for it in items
+        ]
+    else:
+        items_data = c.items or []
     return {
         "id": c.id,
         "challan_number": c.challan_number,
@@ -485,7 +519,7 @@ def _challan_dict(c):
         "notes": c.notes,
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "dispatched_at": c.dispatched_at,
-        "items": c.items or [],
+        "items": items_data,
         "total_in_words": amount_in_words(c.total_price or 0),
     }
 
@@ -535,7 +569,7 @@ def update_challan(challan_id: int, challan, request: Request, db: Session = Dep
     _audit(db, request, "sales", "update", record=c, record_type="sales_challan", new_values={"challan_number": c.challan_number}, notes=reason)
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 def _draft_gate(c):
@@ -576,7 +610,7 @@ def update_draft_challan(challan_id: int, payload: dict, request: Request, db: S
            new_values={"customer_id": c.customer_id, "notes": c.notes})
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 @router.put("/challans/{challan_id}/items/{item_id}/draft")
@@ -692,7 +726,7 @@ def update_challan_status(challan_id: int, payload: dict, request: Request, db: 
     _audit(db, request, "sales", "status_change", record=c, record_type="sales_challan", old_values={"status": old_status.value}, new_values={"status": new_status.value}, notes=reason)
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 @router.post("/challans/{challan_id}/dispatch")
@@ -724,7 +758,7 @@ def dispatch_challan(challan_id: int, payload: dict, request: Request, db: Sessi
            notes=f"Dispatched via {c.transporter or '—'}, vehicle {c.vehicle_no or '—'}")
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 @router.post("/challans/{challan_id}/deliver")
@@ -747,7 +781,7 @@ def deliver_challan(challan_id: int, payload: dict, request: Request, db: Sessio
            notes="Delivered to customer")
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 @router.put("/challans/{challan_id}/reopen")
@@ -784,7 +818,7 @@ def reopen_challan(challan_id: int, request: Request, db: Session = Depends(get_
     _audit(db, request, "sales", "reopen", record=c, record_type="sales_challan", old_values={"status": old_status.value}, new_values={"status": new_status.value}, notes=reason)
     db.commit()
     db.refresh(c)
-    return _challan_dict(c)
+    return _challan_dict(c, db)
 
 
 @router.delete("/challans/{challan_id}/permanent")

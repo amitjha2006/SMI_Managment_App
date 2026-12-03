@@ -785,6 +785,7 @@ window.UI = (function () {
 
   function renderTable(container, rows, columns, options) {
     if (!container) return;
+    initScrollFloaters();
     const keys = columns ? columns.map((c) => (typeof c === "string" ? c : c.key)) : (rows[0] ? Object.keys(rows[0]) : []);
     const headers = columns ? columns.map((c) => (typeof c === "string" ? c : c.label || c.key)) : keys;
     const sortable = !options || options.sortable !== false;
@@ -1454,6 +1455,54 @@ window.UI = (function () {
     return isArchived ? "row-archived" : "";
   }
 
+  // --- Floating scroll-to-top / scroll-to-bottom buttons ---
+  // Shows a floaters on pages with tall scrollable content tables.
+  // Idempotent — safe to call multiple times.
+  function initScrollFloaters() {
+    if (document.querySelector(".scroll-floater")) return;
+
+    const floaters = document.createElement("div");
+    floaters.className = "scroll-floater btn-top";
+    floaters.innerHTML = `
+      <button title="Scroll to top" aria-label="Scroll to top">▲</button>
+      <button title="Scroll to bottom" aria-label="Scroll to bottom">▼</button>
+    `;
+    document.body.appendChild(floaters);
+
+    const topBtn = floaters.querySelector("button:first-child");
+    const bottomBtn = floaters.querySelector("button:last-child");
+    let ticking = false;
+
+    function updateVisibility() {
+      const scrolled = window.scrollY > 100;
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
+      topBtn.style.opacity = scrolled ? "1" : "0.4";
+      topBtn.disabled = !scrolled;
+      bottomBtn.style.opacity = nearBottom ? "0.4" : "1";
+      bottomBtn.disabled = nearBottom;
+    }
+
+    topBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    bottomBtn.addEventListener("click", () => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    });
+
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          updateVisibility();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    });
+
+    // Initial check
+    updateVisibility();
+  }
+
   return { notify, api, renderTable, confirmDialog, infoDialog, promptDialog, setLoading, submitGuard,
     fieldError: showFieldErrors, clearFieldErrors,
     fyStartDate, inCurrentFy, fyStartStr, applyFyStart, dropInvertedRange, inDateRange,
@@ -1466,7 +1515,9 @@ window.UI = (function () {
     bindISTDateInput, todayIST, handleNewRecordShortcut, closeTopmostModal,
     enableTableKeyboardNav,
     // Archived-record indicators
-    archivedBadge, archivedText, archivedPlain, archivedRowClass
+    archivedBadge, archivedText, archivedPlain, archivedRowClass,
+    // Scroll helpers
+    initScrollFloaters
   };
 })();
 

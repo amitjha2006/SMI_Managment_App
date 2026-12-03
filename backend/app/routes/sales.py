@@ -103,10 +103,12 @@ class _ChallanRow(dict):
 
 
 @router.get("/challans", response_model=list[SalesChallanSchema])
-def list_challans(request: Request = None, db: Session = Depends(get_db)):
+def list_challans(request: Request = None, include_archived: bool = False, db: Session = Depends(get_db)):
     from backend.app.core.shared import _challan_entry_allowed, _current_user, _latest_login_at
     user = _current_user(db, request) if request else None
-    query = db.query(SalesChallan).filter(SalesChallan.is_archived == False).order_by(SalesChallan.id.desc())  # noqa: E712
+    query = db.query(SalesChallan).order_by(SalesChallan.id.desc())  # noqa: E712
+    if not include_archived:
+        query = query.filter(SalesChallan.is_archived == False)  # noqa: E712
     if user and hasattr(user, 'role'):
         from backend.app.models.user import UserRole
         if user.role == UserRole.CHALLAN_ENTRY:
@@ -115,8 +117,9 @@ def list_challans(request: Request = None, db: Session = Depends(get_db)):
             if login_at:
                 from datetime import datetime
                 query = query.filter(SalesChallan.challan_date >= login_at.date())
-    return [
-        _ChallanRow(
+    result = []
+    for c in query.all():
+        result.append(_ChallanRow(
             id=c.id,
             challan_number=c.challan_number,
             challan_date=c.challan_date.isoformat() if c.challan_date else None,
@@ -131,9 +134,9 @@ def list_challans(request: Request = None, db: Session = Depends(get_db)):
             delivered_at=c.delivered_at.isoformat() if c.delivered_at else None,
             items=[],
             created_at=c.created_at.isoformat() if c.created_at else None,
-        )
-        for c in query.all()
-    ]
+            is_archived=c.is_archived,
+        ))
+    return result
 
 
 @router.get("/challans/{challan_id}")

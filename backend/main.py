@@ -563,8 +563,14 @@ list_holidays = employees.list_holidays
 create_holiday = employees.create_holiday
 update_holiday = employees.update_holiday
 delete_holiday = employees.delete_holiday
+list_payroll_periods = employees.list_payroll_periods
+create_payroll_period = employees.create_payroll_period
+lock_payroll_period = employees.lock_payroll_period
+list_statutory_deductions = employees.list_statutory_deductions
+create_statutory_deduction = employees.create_statutory_deduction
 list_payroll = employees.list_payroll
 archive_payroll_payment = employees.archive_payroll_payment
+payslip_pdf = employees.payslip_pdf
 
 # Purchase route aliases
 get_purchase_invoice = purchase.get_purchase_invoice

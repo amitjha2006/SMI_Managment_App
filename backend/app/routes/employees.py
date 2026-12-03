@@ -1,5 +1,5 @@
 """Employee, attendance, payroll, advances, deductions routes"""
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,6 +16,8 @@ from backend.app.models import (
     Leave,
     Overtime,
     Holiday,
+    PayrollPeriod,
+    StatutoryDeduction,
     SalaryPayment,
 )
 from backend.app.models.employee import EmployeeStatus, EmployeeType
@@ -40,6 +42,7 @@ from backend.app.core.shared import (
     _request_user_and_role,
 )
 from backend.app.services import payroll as _pay
+from backend.app.services import pdf_export as _pdf
 
 router = APIRouter()
 
@@ -548,6 +551,95 @@ def delete_holiday(holiday_id: int, request: Request, db: Session = Depends(get_
     return {"status": "deleted", "id": holiday_id}
 
 
+# Payroll periods (period locking)
+@router.get("/payroll-periods")
+def list_payroll_periods(db: Session = Depends(get_db)):
+    return db.query(PayrollPeriod).order_by(PayrollPeriod.period_month.desc()).all()
+
+
+@router.post("/payroll-periods")
+def create_payroll_period(payload: dict, request: Request, db: Session = Depends(get_db)):
+    period_month = (payload or {}).get("period_month")
+    status = (payload or {}).get("status") or "open"
+    if not period_month:
+        raise HTTPException(status_code=400, detail="period_month required")
+    existing = db.query(PayrollPeriod).filter(PayrollPeriod.period_month == period_month).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="Period already exists")
+    pp = PayrollPeriod(period_month=period_month, status=status)
+    db.add(pp)
+    _audit(db, request, "payroll", "period_create", record=pp, record_type="payroll_period",
+           new_values={"period_month": period_month, "status": status})
+    db.commit()
+    db.refresh(pp)
+    return pp
+
+
+@router.post("/payroll-periods/{period_month}/lock")
+def lock_payroll_period(period_month: str, request: Request, db: Session = Depends(get_db)):
+    pp = db.query(PayrollPeriod).filter(PayrollPeriod.period_month == period_month).first()
+    if not pp:
+        raise HTTPException(status_code=404, detail="Period not found")
+    if pp.status != "open":
+        raise HTTPException(status_code=409, detail="Period already locked or paid")
+    user, _role = _request_user_and_role(db, request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    pp.status = "locked"
+    pp.locked_at = _ist_wall()
+    pp.locked_by = user.id
+    _audit(db, request, "payroll", "period_lock", record=pp, record_type="payroll_period",
+           new_values={"period_month": period_month, "status": "locked"})
+    db.commit()
+    return {"status": "locked", "period_month": period_month}
+
+
+# Statutory deductions (PF / ESI / PT / TDS config)
+@router.get("/statutory-deductions")
+def list_statutory_deductions(employee_id: int | None = None, db: Session = Depends(get_db)):
+    q = db.query(StatutoryDeduction)
+    if employee_id:
+        q = q.filter(
+            (StatutoryDeduction.employee_id == employee_id) |
+            (StatutoryDeduction.employee_id == None)  # noqa: E711
+        )
+    return q.order_by(StatutoryDeduction.type.asc()).all()
+
+
+@router.post("/statutory-deductions")
+def create_statutory_deduction(payload: dict, request: Request, db: Session = Depends(get_db)):
+    try:
+        emp_id = (payload or {}).get("employee_id")
+        dtype = (payload or {}).get("type")
+        rate = (payload or {}).get("rate")
+        applicable_from = (payload or {}).get("applicable_from")
+        if not dtype or rate is None or not applicable_from:
+            raise HTTPException(status_code=400, detail="type, rate, applicable_from required")
+        if emp_id:
+            emp = db.query(Employee).filter(Employee.id == emp_id).first()
+            if not emp:
+                raise HTTPException(status_code=404, detail="Employee not found")
+        sd = StatutoryDeduction(
+            employee_id=emp_id,
+            type=dtype,
+            rate=float(rate),
+            cap=float((payload or {}).get("cap")) if (payload or {}).get("cap") is not None else None,
+            applicable_from=datetime.fromisoformat(applicable_from),
+            applicable_to=datetime.fromisoformat((payload or {}).get("applicable_to")) if (payload or {}).get("applicable_to") else None,
+        )
+        db.add(sd)
+        _audit(db, request, "payroll", "statutory_create", record=sd, record_type="statutory_deduction",
+               new_values={"employee_id": emp_id, "type": dtype, "rate": float(rate)})
+        db.commit()
+        db.refresh(sd)
+        return sd
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create statutory deduction: {str(e)}")
+
+
 # Payroll
 @router.get("/payroll")
 def list_payroll(
@@ -565,6 +657,148 @@ def list_payroll(
     if to_date:
         q = q.filter(SalaryPayment.period_end <= datetime.fromisoformat(to_date).date())
     return q.order_by(SalaryPayment.period_end.desc()).all()
+
+
+def _working_days_in_period(start: date, end: date, db: Session) -> int:
+    """Working days in a period: Mon-Sat, minus holidays."""
+    from datetime import timedelta
+    holidays = {h.date.date() for h in db.query(Holiday).filter(
+        Holiday.date >= start, Holiday.date <= end, Holiday.is_archived == False  # noqa: E711
+    ).all()}
+    days = 0
+    d = start
+    while d <= end:
+        if d.weekday() < 6 and d not in holidays:  # Mon-Sat
+            days += 1
+        d += timedelta(days=1)
+    return days
+
+
+def _statutory_total(emp, gross: float, period_start, period_end, db: Session) -> float:
+    """Sum of applicable statutory deductions (PF/ESI/PT/TDS) for one employee."""
+    total = 0.0
+    rows = db.query(StatutoryDeduction).filter(
+        (StatutoryDeduction.employee_id.in_([emp.id, None])),  # employee-specific or global
+        StatutoryDeduction.applicable_from <= period_end,
+        (StatutoryDeduction.applicable_to == None) | (StatutoryDeduction.applicable_to >= period_start),  # noqa: E711
+    ).all()
+    for sd in rows:
+        rate = float(sd.rate or 0)
+        cap = float(sd.cap) if sd.cap is not None else float("inf")
+        if sd.type == "pt":
+            # Professional tax is usually a fixed monthly amount.
+            amt = min(rate, cap)
+        else:
+            # PF / ESI / TDS: percentage of gross.
+            amt = min((rate / 100) * gross, cap)
+        total += amt
+    return round(total, 2)
+
+
+def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: Session) -> dict:
+    """Compute one employee's payroll line for a period. Arithmetic via
+    backend/app/services/payroll.py so net is always computed, never typed."""
+    basic = float(emp.salary or 0)
+
+    # Allowances effective at any point in the period.
+    emp_allowances = db.query(EmployeeAllowance).filter(
+        EmployeeAllowance.employee_id == emp.id,
+        EmployeeAllowance.effective_from <= period_end,
+        (EmployeeAllowance.effective_to == None) | (EmployeeAllowance.effective_to >= period_start),  # noqa: E711
+    ).all()
+    total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
+
+    # Overtime worked in the period: hours × rate = amount.
+    emp_overtime = db.query(Overtime).filter(
+        Overtime.employee_id == emp.id,
+        Overtime.date >= period_start,
+        Overtime.date <= period_end,
+    ).all()
+    total_overtime = sum(float(o.amount or 0) for o in emp_overtime)
+
+    # Manual deductions not yet applied.
+    emp_deductions = db.query(Deduction).filter(
+        Deduction.employee_id == emp.id,
+        Deduction.date >= period_start,
+        Deduction.date <= period_end,
+        Deduction.is_applied == False,
+    ).all()
+    total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
+    deduction_count = len(emp_deductions)
+
+    # LOP: absent days / working days × basic.
+    working_days = _working_days_in_period(period_start, period_end, db)
+    absent_count = db.query(Attendance).filter(
+        Attendance.employee_id == emp.id,
+        Attendance.date >= period_start,
+        Attendance.date <= period_end,
+        Attendance.status == "absent",
+    ).count()
+    lop_amount = round((absent_count / working_days) * basic, 2) if working_days > 0 else 0
+
+    # Statutory deductions (PF/ESI/PT/TDS).
+    gross = basic + total_overtime + total_allowances
+    statutory_total = _statutory_total(emp, gross, period_start, period_end, db)
+    total_deductions += statutory_total
+
+    # Advance outstanding.
+    emp_advances = db.query(EmployeeAdvance).filter(
+        EmployeeAdvance.employee_id == emp.id,
+        EmployeeAdvance.outstanding > 0,
+    ).all()
+    total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
+
+    # Formula: basic + overtime + allowances - deductions - LOP, then cap
+    # advance recovery so net never goes below zero.
+    computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
+    net_before_recovery = float(computed["net_pay"]) - lop_amount
+    recovery = _pay.plan_recovery(total_advances_outstanding, max(net_before_recovery, 0))
+    advance_recovered = float(recovery["advance_recovered"])
+    net_pay = net_before_recovery - advance_recovered
+
+    # Attendance summary.
+    att_rows = db.query(Attendance).filter(
+        Attendance.employee_id == emp.id,
+        Attendance.date >= period_start,
+        Attendance.date <= period_end,
+    ).all()
+    marked = len(att_rows)
+    present = sum(1 for a in att_rows if a.status == "present")
+    absent = sum(1 for a in att_rows if a.status == "absent")
+
+    # Already-paid check.
+    already_paid = db.query(SalaryPayment).filter(
+        SalaryPayment.employee_id == emp.id,
+        SalaryPayment.period_month == period_month,
+        SalaryPayment.is_archived == False,  # noqa: E711
+    ).first()
+
+    return {
+        "employee_id": emp.id,
+        "name": emp.name,
+        "employee_code": emp.employee_id,
+        "designation": emp.designation,
+        "department": emp.department,
+        "basic": basic,
+        "allowances": total_allowances,
+        "overtime": total_overtime,
+        "lop": lop_amount,
+        "deductions": total_deductions,
+        "deduction_count": deduction_count,
+        "statutory_deductions": statutory_total,
+        "advance_outstanding_before": total_advances_outstanding,
+        "advance_recovered": advance_recovered,
+        "advance_carry_forward": recovery["carry_forward"],
+        "advance_outstanding_after": float(recovery["advance_outstanding_after"]),
+        "net_pay": net_pay,
+        "attendance": {
+            "marked_days": marked,
+            "present": present,
+            "absent": absent,
+        },
+        "already_paid": bool(already_paid),
+        "paid_net": float(already_paid.net_pay or 0) if already_paid else 0,
+    }
 
 
 @router.get("/payroll/preview")
@@ -587,77 +821,8 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
 
     lines = []
     for emp in employees:
-        basic = float(emp.salary or 0)
-
-        # Allowances effective at any point in the period.
-        emp_allowances = db.query(EmployeeAllowance).filter(
-            EmployeeAllowance.employee_id == emp.id,
-            EmployeeAllowance.effective_from <= period_end,
-            (EmployeeAllowance.effective_to == None) | (EmployeeAllowance.effective_to >= period_start),  # noqa: E711
-        ).all()
-        total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
-
-        # Overtime worked in the period: hours × rate = amount, added to gross.
-        emp_overtime = db.query(Overtime).filter(
-            Overtime.employee_id == emp.id,
-            Overtime.date >= period_start,
-            Overtime.date <= period_end,
-        ).all()
-        total_overtime = sum(float(o.amount or 0) for o in emp_overtime)
-
-        emp_deductions = db.query(Deduction).filter(
-            Deduction.employee_id == emp.id,
-            Deduction.date >= period_start,
-            Deduction.date <= period_end,
-            Deduction.is_applied == False,
-        ).all()
-        total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
-        deduction_count = len(emp_deductions)
-
-        emp_advances = db.query(EmployeeAdvance).filter(
-            EmployeeAdvance.employee_id == emp.id,
-            EmployeeAdvance.outstanding > 0,
-        ).all()
-        total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
-
-        # Formula: basic + overtime + allowances - deductions, then cap advance
-        # recovery so net never goes below zero.
-        computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
-        recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
-        advance_recovered = float(recovery["advance_recovered"])
-        net_pay = float(computed["net_pay"]) - advance_recovered
-
-        # Already-paid check
-        already_paid = db.query(SalaryPayment).filter(
-            SalaryPayment.employee_id == emp.id,
-            SalaryPayment.period_month == period_month,
-            SalaryPayment.is_archived == False,
-        ).first()
-
-        lines.append({
-            "employee_id": emp.id,
-            "name": emp.name,
-            "employee_code": emp.employee_id,
-            "designation": emp.designation,
-            "department": emp.department,
-            "basic": basic,
-            "allowances": total_allowances,
-            "overtime": total_overtime,
-            "deductions": total_deductions,
-            "deduction_count": deduction_count,
-            "advance_outstanding_before": total_advances_outstanding,
-            "advance_recovered": advance_recovered,
-            "advance_carry_forward": recovery["carry_forward"],
-            "advance_outstanding_after": float(recovery["advance_outstanding_after"]),
-            "net_pay": net_pay,
-            "attendance": {
-                "marked_days": 0,
-                "present": 0,
-                "absent": 0,
-            },
-            "already_paid": bool(already_paid),
-            "paid_net": float(already_paid.net_pay or 0) if already_paid else 0,
-        })
+        line = _payroll_line_for_employee(emp, period_start, period_end, period_month, db)
+        lines.append(line)
 
     total_net_pay = sum(l["net_pay"] for l in lines)
 
@@ -701,68 +866,55 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
     if employee_ids:
         employees = [e for e in employees if e.id in employee_ids]
 
+    # Period locking: refuse to run payroll on a locked period.
+    pp = db.query(PayrollPeriod).filter(PayrollPeriod.period_month == period_month).first()
+    if pp and pp.status != "open":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Payroll period {period_month} is {pp.status}. Cannot run payroll on a locked period.",
+        )
+
     created = []
     for emp in employees:
-        basic = float(emp.salary or 0)
+        line = _payroll_line_for_employee(emp, period_start, period_end, period_month, db)
 
-        # Allowances effective at any point in the period.
-        emp_allowances = db.query(EmployeeAllowance).filter(
-            EmployeeAllowance.employee_id == emp.id,
-            EmployeeAllowance.effective_from <= period_end,
-            (EmployeeAllowance.effective_to == None) | (EmployeeAllowance.effective_to >= period_start),  # noqa: E711
-        ).all()
-        total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
+        # Skip employees already paid for this period.
+        if line["already_paid"]:
+            continue
 
-        # Overtime worked in the period: hours × rate = amount, added to gross.
-        emp_overtime = db.query(Overtime).filter(
-            Overtime.employee_id == emp.id,
-            Overtime.date >= period_start,
-            Overtime.date <= period_end,
-        ).all()
-        total_overtime = sum(float(o.amount or 0) for o in emp_overtime)
+        payment = SalaryPayment(
+            employee_id=emp.id,
+            payment_date=_ist_wall(),
+            period_month=period_month,
+            basic_salary=line["basic"],
+            allowances=line["allowances"],
+            overtime=line["overtime"],
+            deductions=line["deductions"],
+            advance_recovered=line["advance_recovered"],
+            lop=line["lop"],
+            statutory_deductions=line["statutory_deductions"],
+            net_pay=line["net_pay"],
+            payment_mode="bank",
+        )
+        db.add(payment)
 
+        # Mark manual deductions as applied so they are not double-counted.
         emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
             Deduction.date >= period_start,
             Deduction.date <= period_end,
             Deduction.is_applied == False,
         ).all()
-        total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
-
-        emp_advances = db.query(EmployeeAdvance).filter(
-            EmployeeAdvance.employee_id == emp.id,
-            EmployeeAdvance.outstanding > 0,
-        ).all()
-        total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
-
-        # Formula: basic + overtime + allowances - deductions, then cap advance
-        # recovery so net never goes below zero.
-        computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
-        recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
-        advance_recovered = float(recovery["advance_recovered"])
-        net_pay = float(computed["net_pay"]) - advance_recovered
-
-        payment = SalaryPayment(
-            employee_id=emp.id,
-            payment_date=_ist_wall(),
-            period_month=period_month,
-            basic_salary=basic,
-            allowances=total_allowances,
-            overtime=total_overtime,
-            deductions=total_deductions,
-            advance_recovered=advance_recovered,
-            net_pay=net_pay,
-            payment_mode="bank",
-        )
-        db.add(payment)
-
-        # Mark deductions as applied so they are not double-counted next run.
         for d in emp_deductions:
             d.is_applied = True
             d.applied_in = period_month
 
         # Reduce advance outstanding by what was recovered this period.
-        remaining = advance_recovered
+        remaining = line["advance_recovered"]
+        emp_advances = db.query(EmployeeAdvance).filter(
+            EmployeeAdvance.employee_id == emp.id,
+            EmployeeAdvance.outstanding > 0,
+        ).all()
         for a in emp_advances:
             if remaining <= 0:
                 break
@@ -772,6 +924,13 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
 
         created.append(payment)
 
+    # Lock the period after a successful run so it cannot be re-run.
+    if pp:
+        pp.status = "locked"
+        pp.locked_at = _ist_wall()
+        user, _role = _request_user_and_role(db, request)
+        pp.locked_by = user.id if user else None
+
     db.commit()
 
     _audit(db, request, "payroll", "run", record_type="payroll_run", new_values={"period": period, "period_month": period_month, "count": len(created)})
@@ -780,6 +939,7 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
         "paid": [{"id": p.id, "employee_id": p.employee_id, "net": float(p.net_pay or 0)} for p in created],
         "total_net": sum(float(p.net_pay or 0) for p in created),
         "skipped_already_paid": skipped,
+        "period_locked": pp.status if pp else "no_period_row",
     }
 
 
@@ -794,6 +954,41 @@ def archive_payroll_payment(payment_id: int, request: Request, db: Session = Dep
     _audit(db, request, "payroll", "archive", record=pay, record_type="salary_payment", old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": payment_id}
+
+
+@router.get("/payroll/payslip/{payment_id}")
+def payslip_pdf(payment_id: int, db: Session = Depends(get_db)):
+    """Generate a payslip PDF for one salary payment."""
+    pay = db.query(SalaryPayment).filter(SalaryPayment.id == payment_id).first()
+    if not pay:
+        raise HTTPException(status_code=404, detail="Payroll payment not found")
+    emp = db.query(Employee).filter(Employee.id == pay.employee_id).first()
+    headers = ["Field", "Amount (₹)"]
+    rows = [
+        ["Employee", emp.name if emp else "—"],
+        ["Employee ID", emp.employee_id if emp else "—"],
+        ["Period", pay.period_month or "—"],
+        ["Basic", pay.basic_salary or 0],
+        ["Overtime", pay.overtime or 0],
+        ["Allowances", pay.allowances or 0],
+        ["LOP (loss of pay)", pay.lop or 0],
+        ["Deductions", pay.deductions or 0],
+        ["Statutory (PF/ESI/PT/TDS)", pay.statutory_deductions or 0],
+        ["Advance recovered", pay.advance_recovered or 0],
+        ["Net pay", pay.net_pay or 0],
+    ]
+    pdf_bytes = _pdf.render_table_pdf(
+        f"Payslip - {emp.name if emp else pay.employee_id} - {pay.period_month}",
+        headers,
+        rows,
+        subtitle=f"Payment date: {pay.payment_date}",
+        orientation="portrait",
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="payslip_{pay.period_month}_{pay.employee_id}.pdf"'},
+    )
 
 
 # Employee-scoped routes: frontend calls /employees/{id}/attendance etc.

@@ -33,6 +33,8 @@
               <th class="num">Salary (₹)</th>
               <th class="num">Allowances (₹)</th>
               <th class="num">Overtime (₹)</th>
+              <th class="num">LOP (₹)</th>
+              <th class="num">Statutory (₹)</th>
               <th class="num">Deductions (₹)</th>
               <th class="num">Advance out (₹)</th>
               <th class="num">Advance recovered (₹)</th>
@@ -270,6 +272,8 @@
           <td class="num">${window.UI.money(l.basic)}</td>
           <td class="num">${window.UI.money(l.allowances)}</td>
           <td class="num">${window.UI.money(l.overtime || 0)}</td>
+          <td class="num">${window.UI.money(l.lop || 0)}</td>
+          <td class="num">${window.UI.money(l.statutory_deductions || 0)}</td>
           <td class="num">${window.UI.money(l.deductions)}${l.deduction_count
             ? `<div style="font-size:11px; color:var(--color-text-muted);">${l.deduction_count} item(s)</div>` : ""}</td>
           <td class="num">${window.UI.money(l.advance_outstanding_before)}</td>

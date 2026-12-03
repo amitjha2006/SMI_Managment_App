@@ -69,6 +69,7 @@ class Employee(Base):
     deductions = relationship("Deduction", back_populates="employee", cascade="all, delete-orphan")
     allowances = relationship("EmployeeAllowance", back_populates="employee", cascade="all, delete-orphan")
     overtime = relationship("Overtime", back_populates="employee", cascade="all, delete-orphan")
+    statutory_deductions = relationship("StatutoryDeduction", back_populates="employee", cascade="all, delete-orphan")
 
 
 class Attendance(Base):
@@ -145,6 +146,8 @@ class SalaryPayment(Base):
     # Advance recovered this period, kept apart from `deductions` so a reader
     # can tell a salary advance from a fine.
     advance_recovered = Column(Numeric(15, 2), default=0)
+    lop = Column(Numeric(15, 2), default=0)
+    statutory_deductions = Column(Numeric(15, 2), default=0)
     net_pay = Column(Numeric(15, 2), default=0)
     # Cash / bank / UPI, matching the other financial tables.
     payment_mode = Column(String(30), default="bank")
@@ -264,3 +267,43 @@ class Holiday(Base):
     __table_args__ = (
         UniqueConstraint("date", name="uq_holiday_date"),
     )
+
+
+class PayrollPeriod(Base):
+    """A locked payroll period. Once a period is locked (after a payroll run),
+    no further runs or edits are allowed for that period. UNIQUE(period_month)
+    prevents double-payment at the database level."""
+
+    __tablename__ = "payroll_periods"
+
+    id = Column(Integer, primary_key=True, index=True)
+    period_month = Column(String(7), nullable=False, unique=True, index=True)  # YYYY-MM
+    status = Column(String(20), default="open")  # open | locked | paid
+    locked_at = Column(DateTime(timezone=True), nullable=True)
+    locked_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    updated_at = Column(DateTime(timezone=True), onupdate=_ist_wall)
+
+
+class StatutoryDeduction(Base):
+    """Statutory deduction configuration per employee or global.
+
+    type: pf | esi | pt | tds
+    rate: percentage rate (e.g. 12 for PF = 12%)
+    cap: maximum monthly amount (NULL = no cap)
+    applicable_from/to: effective window
+    employee_id: NULL means global default for all employees"""
+
+    __tablename__ = "statutory_deductions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=True)
+    type = Column(String(20), nullable=False)  # pf | esi | pt | tds
+    rate = Column(Numeric(6, 2), default=0, nullable=False)
+    cap = Column(Numeric(15, 2), nullable=True)
+    applicable_from = Column(DateTime(timezone=True), nullable=False)
+    applicable_to = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    employee = relationship("Employee", back_populates="statutory_deductions")

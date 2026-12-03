@@ -985,6 +985,44 @@ class HolidaySchema(HolidayBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PayrollPeriodBase(BaseModel):
+    period_month: str = Field(..., min_length=7, max_length=7)
+    status: str = Field("open", max_length=20)
+
+
+class PayrollPeriodCreate(PayrollPeriodBase):
+    pass
+
+
+class PayrollPeriodSchema(PayrollPeriodBase):
+    id: int
+    locked_at: datetime | None = None
+    locked_by: int | None = None
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StatutoryDeductionBase(BaseModel):
+    employee_id: int | None = Field(None, ge=1)
+    type: str = Field(..., max_length=20)  # pf | esi | pt | tds
+    rate: Decimal = Field(0, ge=0)
+    cap: Decimal | None = Field(None, ge=0)
+    applicable_from: datetime
+    applicable_to: datetime | None = None
+
+
+class StatutoryDeductionCreate(StatutoryDeductionBase):
+    pass
+
+
+class StatutoryDeductionSchema(StatutoryDeductionBase):
+    id: int
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Attendance schemas
 class AttendanceBase(BaseModel):
     employee_id: int = Field(..., ge=1)

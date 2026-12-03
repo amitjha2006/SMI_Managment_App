@@ -19,6 +19,8 @@
       </div>
       <button class="btn btn-secondary" onclick="loadHolidays()">Load</button>
       <button class="btn btn-primary" onclick="openHolForm()">+ Add Holiday</button>
+      <button class="btn btn-secondary" onclick="exportHolidays()">Export Excel</button>
+      <button class="btn btn-secondary" onclick="printHolidays()">Print</button>
     </div>
   </div>
   <p style="font-size:12px; color:var(--color-text-muted); margin:0 0 12px;">
@@ -38,7 +40,7 @@
       <thead>
         <tr>
           <th class="num" data-sort="date">Date</th><th class="num" data-sort="day">Day</th><th>Name</th><th class="num" data-sort="masa">Masa</th><th class="num" data-sort="paksha">Paksha</th>
-          <th class="num" data-sort="tithi">Tithi</th><th class="num" data-sort="nakshatra">Nakshatra</th><th class="num" data-sort="yoga">Yoga</th>
+          <th class="num" data-sort="tithi">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
           <th class="num" data-sort="karana">Karana</th><th>Festival / Vrata</th><th class="num" data-sort="muhurat">Muhurat</th><th class="num">Actions</th>
         </tr>
       </thead>
@@ -71,6 +73,15 @@
           <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Pratipada" /></div>
         </div>
         <div class="form-row">
+          <div class="form-group"><label>Vaara</label>
+            <select id="hol-vaara" style="padding:5px 8px;">
+              <option value="">—</option>
+              <option value="Sunday">Sunday</option><option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option><option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+            </select>
+          </div>
           <div class="form-group"><label>Nakshatra</label><input id="hol-nakshatra" placeholder="e.g. Ashwini" /></div>
           <div class="form-group"><label>Yoga</label><input id="hol-yoga" placeholder="e.g. Vishkamba" /></div>
           <div class="form-group"><label>Karana</label><input id="hol-karana" placeholder="e.g. Bava" /></div>
@@ -84,6 +95,8 @@
             </select>
           </div>
           <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
+          <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
+        </div>
         <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
         <input type="hidden" id="hol-id" />
         <div style="display:flex; gap:10px; margin-top:16px;">
@@ -115,6 +128,7 @@
   let holSortKey = null;
   let holSortDir = 1;
   let holSearch = "";
+  window.__holList = [];
 
   window.loadHolidays = async function () {
     const year = document.getElementById("hol-year").value || null;
@@ -217,6 +231,7 @@
       document.getElementById("hol-muhurat").value = h.muhurat || "";
       document.getElementById("hol-is-auspicious").value = String(h.is_auspicious);
       document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
+      document.getElementById("hol-region").value = h.region || "";
       document.getElementById("hol-notes").value = h.notes || "";
       document.getElementById("hol-modal-title").textContent = "Edit Holiday";
       document.getElementById("hol-save-btn").textContent = "Update";
@@ -235,6 +250,7 @@
       masa: document.getElementById("hol-masa").value || null,
       paksha: document.getElementById("hol-paksha").value || null,
       tithi: document.getElementById("hol-tithi").value || null,
+      vaara: document.getElementById("hol-vaara").value || null,
       nakshatra: document.getElementById("hol-nakshatra").value || null,
       yoga: document.getElementById("hol-yoga").value || null,
       karana: document.getElementById("hol-karana").value || null,
@@ -242,6 +258,7 @@
       muhurat: document.getElementById("hol-muhurat").value || null,
       is_auspicious: document.getElementById("hol-is-auspicious").value === "true",
       recurrence: document.getElementById("hol-recurrence").value || "yearly",
+      region: document.getElementById("hol-region").value || null,
       notes: document.getElementById("hol-notes").value || null,
     };
     if (!payload.date || !payload.name) { setMsg("hol-form-msg", "Date and name are required.", true); return; }
@@ -265,30 +282,82 @@
     } catch (e) { setMsg("hol-msg", e.message || "Could not delete holiday", true); }
   };
 
-  loadHolidays();
-
-  // Sort header click handlers
-  document.querySelectorAll("#hol-table th[data-sort]").forEach(th => {
-    th.addEventListener("click", () => {
-      const key = th.getAttribute("data-sort");
-      if (holSortKey === key) {
-        holSortDir = -holSortDir;
-      } else {
-        holSortKey = key;
-        holSortDir = 1;
-      }
-      renderHolidays(window.__holList || []);
+  window.exportHolidays = function () {
+    const list = window.__holList || [];
+    if (!list.length) { setMsg("hol-msg", "No data to export", true); return; }
+    const rows = list.map(h => ({
+      Date: h.date,
+      Day: new Date(h.date).toLocaleDateString("en-IN", { weekday: "short" }),
+      Name: h.name,
+      Masa: h.masa,
+      Paksha: h.paksha,
+      Tithi: h.tithi,
+      Vaara: h.vaara,
+      Nakshatra: h.nakshatra,
+      Yoga: h.yoga,
+      Karana: h.karana,
+      FestivalVrata: h.festival_vrata,
+      Muhurat: h.muhurat,
+      Region: h.region,
+      Notes: h.notes,
     });
-  });
+    const csv = [
+      Object.keys(rows[0]).join(","),
+      ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `holidays_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    setMsg("hol-msg", "Holiday list exported to CSV.");
+  };
 
-  // Search filter
-  document.getElementById("hol-search").addEventListener("input", (e) => {
-    holSearch = e.target.value.toLowerCase();
-    renderHolidays(window.__holList || []);
-  });
-
-  // Store loaded data for search/filter
-  window.__holList = [];
+  window.printHolidays = function () {
+    const list = window.__holList || [];
+    if (!list.length) { setMsg("hol-msg", "No data to print", true); return; }
+    const printable = list.map(h => `
+      <tr>
+        <td>${window.UI.fmtDay(h.date)}</td>
+        <td>${esc(h.name)}</td>
+        <td class="num">${esc(h.masa || "—")}</td>
+        <td class="num">${esc(h.paksha || "—")}</td>
+        <td class="num">${esc(h.tithi || "—")}</td>
+        <td class="num">${esc(h.nakshatra || "—")}</td>
+        <td class="num">${esc(h.yoga || "—")}</td>
+        <td class="num">${esc(h.karana || "—")}</td>
+        <td>${esc(h.festival_vrata || "—")}</td>
+        <td class="num">${esc(h.muhurat || "—")}</td>
+      </tr>
+    `).join("");
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`
+      <html><head><title>Holiday Calendar</title>
+      <style>
+        body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: center; }
+        th { background: #0e7c74; color: white; }
+        h2 { text-align: center; }
+      </style>
+      </head><body>
+      <h2>Holiday Calendar</h2>
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Day</th><th>Name</th><th>Masa</th><th>Paksha</th><th>Tithi</th><th>Vaara</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Festival/Vrata</th><th>Muhurat</th>
+        </tr></thead>
+        <tbody>${printable}</tbody>
+      </table>
+      </body></html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  };
 })();
 </script>
 

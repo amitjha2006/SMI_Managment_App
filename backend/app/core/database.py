@@ -321,6 +321,15 @@ def _ensure_columns():
     # Holiday calendar (new table - create_all builds it fresh, but existing
     # deployed DBs may have an older holidays rowset; add columns idempotently).
     pending.append(("holidays", "tithi", "VARCHAR(100)"))
+    pending.append(("holidays", "masa", "VARCHAR(50)"))
+    pending.append(("holidays", "paksha", "VARCHAR(20)"))
+    pending.append(("holidays", "vaara", "VARCHAR(30)"))
+    pending.append(("holidays", "nakshatra", "VARCHAR(100)"))
+    pending.append(("holidays", "yoga", "VARCHAR(100)"))
+    pending.append(("holidays", "karana", "VARCHAR(100)"))
+    pending.append(("holidays", "festival_vrata", "VARCHAR(200)"))
+    pending.append(("holidays", "muhurat", "VARCHAR(200)"))
+    pending.append(("holidays", "is_auspicious", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("holidays", "recurrence", "VARCHAR(30) NOT NULL DEFAULT 'yearly'"))
     pending.append(("holidays", "is_archived", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("holidays", "archived_at", "DATETIME"))

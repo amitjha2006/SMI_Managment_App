@@ -250,16 +250,31 @@ class Overtime(Base):
 
 
 class Holiday(Base):
-    """A company holiday. `tithi` is the lunar date (e.g. "Shukla Pratipada")
-    for Hindu calendar reference; holidays are not computed astronomically -
-    they come from a panchang source or manual yearly entry."""
+    """A company holiday with full Hindu Panchanga details.
+
+    All fields except date/name come from a panchang source or manual yearly
+    entry - the app does not compute tithi, nakshatra, yoga, karana, muhurat
+    etc. astronomically.
+    """
 
     __tablename__ = "holidays"
 
     id = Column(Integer, primary_key=True, index=True)
     date = Column(DateTime(timezone=True), nullable=False, index=True)
     name = Column(String(200), nullable=False)
-    tithi = Column(String(100), nullable=True)
+    # Hindu lunar calendar
+    masa = Column(String(50), nullable=True)        # e.g. Chaitra, Vaishakha
+    paksha = Column(String(20), nullable=True)      # Shukla / Krishna
+    tithi = Column(String(100), nullable=True)      # e.g. Pratipada, Purnima
+    # Five Angas of Panchanga
+    vaara = Column(String(30), nullable=True)       # e.g. Sunday, Monday
+    nakshatra = Column(String(100), nullable=True)  # e.g. Ashwini, Bharani
+    yoga = Column(String(100), nullable=True)       # e.g. Vishkamba, Preeti
+    karana = Column(String(100), nullable=True)     # e.g. Bava, Balava
+    # Festival / observance
+    festival_vrata = Column(String(200), nullable=True)  # e.g. Diwali, Ekadashi
+    muhurat = Column(String(200), nullable=True)    # auspicious window
+    is_auspicious = Column(Boolean, default=False, nullable=False)
     recurrence = Column(String(30), nullable=True, default="yearly")
     region = Column(String(100), nullable=True)  # e.g. "National", "Maharashtra"
     notes = Column(Text, nullable=True)

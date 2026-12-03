@@ -968,7 +968,19 @@ class OvertimeSchema(OvertimeBase):
 class HolidayBase(BaseModel):
     date: datetime
     name: str = Field(..., min_length=1, max_length=200)
-    tithi: str | None = Field(None, max_length=100)
+    # Hindu lunar calendar
+    masa: str | None = Field(None, max_length=50)        # e.g. Chaitra, Vaishakha
+    paksha: str | None = Field(None, max_length=20)      # Shukla / Krishna
+    tithi: str | None = Field(None, max_length=100)      # e.g. Pratipada, Purnima
+    # Five Angas of Panchanga
+    vaara: str | None = Field(None, max_length=30)       # e.g. Sunday, Monday
+    nakshatra: str | None = Field(None, max_length=100)  # e.g. Ashwini, Bharani
+    yoga: str | None = Field(None, max_length=100)       # e.g. Vishkamba, Preeti
+    karana: str | None = Field(None, max_length=100)     # e.g. Bava, Balava
+    # Festival / observance
+    festival_vrata: str | None = Field(None, max_length=200)  # e.g. Diwali, Ekadashi
+    muhurat: str | None = Field(None, max_length=200)    # auspicious window
+    is_auspicious: bool = False
     recurrence: str | None = Field("yearly", max_length=30)
     region: str | None = Field(None, max_length=100)
     notes: str | None = None

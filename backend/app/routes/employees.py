@@ -517,7 +517,16 @@ def create_holiday(payload: dict, request: Request, db: Session = Depends(get_db
         h = Holiday(
             date=datetime.fromisoformat(date_str),
             name=name,
+            masa=(payload or {}).get("masa"),
+            paksha=(payload or {}).get("paksha"),
             tithi=(payload or {}).get("tithi"),
+            vaara=(payload or {}).get("vaara"),
+            nakshatra=(payload or {}).get("nakshatra"),
+            yoga=(payload or {}).get("yoga"),
+            karana=(payload or {}).get("karana"),
+            festival_vrata=(payload or {}).get("festival_vrata"),
+            muhurat=(payload or {}).get("muhurat"),
+            is_auspicious=bool((payload or {}).get("is_auspicious", False)),
             recurrence=(payload or {}).get("recurrence") or "yearly",
             region=(payload or {}).get("region"),
             notes=(payload or {}).get("notes"),
@@ -546,8 +555,28 @@ def update_holiday(holiday_id: int, payload: dict, request: Request, db: Session
         h.date = datetime.fromisoformat(data["date"])
     if "name" in data and data["name"]:
         h.name = data["name"]
+    if "masa" in data:
+        h.masa = data["masa"]
+    if "paksha" in data:
+        h.paksha = data["paksha"]
     if "tithi" in data:
         h.tithi = data["tithi"]
+    if "vaara" in data:
+        h.vaara = data["vaara"]
+    if "nakshatra" in data:
+        h.nakshatra = data["nakshatra"]
+    if "yoga" in data:
+        h.yoga = data["yoga"]
+    if "karana" in data:
+        h.karana = data["karana"]
+    if "festival_vrata" in data:
+        h.festival_vrata = data["festival_vrata"]
+    if "muhurat" in data:
+        h.muhurat = data["muhurat"]
+    if "is_auspicious" in data:
+        h.is_auspicious = bool(data["is_auspicious"])
+    if "recurrence" in data:
+        h.recurrence = data["recurrence"]
     if "region" in data:
         h.region = data["region"]
     if "notes" in data:

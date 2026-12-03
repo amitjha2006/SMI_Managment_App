@@ -1,4 +1,4 @@
-<!-- Holidays: company holiday calendar with Hindu Tithi reference. -->
+<!-- Holidays: company holiday calendar with full Hindu Panchanga details. -->
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
     <h2 style="font-size:18px; font-weight:600; margin:0;">Holiday Calendar</h2>
@@ -22,15 +22,18 @@
     </div>
   </div>
   <p style="font-size:12px; color:var(--color-text-muted); margin:0 0 12px;">
-    Tithi is the lunar date (for Hindu calendar reference). Holidays are entered
-    manually from a panchang source — the app does not compute them.
+    Panchanga fields (masa, paksha, tithi, vaara, nakshatra, yoga, karana, festival/vrata, muhurat)
+    are entered manually from a panchang source — the app does not compute them astronomically.
   </p>
   <div id="hol-msg" style="font-size:13px; margin-bottom:10px; min-height:18px;"></div>
   <div class="table-wrap" id="hol-table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Day</th><th>Name</th><th class="num">Recurrence</th><th class="num">Tithi</th><th>Region</th><th>Notes</th><th></th>
+          <th>Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
+          <th class="num">Tithi</th><th class="num">Vaara</th><th class="num">Nakshatra</th>
+          <th class="num">Yoga</th><th class="num">Karana</th><th>Festival / Vrata</th>
+          <th>Muhurat</th><th>Region</th><th></th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -45,8 +48,39 @@
     <div class="form-row">
       <div class="form-group"><label>Date</label><input id="hol-date" type="date" required /></div>
       <div class="form-group"><label>Name</label><input id="hol-name" required /></div>
+      <div class="form-group"><label>Masa (Hindu month)</label><input id="hol-masa" placeholder="e.g. Chaitra" /></div>
+      <div class="form-group"><label>Paksha</label>
+        <select id="hol-paksha" style="padding:5px 8px;">
+          <option value="">—</option>
+          <option value="Shukla">Shukla (Waxing)</option>
+          <option value="Krishna">Krishna (Waning)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Pratipada" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Vaara</label>
+        <select id="hol-vaara" style="padding:5px 8px;">
+          <option value="">—</option>
+          <option value="Sunday">Sunday</option><option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option><option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Nakshatra</label><input id="hol-nakshatra" placeholder="e.g. Ashwini" /></div>
+      <div class="form-group"><label>Yoga</label><input id="hol-yoga" placeholder="e.g. Vishkamba" /></div>
+      <div class="form-group"><label>Karana</label><input id="hol-karana" placeholder="e.g. Bava" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Festival / Vrata</label><input id="hol-festival-vrata" placeholder="e.g. Diwali, Ekadashi" /></div>
+      <div class="form-group"><label>Muhurat</label><input id="hol-muhurat" placeholder="Auspicious window" /></div>
+      <div class="form-group"><label>Auspicious</label>
+        <select id="hol-is-auspicious" style="padding:5px 8px;">
+          <option value="false">No</option><option value="true">Yes</option>
+        </select>
+      </div>
       <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
-      <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Shukla Pratipada" /></div>
       <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
     </div>
     <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
@@ -69,7 +103,6 @@
     el.textContent = text;
     el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
   };
-  const num = n => { const v = parseFloat(n); return isNaN(v) ? "0.00" : v.toFixed(2); };
 
   const today = new Date();
   document.getElementById("hol-year").value = today.getFullYear();
@@ -90,22 +123,31 @@
     }
   };
 
+  const auspiciousCls = (a) => a.is_auspicious ? " style='color:var(--color-success); font-weight:600;'" : "";
+  const auspiciousBadge = (a) => a.is_auspicious ? " <span style='color:var(--color-success);'>✦</span>" : "";
+
   function renderHolidays(list) {
     const rows = document.getElementById("hol-rows");
     if (!list.length) {
-      rows.innerHTML = `<tr><td colspan="7" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
+      rows.innerHTML = `<tr><td colspan="14" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
       return;
     }
     const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
     rows.innerHTML = list.map(h => `
-      <tr>
+      <tr${auspiciousCls(h)}>
         <td>${window.UI.fmtDay(h.date)}</td>
         <td>${weekday(h.date)}</td>
-        <td>${esc(h.name)}</td>
-        <td class="num">${esc(h.recurrence || "yearly")}</td>
+        <td>${esc(h.name)}${auspiciousBadge(h)}</td>
+        <td class="num">${esc(h.masa || "—")}</td>
+        <td class="num">${esc(h.paksha || "—")}</td>
         <td class="num">${esc(h.tithi || "—")}</td>
+        <td class="num">${esc(h.vaara || "—")}</td>
+        <td class="num">${esc(h.nakshatra || "—")}</td>
+        <td class="num">${esc(h.yoga || "—")}</td>
+        <td class="num">${esc(h.karana || "—")}</td>
+        <td>${esc(h.festival_vrata || "—")}</td>
+        <td>${esc(h.muhurat || "—")}</td>
         <td>${esc(h.region || "—")}</td>
-        <td>${esc(h.notes || "—")}</td>
         <td>
           <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
@@ -117,6 +159,8 @@
     document.getElementById("hol-id").value = "";
     document.getElementById("hol-form").reset();
     document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
+    document.getElementById("hol-recurrence").value = "yearly";
+    document.getElementById("hol-is-auspicious").value = "false";
     document.getElementById("hol-form-title").textContent = "Add Holiday";
     document.getElementById("hol-save-btn").textContent = "Save";
     document.getElementById("hol-form-msg").textContent = "";
@@ -137,8 +181,17 @@
       document.getElementById("hol-id").value = h.id;
       document.getElementById("hol-date").value = String(h.date).slice(0, 10);
       document.getElementById("hol-name").value = h.name || "";
-      document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
+      document.getElementById("hol-masa").value = h.masa || "";
+      document.getElementById("hol-paksha").value = h.paksha || "";
       document.getElementById("hol-tithi").value = h.tithi || "";
+      document.getElementById("hol-vaara").value = h.vaara || "";
+      document.getElementById("hol-nakshatra").value = h.nakshatra || "";
+      document.getElementById("hol-yoga").value = h.yoga || "";
+      document.getElementById("hol-karana").value = h.karana || "";
+      document.getElementById("hol-festival-vrata").value = h.festival_vrata || "";
+      document.getElementById("hol-muhurat").value = h.muhurat || "";
+      document.getElementById("hol-is-auspicious").value = String(h.is_auspicious);
+      document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
       document.getElementById("hol-region").value = h.region || "";
       document.getElementById("hol-notes").value = h.notes || "";
       document.getElementById("hol-form-title").textContent = "Edit Holiday";
@@ -154,8 +207,17 @@
     const payload = {
       date: document.getElementById("hol-date").value,
       name: document.getElementById("hol-name").value,
-      recurrence: document.getElementById("hol-recurrence").value || "yearly",
+      masa: document.getElementById("hol-masa").value || null,
+      paksha: document.getElementById("hol-paksha").value || null,
       tithi: document.getElementById("hol-tithi").value || null,
+      vaara: document.getElementById("hol-vaara").value || null,
+      nakshatra: document.getElementById("hol-nakshatra").value || null,
+      yoga: document.getElementById("hol-yoga").value || null,
+      karana: document.getElementById("hol-karana").value || null,
+      festival_vrata: document.getElementById("hol-festival-vrata").value || null,
+      muhurat: document.getElementById("hol-muhurat").value || null,
+      is_auspicious: document.getElementById("hol-is-auspicious").value === "true",
+      recurrence: document.getElementById("hol-recurrence").value || "yearly",
       region: document.getElementById("hol-region").value || null,
       notes: document.getElementById("hol-notes").value || null,
     };
@@ -185,5 +247,3 @@
   loadHolidays();
 })();
 </script>
-
-@172@

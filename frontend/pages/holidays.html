@@ -34,7 +34,7 @@
           <th>Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
           <th class="num">Tithi</th><th class="num">Vaara</th><th class="num">Nakshatra</th>
           <th class="num">Yoga</th><th class="num">Karana</th><th>Festival / Vrata</th>
-          <th>Muhurat</th><th>Region</th><th></th>
+          <th>Muhurat</th><th></th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -138,7 +138,7 @@
   function renderHolidays(list) {
     const rows = document.getElementById("hol-rows");
     if (!list.length) {
-      rows.innerHTML = `<tr><td colspan="14" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
+      rows.innerHTML = `<tr><td colspan="13" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
       return;
     }
     const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
@@ -156,7 +156,6 @@
         <td class="num">${esc(h.karana || "—")}</td>
         <td>${esc(h.festival_vrata || "—")}</td>
         <td>${esc(h.muhurat || "—")}</td>
-        <td>${esc(h.region || "—")}</td>
         <td>
           <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
@@ -260,13 +259,13 @@
   .modal {
     display: none;
     position: fixed;
-    z-index: 1000;
+    z-index: 10000;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
     overflow: auto;
-    background-color: rgba(0,0,0,0.5);
+    background-color: rgba(0,0,0,0.6);
   }
   .modal-backdrop {
     position: absolute;
@@ -279,15 +278,17 @@
   }
   .modal-content {
     background-color: #fefefe;
-    margin: 5% auto;
-    padding: 20px;
+    margin: 40px auto;
+    padding: 24px;
     border: 1px solid #888;
     width: 90%;
-    max-width: 700px;
-    max-height: 90vh;
+    max-width: 750px;
+    max-height: 85vh;
     overflow-y: auto;
     border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    position: relative;
+    z-index: 10001;
   }
   .modal-header {
     display: flex;
@@ -302,8 +303,9 @@
     font-size: 18px;
   }
   .modal-body {
-    max-height: 70vh;
+    max-height: 75vh;
     overflow-y: auto;
+    padding-right: 10px;
   }
   .modal-body .form-row {
     display: flex;

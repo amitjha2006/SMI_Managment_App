@@ -124,6 +124,7 @@
     if (month) qs.push("month=" + encodeURIComponent(month));
     try {
       const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
+      window.__holList = list || [];
       holSortKey = null;
       holSortDir = 1;
       holSearch = "";
@@ -276,37 +277,18 @@
         holSortKey = key;
         holSortDir = 1;
       }
-      renderHolidays((holSearch ? [] : [])); // will re-filter below
-      // Re-fetch and re-render with current data
-      loadHolidays().then(() => {
-        // Re-apply filter and sort on the already-loaded data
-        // We need to re-render with the current list, so let's call render directly
-        // by reading from the DOM - actually simpler: just call loadHolidays again
-        // which will re-fetch. But we want to keep search. Let's store search first.
-      });
+      renderHolidays(window.__holList || []);
     });
   });
 
   // Search filter
   document.getElementById("hol-search").addEventListener("input", (e) => {
     holSearch = e.target.value.toLowerCase();
-    renderHolidays((window as any).__holList || []);
+    renderHolidays(window.__holList || []);
   });
 
   // Store loaded data for search/filter
-  const origLoad = window.loadHolidays;
-  window.loadHolidays = async function () {
-    const result = await origLoad();
-    // Re-fetch to get fresh data
-    return window.UI.api("/holidays").then(list => {
-      (window as any).__holList = list || [];
-      holSortKey = null;
-      holSortDir = 1;
-      holSearch = "";
-      document.getElementById("hol-search").value = "";
-      renderHolidays(list || []);
-    });
-  };
+  window.__holList = [];
 })();
 </script>
 

@@ -223,12 +223,11 @@
     };
     if (!payload.date || !payload.name) { setMsg("hol-form-msg", "Date and name are required.", true); return; }
     try {
-      const res = await window.UI.api("/holidays" + (id ? "/" + id : ""), {
+      const data = await window.UI.api("/holidays" + (id ? "/" + id : ""), {
         method: id ? "PUT" : "POST",
         body: payload,
       });
-      const data = await res.json();
-      if (!res.ok) { setMsg("hol-form-msg", window.UI.formatError(data, "Failed"), true); return; }
+      if (!data.ok) { setMsg("hol-form-msg", window.UI.formatError(data, "Failed"), true); return; }
       closeHolForm();
       await loadHolidays();
       setMsg("hol-msg", id ? "Holiday updated." : "Holiday added.");

@@ -227,7 +227,6 @@
         method: id ? "PUT" : "POST",
         body: payload,
       });
-      if (!data.ok) { setMsg("hol-form-msg", window.UI.formatError(data, "Failed"), true); return; }
       closeHolForm();
       await loadHolidays();
       setMsg("hol-msg", id ? "Holiday updated." : "Holiday added.");

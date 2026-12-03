@@ -1438,8 +1438,9 @@ window.UI = (function () {
   // strikethrough + muted color when archived, followed by the Archived badge.
   function archivedText(text, isArchived) {
     const t = text == null ? "" : String(text);
-    if (!isArchived) return esc(t);
-    return `<span style="text-decoration:line-through; color:var(--color-text-muted);">${esc(t)}</span> <span class="badge badge-archived">Archived</span>`;
+    const escT = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    if (!isArchived) return escT;
+    return `<span style="text-decoration:line-through; color:var(--color-text-muted);">${escT}</span> <span class="badge badge-archived">Archived</span>`;
   }
 
   // Plain-text display text for exports/PDFs/prints: appends " (Archived)".

@@ -79,7 +79,7 @@
       date: window.UI.dateWithTime(e.date, e.created_at),
       dateKey: window.UI.tsKey(e.date, e.created_at),
       category: e.category_name || "—",
-      description: (e.is_archived ? '<span class="badge badge-archived">Archived</span> ' : "") + (e.description || ""),
+      description: window.UI.archivedText(e.description || "", e.is_archived),
       payee: e.payee || "—",
       mode: e.payment_mode || "—",
       amount: window.UI.money(e.amount),

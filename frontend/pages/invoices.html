@@ -172,7 +172,7 @@
     const rows = (list || []).map(v => ({
       id: v.id,
       _archived: !!v.is_archived,
-      number: (v.is_archived ? '<span class="badge badge-archived">Archived</span> ' : "") + (v.invoice_number || ""),
+      number: window.UI.archivedText(v.invoice_number || "", v.is_archived),
       date: window.UI.dateWithTime(v.invoice_date, v.created_at),
       dateKey: window.UI.tsKey(v.invoice_date, v.created_at),
       supplier: v.supplier_name || "—",
@@ -660,7 +660,7 @@
         const pays = await window.UI.api("/supplier-payments/invoice/" + id + (document.getElementById("inv-show-archived").checked ? "?include_archived=true" : ""));
         if (pays && pays.length) {
           payHtml = "<h4 style='font-size:14px; margin:12px 0 6px;'>Payments Made</h4><div class='table-wrap'><table><thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Ref</th><th></th></tr></thead><tbody>" +
-            pays.map(p => `<tr data-pay-id="${p.id}"${p.is_archived ? " class='row-archived'" : ""}><td>${p.is_archived ? "<span class='badge badge-archived'>Archived</span> " : ""}${window.UI.dateWithTime(p.payment_date, p.created_at)}</td><td>${window.UI.money(p.amount)}</td><td>${esc(p.payment_mode || "—")}</td><td>${esc(p.transaction_ref || "—")}</td><td>${p.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreInvoicePayment(${p.id}, ${id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteInvoicePayment(${p.id}, ${id})">Archive</button>`}</td></tr>`).join("") +
+            pays.map(p => `<tr data-pay-id="${p.id}" class='${window.UI.archivedRowClass(p.is_archived)}'><td>${window.UI.archivedBadge(p.is_archived)}${window.UI.dateWithTime(p.payment_date, p.created_at)}</td><td>${window.UI.money(p.amount)}</td><td>${esc(p.payment_mode || "—")}</td><td>${esc(p.transaction_ref || "—")}</td><td>${p.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreInvoicePayment(${p.id}, ${id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteInvoicePayment(${p.id}, ${id})">Archive</button>`}</td></tr>`).join("") +
             "</tbody></table></div>";
         }
       } catch (e) { console.error("Payments", e); }

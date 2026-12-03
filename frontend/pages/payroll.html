@@ -428,7 +428,7 @@
         const list = await window.UI.api(
           "/payroll/payments?include_archived=" + (showArchived ? "true" : "false"));
         rows.innerHTML = list.length ? list.map(p => `
-          <tr${p.is_archived ? ' style="opacity:.6"' : ""}>
+          <tr class='${window.UI.archivedRowClass(p.is_archived)}'>
             <td>${esc(p.employee_name || "")}</td>
             <td>${esc(p.period_month || "—")}</td>
             <td>${window.UI.fmtDay(p.payment_date)}</td>
@@ -437,7 +437,7 @@
             <td class="num">${window.UI.money(p.advance_recovered)}</td>
             <td class="num"><b>${window.UI.figBox(window.UI.money(p.net_pay), p.net_pay)}</b></td>
             <td>${esc(p.payment_mode || "")}</td>
-            <td>${!p.is_archived ? `<button class="btn btn-sm btn-danger" data-approve onclick="archivePayment(${p.id})">Archive</button>` : "archived"}</td>
+            <td>${!p.is_archived ? `<button class="btn btn-sm btn-danger" data-approve onclick="archivePayment(${p.id})">Archive</button>` : window.UI.archivedBadge(p.is_archived)}</td>
           </tr>`).join("")
           : `<tr><td colspan="9" style="color:var(--color-text-muted);">No salary payments recorded yet.</td></tr>`;
       } catch (e) {

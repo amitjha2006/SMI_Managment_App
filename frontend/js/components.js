@@ -1424,6 +1424,35 @@ window.UI = (function () {
     return `${yyyy}-${mm}-${dd}`;
   }
 
+  // --- Universal archived-record indicators ---
+  // Reusable helpers so every archivable entity (challan, invoice, payment,
+  // production, expense, customer-payment, …) shows archived state identically.
+  // Call these instead of inline per-page badge/styling logic.
+
+  // "Archived" badge chip HTML (empty string when not archived).
+  function archivedBadge(isArchived) {
+    return isArchived ? '<span class="badge badge-archived">Archived</span> ' : "";
+  }
+
+  // Styled display text for an entity name/title in HTML UI:
+  // strikethrough + muted color when archived, followed by the Archived badge.
+  function archivedText(text, isArchived) {
+    const t = text == null ? "" : String(text);
+    if (!isArchived) return esc(t);
+    return `<span style="text-decoration:line-through; color:var(--color-text-muted);">${esc(t)}</span> <span class="badge badge-archived">Archived</span>`;
+  }
+
+  // Plain-text display text for exports/PDFs/prints: appends " (Archived)".
+  function archivedPlain(text, isArchived) {
+    const t = text == null ? "" : String(text);
+    return isArchived ? `${t} (Archived)` : t;
+  }
+
+  // CSS row class for archived rows (opacity + left border).
+  function archivedRowClass(isArchived) {
+    return isArchived ? "row-archived" : "";
+  }
+
   return { notify, api, renderTable, confirmDialog, infoDialog, promptDialog, setLoading, submitGuard,
     fieldError: showFieldErrors, clearFieldErrors,
     fyStartDate, inCurrentFy, fyStartStr, applyFyStart, dropInvertedRange, inDateRange,
@@ -1434,7 +1463,9 @@ window.UI = (function () {
     resetDraggable, saveFilterState, loadFilterState,
     // New exports
     bindISTDateInput, todayIST, handleNewRecordShortcut, closeTopmostModal,
-    enableTableKeyboardNav
+    enableTableKeyboardNav,
+    // Archived-record indicators
+    archivedBadge, archivedText, archivedPlain, archivedRowClass
   };
 })();
 

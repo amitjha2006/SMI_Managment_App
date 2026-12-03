@@ -166,7 +166,7 @@
     const rows = (list || []).map(e => ({
       id: e.id,
       _archived: !!e.is_archived,
-      number: (e.is_archived ? '<span class="badge badge-archived">Archived</span> ' : "") + (e.production_number || ""),
+      number: window.UI.archivedText(e.production_number || "", e.is_archived),
       date: window.UI.dateWithTime(e.production_date, e.created_at),
       dateKey: window.UI.tsKey(e.production_date, e.created_at),
       product: e.product_name || "—",
@@ -946,7 +946,7 @@ window.cancelQuickAddProduct = function (silent) {
     const st = String(d.status || "").toLowerCase();
     let html = "";
     if (d.is_archived) {
-      box.innerHTML = "<span class=\"badge badge-archived\">Archived · read-only</span>";
+      box.innerHTML = window.UI.archivedBadge(true) + "read-only";
       return;
     }
     if (st === "draft") {

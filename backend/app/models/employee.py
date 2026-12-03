@@ -253,6 +253,7 @@ class Holiday(Base):
     date = Column(DateTime(timezone=True), nullable=False, index=True)
     name = Column(String(200), nullable=False)
     tithi = Column(String(100), nullable=True)
+    recurrence = Column(String(30), nullable=True, default="yearly")
     region = Column(String(100), nullable=True)  # e.g. "National", "Maharashtra"
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_ist_wall)

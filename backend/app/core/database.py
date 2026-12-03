@@ -316,6 +316,12 @@ def _ensure_columns():
     pending.append(("salary_payments", "archived_by", "INTEGER"))
     pending.append(("salary_payments", "allowances", "NUMERIC(15,2) NOT NULL DEFAULT 0"))
     pending.append(("salary_payments", "overtime", "NUMERIC(15,2) NOT NULL DEFAULT 0"))
+    # Holiday calendar (new table - create_all builds it fresh, but existing
+    # deployed DBs may have an older holidays rowset; add columns idempotently).
+    pending.append(("holidays", "tithi", "VARCHAR(100)"))
+    pending.append(("holidays", "recurrence", "VARCHAR(30) NOT NULL DEFAULT 'yearly'"))
+    pending.append(("holidays", "region", "VARCHAR(100)"))
+    pending.append(("holidays", "notes", "TEXT"))
     pending.append(("deductions", "period_month", "VARCHAR(7)"))
     pending.append(("deductions", "is_applied", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("deductions", "applied_in", "VARCHAR(7)"))

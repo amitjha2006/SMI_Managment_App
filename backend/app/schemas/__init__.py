@@ -969,6 +969,7 @@ class HolidayBase(BaseModel):
     date: datetime
     name: str = Field(..., min_length=1, max_length=200)
     tithi: str | None = Field(None, max_length=100)
+    recurrence: str | None = Field("yearly", max_length=30)
     region: str | None = Field(None, max_length=100)
     notes: str | None = None
 

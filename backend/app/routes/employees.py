@@ -495,6 +495,7 @@ def create_holiday(payload: dict, request: Request, db: Session = Depends(get_db
             date=datetime.fromisoformat(date_str),
             name=name,
             tithi=(payload or {}).get("tithi"),
+            recurrence=(payload or {}).get("recurrence") or "yearly",
             region=(payload or {}).get("region"),
             notes=(payload or {}).get("notes"),
         )

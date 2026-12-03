@@ -30,7 +30,7 @@
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Day</th><th>Name</th><th class="num">Tithi</th><th>Region</th><th>Notes</th><th></th>
+          <th>Date</th><th>Day</th><th>Name</th><th class="num">Recurrence</th><th class="num">Tithi</th><th>Region</th><th>Notes</th><th></th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -45,6 +45,7 @@
     <div class="form-row">
       <div class="form-group"><label>Date</label><input id="hol-date" type="date" required /></div>
       <div class="form-group"><label>Name</label><input id="hol-name" required /></div>
+      <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
       <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Shukla Pratipada" /></div>
       <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
     </div>
@@ -101,6 +102,7 @@
         <td>${window.UI.fmtDay(h.date)}</td>
         <td>${weekday(h.date)}</td>
         <td>${esc(h.name)}</td>
+        <td class="num">${esc(h.recurrence || "yearly")}</td>
         <td class="num">${esc(h.tithi || "—")}</td>
         <td>${esc(h.region || "—")}</td>
         <td>${esc(h.notes || "—")}</td>
@@ -135,6 +137,7 @@
       document.getElementById("hol-id").value = h.id;
       document.getElementById("hol-date").value = String(h.date).slice(0, 10);
       document.getElementById("hol-name").value = h.name || "";
+      document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
       document.getElementById("hol-tithi").value = h.tithi || "";
       document.getElementById("hol-region").value = h.region || "";
       document.getElementById("hol-notes").value = h.notes || "";
@@ -151,6 +154,7 @@
     const payload = {
       date: document.getElementById("hol-date").value,
       name: document.getElementById("hol-name").value,
+      recurrence: document.getElementById("hol-recurrence").value || "yearly",
       tithi: document.getElementById("hol-tithi").value || null,
       region: document.getElementById("hol-region").value || null,
       notes: document.getElementById("hol-notes").value || null,

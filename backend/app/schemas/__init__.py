@@ -1109,7 +1109,8 @@ class EmployeeAdvanceSchema(EmployeeAdvanceBase):
 # Deduction schemas
 class DeductionBase(BaseModel):
     employee_id: int = Field(..., ge=1)
-    deduction_type: str = Field(..., max_length=30)  # tax, fine, other
+    advance_id: int | None = Field(None, ge=1)
+    deduction_type: str = Field(..., max_length=30)  # tax, fine, advance, other
     amount: Decimal = Field(0, ge=0)
     date: datetime = Field(...)
     reason: str | None = Field(None)

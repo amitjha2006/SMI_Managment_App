@@ -102,14 +102,15 @@
 
       <div>
         <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Advances</h4>
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-adv-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:110px;" /></div>
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-adv-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:90px;" /></div>
           <input type="date" id="pe-adv-date" style="padding:5px 8px;" />
+          <input type="text" id="pe-adv-reason" placeholder="Reason" style="padding:5px 8px;" />
           <button class="btn btn-sm btn-primary" data-approve onclick="addAdvance()">Give</button>
         </div>
         <div id="pe-adv-out" style="font-size:12px; font-weight:600; margin-bottom:6px;"></div>
         <div class="table-wrap" style="max-height:160px; overflow:auto;">
-          <table><thead><tr><th>Date</th><th class="num">Amount (₹)</th><th class="num">Left (₹)</th></tr></thead>
+          <table><thead><tr><th>Date</th><th class="num">Amount (₹)</th><th class="num">Left (₹)</th><th>Reason</th></tr></thead>
           <tbody id="pe-adv-rows"></tbody></table>
         </div>
       </div>
@@ -117,17 +118,22 @@
       <div>
         <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Deductions</h4>
         <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-ded-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:100px;" /></div>
+          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-ded-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:90px;" /></div>
           <select id="pe-ded-type" style="padding:5px 8px;">
             <option value="other">Other</option>
             <option value="fine">Fine</option>
             <option value="tax">Tax</option>
             <option value="damage">Damage</option>
+            <option value="advance">Advance Recovery</option>
           </select>
+          <select id="pe-ded-advance" style="padding:5px 8px;">
+            <option value="">Select advance (optional)</option>
+          </select>
+          <input type="text" id="pe-ded-reason" placeholder="Reason" style="padding:5px 8px;" />
           <button class="btn btn-sm btn-secondary" data-approve onclick="addDeduction()">Add</button>
         </div>
         <div class="table-wrap" style="max-height:160px; overflow:auto;">
-          <table><thead><tr><th>Type</th><th class="num">Amount (₹)</th><th>Applied</th></tr></thead>
+          <table><thead><tr><th>Type</th><th class="num">Amount (₹)</th><th>Advance</th><th>Applied</th></tr></thead>
           <tbody id="pe-ded-rows"></tbody></table>
         </div>
       </div>
@@ -165,6 +171,27 @@
           <tbody id="pe-ot-rows"></tbody></table>
         </div>
       </div>
+
+      <div>
+        <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Allowances</h4>
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-alw-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:90px;" /></div>
+          <select id="pe-alw-type" style="padding:5px 8px;">
+            <option value="daily">Daily Allowance</option>
+            <option value="food">Food Allowance</option>
+            <option value="transport">Transport Allowance</option>
+            <option value="other">Other</option>
+          </select>
+          <input type="date" id="pe-alw-from" style="padding:5px 8px;" />
+          <input type="date" id="pe-alw-to" style="padding:5px 8px;" placeholder="To (optional)" />
+          <input type="text" id="pe-alw-notes" placeholder="Notes" style="padding:5px 8px;" />
+          <button class="btn btn-sm btn-primary" data-approve onclick="addAllowance()">Add</button>
+        </div>
+        <div class="table-wrap" style="max-height:160px; overflow:auto;">
+          <table><thead><tr><th>Type</th><th class="num">Amount (₹)</th><th>From</th><th>To</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="pe-alw-rows"></tbody></table>
+        </div>
+      </div>
     </div>
     <div style="display:flex; gap:8px; align-items:center; margin-top:12px;">
       <span id="pe-msg" style="font-size:12px; color:var(--color-text-muted);"></span>
@@ -183,7 +210,7 @@
             <th>Employee</th><th>Period</th><th>Paid on</th>
             <th class="num">Basic</th><th class="num">Deductions</th>
             <th class="num">Adv. recovered</th><th class="num">Net pay</th>
-            <th>Mode</th><th></th>
+            <th>Mode</th><th>Print</th>
           </tr>
         </thead>
         <tbody id="pay-reg-rows"></tbody>
@@ -330,12 +357,13 @@
       if (!id) return;
       const p = period();
       try {
-        const [att, adv, ded, lv, ot] = await Promise.all([
+        const [att, adv, ded, lv, ot, alw] = await Promise.all([
           window.UI.api(`/employees/${id}/attendance?month=` + encodeURIComponent(p)),
           window.UI.api(`/advances?employee_id=` + id),
           window.UI.api(`/deductions?employee_id=` + id),
           window.UI.api(`/employees/${id}/leaves`),
           window.UI.api(`/employees/${id}/overtime`),
+          window.UI.api(`/employees/${id}/allowances`),
         ]);
         document.getElementById("pe-att-rows").innerHTML = att.length
           ? att.map(a => `<tr><td>${window.UI.fmtDay(a.date)}</td>
@@ -345,15 +373,23 @@
         document.getElementById("pe-adv-rows").innerHTML = adv.length
           ? adv.map(a => `<tr><td>${window.UI.fmtDay(a.given_date)}</td>
               <td class="num">${window.UI.money(a.advance_amount)}</td>
-              <td class="num">${window.UI.money(a.outstanding)}</td></tr>`).join("")
-          : `<tr><td colspan="3" style="color:var(--color-text-muted);">No advances.</td></tr>`;
+              <td class="num">${window.UI.money(a.outstanding)}</td>
+              <td>${esc(a.notes || "—")}</td></tr>`).join("")
+          : `<tr><td colspan="4" style="color:var(--color-text-muted);">No advances.</td></tr>`;
         document.getElementById("pe-adv-out").textContent =
           "Outstanding: " + window.UI.money(totalOutstanding);
+        // Populate advance dropdown for deductions
+        const advSel = document.getElementById("pe-ded-advance");
+        advSel.innerHTML = '<option value="">Select advance (optional)</option>' +
+          adv.filter(a => (a.outstanding || 0) > 0)
+            .map(a => `<option value="${a.id}">${window.UI.fmtDay(a.given_date)} - ₹${window.UI.money(a.outstanding)} left</option>`)
+            .join("");
         document.getElementById("pe-ded-rows").innerHTML = ded.length
           ? ded.map(d => `<tr><td>${esc(d.deduction_type)}</td>
               <td class="num">${window.UI.money(d.amount)}</td>
+              <td>${d.advance_id ? "Advance #" + d.advance_id : "—"}</td>
               <td>${d.is_applied ? "yes, " + esc(d.applied_in || "") : "not yet"}</td></tr>`).join("")
-          : `<tr><td colspan="3" style="color:var(--color-text-muted);">No deductions.</td></tr>`;
+          : `<tr><td colspan="4" style="color:var(--color-text-muted);">No deductions.</td></tr>`;
         document.getElementById("pe-ot-rows").innerHTML = ot.length
           ? ot.map(o => `<tr><td>${window.UI.fmtDay(o.date)}</td>
               <td class="num">${num(o.hours, 2)}</td>
@@ -361,6 +397,16 @@
               <td class="num">${window.UI.money(o.amount)}</td>
               <td>${esc(o.notes || "—")}</td></tr>`).join("")
           : `<tr><td colspan="5" style="color:var(--color-text-muted);">No overtime.</td></tr>`;
+        document.getElementById("pe-alw-rows").innerHTML = alw.length
+          ? alw.map(a => `<tr><td>${esc(a.type)}</td>
+              <td class="num">${window.UI.money(a.amount)}</td>
+              <td>${window.UI.fmtDay(a.effective_from)}</td>
+              <td>${a.effective_to ? window.UI.fmtDay(a.effective_to) : "—"}</td>
+              <td>${esc(a.notes || "—")}</td>
+              <td>
+                <button class="btn btn-sm btn-danger" data-approve onclick="deleteAllowance(${a.id})">Delete</button>
+              </td></tr>`).join("")
+          : `<tr><td colspan="6" style="color:var(--color-text-muted);">No allowances.</td></tr>`;
         document.getElementById("pe-lv-rows").innerHTML = lv.length
           ? lv.map(l => `<tr>
               <td>${window.UI.fmtDay(l.start_date)} → ${window.UI.fmtDay(l.end_date)}</td>
@@ -405,9 +451,15 @@
       try {
         await window.UI.api("/advances", {
           method: "POST",
-          body: { employee_id: id, date: document.getElementById("pe-adv-date").value, amount: amt },
+          body: {
+            employee_id: id,
+            date: document.getElementById("pe-adv-date").value,
+            amount: amt,
+            notes: document.getElementById("pe-adv-reason").value || "",
+          },
         });
         document.getElementById("pe-adv-amt").value = "";
+        document.getElementById("pe-adv-reason").value = "";
         setMsg("pe-msg", "Advance recorded.");
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not record the advance", true); }
@@ -425,9 +477,13 @@
             date: document.getElementById("pe-adv-date").value,
             amount: amt,
             deduction_type: document.getElementById("pe-ded-type").value,
+            advance_id: document.getElementById("pe-ded-advance").value || null,
+            reason: document.getElementById("pe-ded-reason").value || "",
           },
         });
         document.getElementById("pe-ded-amt").value = "";
+        document.getElementById("pe-ded-reason").value = "";
+        document.getElementById("pe-ded-advance").selectedIndex = 0;
         setMsg("pe-msg", "Deduction recorded for this month.");
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not record the deduction", true); }
@@ -474,6 +530,58 @@
       } catch (e) { setMsg("pe-msg", e.message || "Could not record overtime", true); }
     };
 
+    window.addAllowance = async function () {
+      const id = document.getElementById("pe-emp").value;
+      const amt = parseFloat(document.getElementById("pe-alw-amt").value);
+      if (!id || !(amt > 0)) { setMsg("pe-msg", "Enter an amount above zero.", true); return; }
+      const from = document.getElementById("pe-alw-from").value;
+      const to = document.getElementById("pe-alw-to").value;
+      if (!from) { setMsg("pe-msg", "Effective from date is required.", true); return; }
+      try {
+        await window.UI.api("/employee-allowances", {
+          method: "POST",
+          body: {
+            employee_id: id,
+            amount: amt,
+            type: document.getElementById("pe-alw-type").value,
+            effective_from: from,
+            effective_to: to || null,
+            notes: document.getElementById("pe-alw-notes").value || "",
+          },
+        });
+        document.getElementById("pe-alw-amt").value = "";
+        document.getElementById("pe-alw-from").value = "";
+        document.getElementById("pe-alw-to").value = "";
+        document.getElementById("pe-alw-notes").value = "";
+        setMsg("pe-msg", "Allowance added.");
+        await loadEmployeePayroll();
+      } catch (e) { setMsg("pe-msg", e.message || "Could not add allowance", true); }
+    };
+
+    window.deleteAllowance = async function (id) {
+      if (!confirm("Delete this allowance?")) return;
+      try {
+        await window.UI.api("/employee-allowances/" + id, { method: "DELETE" });
+        setMsg("pe-msg", "Allowance deleted.");
+        await loadEmployeePayroll();
+      } catch (e) { setMsg("pe-msg", e.message || "Could not delete allowance", true); }
+    };
+
+    window.printPayslip = async function (paymentId) {
+      try {
+        const res = await window.UI.api(`/payroll/payslip/${paymentId}`);
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `payslip_${paymentId}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      } catch (e) { setMsg("pe-msg", e.message || "Could not generate payslip", true); }
+    };
+
     window.decideLeave = async function (leaveId, decision) {
       try {
         await window.UI.api(`/leaves/${leaveId}/decide`, { method: "POST", body: { decision } });
@@ -503,9 +611,12 @@
             <td class="num">${window.UI.money(p.advance_recovered)}</td>
             <td class="num"><b>${window.UI.figBox(window.UI.money(p.net_pay), p.net_pay)}</b></td>
             <td>${esc(p.payment_mode || "")}</td>
-            <td>${!p.is_archived ? `<button class="btn btn-sm btn-danger" data-approve onclick="archivePayment(${p.id})">Archive</button>` : window.UI.archivedBadge(p.is_archived)}</td>
+            <td>
+              <button class="btn btn-sm btn-info" data-approve onclick="printPayslip(${p.id})">Print</button>
+              ${!p.is_archived ? `<button class="btn btn-sm btn-danger" data-approve onclick="archivePayment(${p.id})">Archive</button>` : window.UI.archivedBadge(p.is_archived)}
+            </td>
           </tr>`).join("")
-          : `<tr><td colspan="9" style="color:var(--color-text-muted);">No salary payments recorded yet.</td></tr>`;
+          : `<tr><td colspan="10" style="color:var(--color-text-muted);">No salary payments recorded yet.</td></tr>`;
       } catch (e) {
         rows.innerHTML = `<tr><td colspan="9" style="color:var(--color-danger);">${esc(e.message || "Could not load")}</td></tr>`;
       }

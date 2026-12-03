@@ -330,6 +330,7 @@ def _ensure_columns():
     pending.append(("deductions", "is_applied", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("deductions", "applied_in", "VARCHAR(7)"))
     pending.append(("deductions", "created_by", "INTEGER"))
+    pending.append(("deductions", "advance_id", "INTEGER"))
     _ensure_production_pack_columns()
     # Columns first...
     with engine.begin() as conn:

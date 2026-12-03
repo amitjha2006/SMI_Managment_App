@@ -174,6 +174,7 @@ class EmployeeAdvance(Base):
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
 
     employee = relationship("Employee", back_populates="advances")
+    deductions = relationship("Deduction", back_populates="advance")
 
 
 class Deduction(Base):
@@ -181,14 +182,16 @@ class Deduction(Base):
 
     `period_month` links a deduction to the payroll run that applied it, so a
     figure cannot be deducted twice across runs and the run can show what it
-    took and why.
+    took and why. `advance_id` links a deduction to a specific advance being
+    recovered, so the outstanding balance of that advance can be tracked.
     """
 
     __tablename__ = "deductions"
 
     id = Column(Integer, primary_key=True, index=True)
     employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False)
-    deduction_type = Column(String(30), nullable=False)  # tax, fine, other
+    advance_id = Column(Integer, ForeignKey("employee_advances.id"), nullable=True)
+    deduction_type = Column(String(30), nullable=False)  # tax, fine, advance, other
     amount = Column(Numeric(15, 2), default=0)
     date = Column(DateTime(timezone=True), nullable=False)
     period_month = Column(String(7), nullable=True, index=True)
@@ -202,6 +205,7 @@ class Deduction(Base):
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     employee = relationship("Employee", back_populates="deductions")
+    advance = relationship("EmployeeAdvance", back_populates="deductions")
 
 
 class EmployeeAllowance(Base):

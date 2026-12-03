@@ -1,6 +1,6 @@
 """Employee, attendance, payroll, advances, deductions routes"""
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import date, datetime, timedelta
@@ -353,19 +353,38 @@ def record_deduction(payload: dict, request: Request, db: Session = Depends(get_
         amount = (payload or {}).get("amount")
         deduction_type = (payload or {}).get("deduction_type") or "other"
         reason = (payload or {}).get("reason")
+        advance_id = (payload or {}).get("advance_id")
         if not employee_id or not date_str or amount is None:
             raise HTTPException(status_code=400, detail="employee_id, date, amount required")
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        adv = None
+        if advance_id:
+            adv = db.query(EmployeeAdvance).filter(
+                EmployeeAdvance.id == advance_id,
+                EmployeeAdvance.employee_id == employee_id,
+            ).first()
+            if not adv:
+                raise HTTPException(status_code=404, detail="Advance not found for this employee")
         ded = Deduction(
             employee_id=employee_id,
+            advance_id=adv.id if adv else None,
             date=datetime.fromisoformat(date_str),
             amount=amount,
             deduction_type=deduction_type,
             reason=reason,
         )
         db.add(ded)
-        _audit(db, request, "employees", "deduction_create", record=ded, record_type="deduction", new_values={"employee_id": employee_id, "amount": float(amount)})
+        # Reduce the advance outstanding by the deduction amount when linked.
+        if adv:
+            adv.outstanding = max(float(adv.outstanding or 0) - float(amount), 0)
+        _audit(db, request, "employees", "deduction_create", record=ded, record_type="deduction",
+               new_values={"employee_id": employee_id, "amount": float(amount), "advance_id": advance_id})
         db.commit()
         return {"status": "recorded", "id": ded.id}
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Failed to record deduction: {str(e)}")
@@ -678,7 +697,10 @@ def _statutory_total(emp, gross: float, period_start, period_end, db: Session) -
     """Sum of applicable statutory deductions (PF/ESI/PT/TDS) for one employee."""
     total = 0.0
     rows = db.query(StatutoryDeduction).filter(
-        (StatutoryDeduction.employee_id.in_([emp.id, None])),  # employee-specific or global
+        or_(
+            StatutoryDeduction.employee_id == emp.id,
+            StatutoryDeduction.employee_id == None,  # noqa: E711 global default
+        ),
         StatutoryDeduction.applicable_from <= period_end,
         (StatutoryDeduction.applicable_to == None) | (StatutoryDeduction.applicable_to >= period_start),  # noqa: E711
     ).all()

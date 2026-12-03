@@ -320,6 +320,8 @@ def _ensure_columns():
     # deployed DBs may have an older holidays rowset; add columns idempotently).
     pending.append(("holidays", "tithi", "VARCHAR(100)"))
     pending.append(("holidays", "recurrence", "VARCHAR(30) NOT NULL DEFAULT 'yearly'"))
+    pending.append(("holidays", "is_archived", "BOOLEAN NOT NULL DEFAULT 0"))
+    pending.append(("holidays", "archived_at", "DATETIME"))
     pending.append(("holidays", "region", "VARCHAR(100)"))
     pending.append(("holidays", "notes", "TEXT"))
     pending.append(("deductions", "period_month", "VARCHAR(7)"))

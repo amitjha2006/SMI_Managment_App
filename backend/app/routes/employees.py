@@ -498,6 +498,7 @@ def create_holiday(payload: dict, request: Request, db: Session = Depends(get_db
             recurrence=(payload or {}).get("recurrence") or "yearly",
             region=(payload or {}).get("region"),
             notes=(payload or {}).get("notes"),
+            is_archived=False,
         )
         db.add(h)
         _audit(db, request, "employees", "holiday_create", record=h, record_type="holiday",

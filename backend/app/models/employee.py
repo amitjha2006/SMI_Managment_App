@@ -256,6 +256,8 @@ class Holiday(Base):
     recurrence = Column(String(30), nullable=True, default="yearly")
     region = Column(String(100), nullable=True)  # e.g. "National", "Maharashtra"
     notes = Column(Text, nullable=True)
+    is_archived = Column(Boolean, default=False, nullable=False)
+    archived_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 

@@ -31,9 +31,9 @@
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
+          <th class="num">Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
           <th class="num">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
-          <th class="num">Karana</th><th>Festival / Vrata</th><th>Muhurat</th><th></th>
+          <th class="num">Karana</th><th>Festival / Vrata</th><th class="num">Muhurat</th><th class="num">Actions</th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -138,12 +138,11 @@
         <td class="num">${esc(h.masa || "—")}</td>
         <td class="num">${esc(h.paksha || "—")}</td>
         <td class="num">${esc(h.tithi || "—")}</td>
-        <td class="num">${esc(h.vaara || "—")}</td>
         <td class="num">${esc(h.nakshatra || "—")}</td>
         <td class="num">${esc(h.yoga || "—")}</td>
         <td class="num">${esc(h.karana || "—")}</td>
         <td>${esc(h.festival_vrata || "—")}</td>
-        <td>${esc(h.muhurat || "—")}</td>
+        <td class="num">${esc(h.muhurat || "—")}</td>
         <td>
           <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
@@ -314,5 +313,32 @@
     padding: 6px 8px;
     font-size: 14px;
     box-sizing: border-box;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    width: 100%;
+  }
+  .table-wrap table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .table-wrap th, .table-wrap td {
+    padding: 6px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .table-wrap th {
+    background-color: #0e7c74;
+    color: white;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .table-wrap tr:nth-child(even) {
+    background-color: #f4f6f8;
+  }
+  .table-wrap tr:hover {
+    background-color: #e8f0f4;
   }
 </style>

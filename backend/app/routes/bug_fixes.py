@@ -469,6 +469,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         ],
         "severity": "high",
     },
+    {
+        "id": "BUG-046",
+        "title": "Add floating scroll-to-top / scroll-to-bottom buttons on data tables",
+        "description": "Added floating ▲/▼ scroll buttons on the right edge of every page with a tall data table (challans, invoices, production, expenses, payroll, inventory, raw materials, suppliers, customers, audit, alerts, etc.). Buttons are injected via window.UI.renderTable() so all existing tables get them automatically. Shows on scroll, dims/disables at top/bottom edge, smooth scroll on click. Dark mode supported, respects prefers-reduced-motion.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "93fd9c3",
+        "files_touched": ["frontend/js/components.js", "frontend/css/style.css"],
+        "severity": "low",
+    },
 ]
 
 

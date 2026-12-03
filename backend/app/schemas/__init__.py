@@ -945,6 +945,45 @@ class EmployeeAllowanceSchema(EmployeeAllowanceBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class OvertimeBase(BaseModel):
+    employee_id: int = Field(..., ge=1)
+    date: datetime
+    hours: Decimal = Field(0, ge=0)
+    rate: Decimal = Field(0, ge=0)
+    amount: Decimal = Field(0, ge=0)
+    notes: str | None = None
+
+
+class OvertimeCreate(OvertimeBase):
+    pass
+
+
+class OvertimeSchema(OvertimeBase):
+    id: int
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class HolidayBase(BaseModel):
+    date: datetime
+    name: str = Field(..., min_length=1, max_length=200)
+    tithi: str | None = Field(None, max_length=100)
+    region: str | None = Field(None, max_length=100)
+    notes: str | None = None
+
+
+class HolidayCreate(HolidayBase):
+    pass
+
+
+class HolidaySchema(HolidayBase):
+    id: int
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Attendance schemas
 class AttendanceBase(BaseModel):
     employee_id: int = Field(..., ge=1)

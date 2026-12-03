@@ -314,6 +314,8 @@ def _ensure_columns():
     pending.append(("salary_payments", "is_archived", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("salary_payments", "archived_at", "DATETIME"))
     pending.append(("salary_payments", "archived_by", "INTEGER"))
+    pending.append(("salary_payments", "allowances", "NUMERIC(15,2) NOT NULL DEFAULT 0"))
+    pending.append(("salary_payments", "overtime", "NUMERIC(15,2) NOT NULL DEFAULT 0"))
     pending.append(("deductions", "period_month", "VARCHAR(7)"))
     pending.append(("deductions", "is_applied", "BOOLEAN NOT NULL DEFAULT 0"))
     pending.append(("deductions", "applied_in", "VARCHAR(7)"))

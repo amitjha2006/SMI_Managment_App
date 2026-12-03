@@ -14,6 +14,8 @@ from backend.app.models import (
     EmployeeAdvance,
     EmployeeAllowance,
     Leave,
+    Overtime,
+    Holiday,
     SalaryPayment,
 )
 from backend.app.models.employee import EmployeeStatus, EmployeeType
@@ -23,6 +25,10 @@ from backend.app.schemas import (
     EmployeeCreate,
     EmployeeSchema,
     EmployeeUpdate,
+    OvertimeCreate,
+    OvertimeSchema,
+    HolidayCreate,
+    HolidaySchema,
 )
 from backend.app.core.shared import (
     _audit,
@@ -408,6 +414,138 @@ def list_allowances_for_employee(employee_id: int, db: Session = Depends(get_db)
     return list_allowances(employee_id, db)
 
 
+# Overtime
+@router.get("/overtime")
+def list_overtime(employee_id: int | None = None, db: Session = Depends(get_db)):
+    q = db.query(Overtime)
+    if employee_id:
+        q = q.filter(Overtime.employee_id == employee_id)
+    return q.order_by(Overtime.date.desc()).all()
+
+
+@router.post("/overtime", response_model=OvertimeSchema)
+def record_overtime(payload: dict, request: Request, db: Session = Depends(get_db)):
+    try:
+        employee_id = (payload or {}).get("employee_id")
+        date_str = (payload or {}).get("date")
+        hours = (payload or {}).get("hours")
+        rate = (payload or {}).get("rate")
+        if not employee_id or not date_str or hours is None or rate is None:
+            raise HTTPException(status_code=400, detail="employee_id, date, hours, rate required")
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        h = float(hours)
+        r = float(rate)
+        ot = Overtime(
+            employee_id=employee_id,
+            date=datetime.fromisoformat(date_str),
+            hours=h,
+            rate=r,
+            amount=round(h * r, 2),
+            notes=(payload or {}).get("notes"),
+        )
+        db.add(ot)
+        _audit(db, request, "employees", "overtime_create", record=ot, record_type="overtime",
+               new_values={"employee_id": employee_id, "hours": h, "rate": r, "amount": ot.amount})
+        db.commit()
+        db.refresh(ot)
+        return ot
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to record overtime: {str(e)}")
+
+
+@router.get("/employees/{employee_id}/overtime")
+def list_overtime_for_employee(employee_id: int, db: Session = Depends(get_db)):
+    return list_overtime(employee_id, db)
+
+
+# Holidays
+@router.get("/holidays")
+def list_holidays(
+    year: int | None = None,
+    month: int | None = None,
+    db: Session = Depends(get_db),
+):
+    q = db.query(Holiday)
+    if year is not None:
+        from datetime import datetime
+        q = q.filter(Holiday.date >= datetime(year, 1, 1), Holiday.date < datetime(year + 1, 1, 1))
+    if month is not None and year is not None:
+        from datetime import datetime
+        q = q.filter(Holiday.date >= datetime(year, month, 1))
+        if month == 12:
+            q = q.filter(Holiday.date < datetime(year + 1, 1, 1))
+        else:
+            q = q.filter(Holiday.date < datetime(year, month + 1, 1))
+    return q.order_by(Holiday.date.asc()).all()
+
+
+@router.post("/holidays", response_model=HolidaySchema)
+def create_holiday(payload: dict, request: Request, db: Session = Depends(get_db)):
+    try:
+        date_str = (payload or {}).get("date")
+        name = (payload or {}).get("name")
+        if not date_str or not name:
+            raise HTTPException(status_code=400, detail="date and name required")
+        h = Holiday(
+            date=datetime.fromisoformat(date_str),
+            name=name,
+            tithi=(payload or {}).get("tithi"),
+            region=(payload or {}).get("region"),
+            notes=(payload or {}).get("notes"),
+        )
+        db.add(h)
+        _audit(db, request, "employees", "holiday_create", record=h, record_type="holiday",
+               new_values={"date": date_str, "name": name})
+        db.commit()
+        db.refresh(h)
+        return h
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create holiday: {str(e)}")
+
+
+@router.put("/holidays/{holiday_id}", response_model=HolidaySchema)
+def update_holiday(holiday_id: int, payload: dict, request: Request, db: Session = Depends(get_db)):
+    h = db.query(Holiday).filter(Holiday.id == holiday_id).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Holiday not found")
+    data = payload or {}
+    if "date" in data and data["date"]:
+        h.date = datetime.fromisoformat(data["date"])
+    if "name" in data and data["name"]:
+        h.name = data["name"]
+    if "tithi" in data:
+        h.tithi = data["tithi"]
+    if "region" in data:
+        h.region = data["region"]
+    if "notes" in data:
+        h.notes = data["notes"]
+    _audit(db, request, "employees", "holiday_update", record=h, record_type="holiday",
+           new_values={"id": holiday_id})
+    db.commit()
+    db.refresh(h)
+    return h
+
+
+@router.delete("/holidays/{holiday_id}")
+def delete_holiday(holiday_id: int, request: Request, db: Session = Depends(get_db)):
+    h = db.query(Holiday).filter(Holiday.id == holiday_id).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Holiday not found")
+    db.delete(h)
+    _audit(db, request, "employees", "holiday_delete", record_type="holiday",
+           new_values={"id": holiday_id})
+    db.commit()
+    return {"status": "deleted", "id": holiday_id}
+
+
 # Payroll
 @router.get("/payroll")
 def list_payroll(
@@ -457,6 +595,14 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
         ).all()
         total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
 
+        # Overtime worked in the period: hours × rate = amount, added to gross.
+        emp_overtime = db.query(Overtime).filter(
+            Overtime.employee_id == emp.id,
+            Overtime.date >= period_start,
+            Overtime.date <= period_end,
+        ).all()
+        total_overtime = sum(float(o.amount or 0) for o in emp_overtime)
+
         emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
             Deduction.date >= period_start,
@@ -472,9 +618,9 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
         ).all()
         total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
 
-        # Formula: basic + allowances - deductions, then cap advance recovery
-        # so net never goes below zero.
-        computed = _pay.compute_net(basic, total_allowances, total_deductions)
+        # Formula: basic + overtime + allowances - deductions, then cap advance
+        # recovery so net never goes below zero.
+        computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
         recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
         advance_recovered = float(recovery["advance_recovered"])
         net_pay = float(computed["net_pay"]) - advance_recovered
@@ -494,6 +640,7 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
             "department": emp.department,
             "basic": basic,
             "allowances": total_allowances,
+            "overtime": total_overtime,
             "deductions": total_deductions,
             "deduction_count": deduction_count,
             "advance_outstanding_before": total_advances_outstanding,
@@ -564,6 +711,14 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
         ).all()
         total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
 
+        # Overtime worked in the period: hours × rate = amount, added to gross.
+        emp_overtime = db.query(Overtime).filter(
+            Overtime.employee_id == emp.id,
+            Overtime.date >= period_start,
+            Overtime.date <= period_end,
+        ).all()
+        total_overtime = sum(float(o.amount or 0) for o in emp_overtime)
+
         emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
             Deduction.date >= period_start,
@@ -578,9 +733,9 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
         ).all()
         total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
 
-        # Formula: basic + allowances - deductions, then cap advance recovery
-        # so net never goes below zero.
-        computed = _pay.compute_net(basic, total_allowances, total_deductions)
+        # Formula: basic + overtime + allowances - deductions, then cap advance
+        # recovery so net never goes below zero.
+        computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
         recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
         advance_recovered = float(recovery["advance_recovered"])
         net_pay = float(computed["net_pay"]) - advance_recovered
@@ -591,6 +746,7 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
             period_month=period_month,
             basic_salary=basic,
             allowances=total_allowances,
+            overtime=total_overtime,
             deductions=total_deductions,
             advance_recovered=advance_recovered,
             net_pay=net_pay,

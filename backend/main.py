@@ -557,6 +557,12 @@ list_deductions = employees.list_deductions
 record_deduction = employees.record_deduction
 list_allowances = employees.list_allowances
 create_allowance = employees.create_allowance
+list_overtime = employees.list_overtime
+record_overtime = employees.record_overtime
+list_holidays = employees.list_holidays
+create_holiday = employees.create_holiday
+update_holiday = employees.update_holiday
+delete_holiday = employees.delete_holiday
 list_payroll = employees.list_payroll
 archive_payroll_payment = employees.archive_payroll_payment
 

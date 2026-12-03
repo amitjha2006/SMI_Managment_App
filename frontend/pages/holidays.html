@@ -1,0 +1,185 @@
+<!-- Holidays: company holiday calendar with Hindu Tithi reference. -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+    <h2 style="font-size:18px; font-weight:600; margin:0;">Holiday Calendar</h2>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <div class="form-group" style="margin:0;">
+        <label for="hol-year" style="font-size:11px;">Year</label>
+        <input type="number" id="hol-year" min="2020" max="2100" style="padding:5px 8px; width:80px;" />
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label for="hol-month" style="font-size:11px;">Month</label>
+        <select id="hol-month" style="padding:5px 8px;">
+          <option value="">All months</option>
+          <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+          <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+          <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+          <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" onclick="loadHolidays()">Load</button>
+      <button class="btn btn-primary" onclick="openHolForm()">+ Add Holiday</button>
+    </div>
+  </div>
+  <p style="font-size:12px; color:var(--color-text-muted); margin:0 0 12px;">
+    Tithi is the lunar date (for Hindu calendar reference). Holidays are entered
+    manually from a panchang source — the app does not compute them.
+  </p>
+  <div id="hol-msg" style="font-size:13px; margin-bottom:10px; min-height:18px;"></div>
+  <div class="table-wrap" id="hol-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Day</th><th>Name</th><th class="num">Tithi</th><th>Region</th><th>Notes</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="hol-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add / Edit Holiday form -->
+<div class="card" id="hol-form-card" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-top:16px;">
+  <h4 id="hol-form-title" style="font-size:14px; font-weight:600; margin-bottom:12px;">Add Holiday</h4>
+  <form onsubmit="saveHoliday(event)" id="hol-form">
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input id="hol-date" type="date" required /></div>
+      <div class="form-group"><label>Name</label><input id="hol-name" required /></div>
+      <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Shukla Pratipada" /></div>
+      <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
+    </div>
+    <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
+    <input type="hidden" id="hol-id" />
+    <div style="display:flex; gap:10px; margin-top:10px;">
+      <button type="submit" class="btn btn-primary" id="hol-save-btn">Save</button>
+      <button type="button" class="btn btn-danger-outline" onclick="closeHolForm()">Cancel</button>
+    </div>
+    <div id="hol-form-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const esc = s => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  const setMsg = (id, text, bad) => {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
+  };
+  const num = n => { const v = parseFloat(n); return isNaN(v) ? "0.00" : v.toFixed(2); };
+
+  const today = new Date();
+  document.getElementById("hol-year").value = today.getFullYear();
+  document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
+
+  window.loadHolidays = async function () {
+    const year = document.getElementById("hol-year").value || null;
+    const month = document.getElementById("hol-month").value || null;
+    const qs = [];
+    if (year) qs.push("year=" + encodeURIComponent(year));
+    if (month) qs.push("month=" + encodeURIComponent(month));
+    try {
+      const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
+      renderHolidays(list || []);
+      setMsg("hol-msg", "");
+    } catch (e) {
+      setMsg("hol-msg", e.message || "Could not load holidays", true);
+    }
+  };
+
+  function renderHolidays(list) {
+    const rows = document.getElementById("hol-rows");
+    if (!list.length) {
+      rows.innerHTML = `<tr><td colspan="7" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
+      return;
+    }
+    const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
+    rows.innerHTML = list.map(h => `
+      <tr>
+        <td>${window.UI.fmtDay(h.date)}</td>
+        <td>${weekday(h.date)}</td>
+        <td>${esc(h.name)}</td>
+        <td class="num">${esc(h.tithi || "—")}</td>
+        <td>${esc(h.region || "—")}</td>
+        <td>${esc(h.notes || "—")}</td>
+        <td>
+          <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
+        </td>
+      </tr>`).join("");
+  }
+
+  window.openHolForm = function () {
+    document.getElementById("hol-id").value = "";
+    document.getElementById("hol-form").reset();
+    document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
+    document.getElementById("hol-form-title").textContent = "Add Holiday";
+    document.getElementById("hol-save-btn").textContent = "Save";
+    document.getElementById("hol-form-msg").textContent = "";
+    document.getElementById("hol-form-card").style.display = "block";
+    document.getElementById("hol-name").focus();
+  };
+
+  window.closeHolForm = function () {
+    document.getElementById("hol-form-card").style.display = "none";
+    document.getElementById("hol-form-msg").textContent = "";
+  };
+
+  window.editHoliday = async function (id) {
+    try {
+      const list = await window.UI.api("/holidays");
+      const h = (list || []).find(x => x.id === id);
+      if (!h) { setMsg("hol-msg", "Holiday not found", true); return; }
+      document.getElementById("hol-id").value = h.id;
+      document.getElementById("hol-date").value = String(h.date).slice(0, 10);
+      document.getElementById("hol-name").value = h.name || "";
+      document.getElementById("hol-tithi").value = h.tithi || "";
+      document.getElementById("hol-region").value = h.region || "";
+      document.getElementById("hol-notes").value = h.notes || "";
+      document.getElementById("hol-form-title").textContent = "Edit Holiday";
+      document.getElementById("hol-save-btn").textContent = "Update";
+      document.getElementById("hol-form-msg").textContent = "";
+      document.getElementById("hol-form-card").style.display = "block";
+    } catch (e) { setMsg("hol-msg", e.message || "Could not load holiday", true); }
+  };
+
+  window.saveHoliday = async function (event) {
+    event.preventDefault();
+    const id = document.getElementById("hol-id").value;
+    const payload = {
+      date: document.getElementById("hol-date").value,
+      name: document.getElementById("hol-name").value,
+      tithi: document.getElementById("hol-tithi").value || null,
+      region: document.getElementById("hol-region").value || null,
+      notes: document.getElementById("hol-notes").value || null,
+    };
+    if (!payload.date || !payload.name) { setMsg("hol-form-msg", "Date and name are required.", true); return; }
+    try {
+      const res = await window.UI.api("/holidays" + (id ? "/" + id : ""), {
+        method: id ? "PUT" : "POST",
+        body: payload,
+      });
+      const data = await res.json();
+      if (!res.ok) { setMsg("hol-form-msg", window.UI.formatError(data, "Failed"), true); return; }
+      closeHolForm();
+      await loadHolidays();
+      setMsg("hol-msg", id ? "Holiday updated." : "Holiday added.");
+    } catch (e) { setMsg("hol-form-msg", e.message || "Could not save holiday", true); }
+  };
+
+  window.deleteHoliday = async function (id) {
+    if (!confirm("Delete this holiday?")) return;
+    try {
+      await window.UI.api("/holidays/" + id, { method: "DELETE" });
+      await loadHolidays();
+      setMsg("hol-msg", "Holiday deleted.");
+    } catch (e) { setMsg("hol-msg", e.message || "Could not delete holiday", true); }
+  };
+
+  loadHolidays();
+})();
+</script>
+
+@172@

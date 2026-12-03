@@ -26,6 +26,7 @@ window.App = (function () {
     "/expenses": "/frontend/pages/expenses.html",
     "/employees": "/frontend/pages/employees.html",
     "/payroll": "/frontend/pages/payroll.html",
+    "/holidays": "/frontend/pages/holidays.html",
     "/import": "/frontend/pages/import.html",
     "/reports": "/frontend/pages/reports.html",
     "/analysis": "/frontend/pages/analysis.html",

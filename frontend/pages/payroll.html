@@ -32,6 +32,7 @@
               <th>Employee</th>
               <th class="num">Salary (₹)</th>
               <th class="num">Allowances (₹)</th>
+              <th class="num">Overtime (₹)</th>
               <th class="num">Deductions (₹)</th>
               <th class="num">Advance out (₹)</th>
               <th class="num">Advance recovered (₹)</th>
@@ -147,6 +148,21 @@
           <tbody id="pe-lv-rows"></tbody></table>
         </div>
       </div>
+
+      <div>
+        <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Overtime</h4>
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-ot-hours" min="0" step="0.5" placeholder="Hours" style="padding:5px 8px; width:90px;" /></div>
+          <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-ot-rate" min="0" step="0.01" placeholder="Rate/hr" style="padding:5px 8px; width:90px;" /></div>
+          <input type="date" id="pe-ot-date" style="padding:5px 8px;" />
+          <input type="text" id="pe-ot-notes" placeholder="Notes" style="padding:5px 8px;" />
+          <button class="btn btn-sm btn-primary" data-approve onclick="addOvertime()">Add</button>
+        </div>
+        <div class="table-wrap" style="max-height:160px; overflow:auto;">
+          <table><thead><tr><th>Date</th><th class="num">Hours</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th><th>Notes</th></tr></thead>
+          <tbody id="pe-ot-rows"></tbody></table>
+        </div>
+      </div>
     </div>
     <div style="display:flex; gap:8px; align-items:center; margin-top:12px;">
       <span id="pe-msg" style="font-size:12px; color:var(--color-text-muted);"></span>
@@ -253,6 +269,7 @@
           <td>${esc(l.name)}<div style="font-size:11px; color:var(--color-text-muted);">${esc(l.employee_code || "")}</div></td>
           <td class="num">${window.UI.money(l.basic)}</td>
           <td class="num">${window.UI.money(l.allowances)}</td>
+          <td class="num">${window.UI.money(l.overtime || 0)}</td>
           <td class="num">${window.UI.money(l.deductions)}${l.deduction_count
             ? `<div style="font-size:11px; color:var(--color-text-muted);">${l.deduction_count} item(s)</div>` : ""}</td>
           <td class="num">${window.UI.money(l.advance_outstanding_before)}</td>
@@ -309,11 +326,12 @@
       if (!id) return;
       const p = period();
       try {
-        const [att, adv, ded, lv] = await Promise.all([
+        const [att, adv, ded, lv, ot] = await Promise.all([
           window.UI.api(`/employees/${id}/attendance?month=` + encodeURIComponent(p)),
           window.UI.api(`/advances?employee_id=` + id),
           window.UI.api(`/deductions?employee_id=` + id),
           window.UI.api(`/employees/${id}/leaves`),
+          window.UI.api(`/employees/${id}/overtime`),
         ]);
         document.getElementById("pe-att-rows").innerHTML = att.length
           ? att.map(a => `<tr><td>${window.UI.fmtDay(a.date)}</td>
@@ -332,6 +350,13 @@
               <td class="num">${window.UI.money(d.amount)}</td>
               <td>${d.is_applied ? "yes, " + esc(d.applied_in || "") : "not yet"}</td></tr>`).join("")
           : `<tr><td colspan="3" style="color:var(--color-text-muted);">No deductions.</td></tr>`;
+        document.getElementById("pe-ot-rows").innerHTML = ot.length
+          ? ot.map(o => `<tr><td>${window.UI.fmtDay(o.date)}</td>
+              <td class="num">${num(o.hours, 2)}</td>
+              <td class="num">${window.UI.money(o.rate)}</td>
+              <td class="num">${window.UI.money(o.amount)}</td>
+              <td>${esc(o.notes || "—")}</td></tr>`).join("")
+          : `<tr><td colspan="5" style="color:var(--color-text-muted);">No overtime.</td></tr>`;
         document.getElementById("pe-lv-rows").innerHTML = lv.length
           ? lv.map(l => `<tr>
               <td>${window.UI.fmtDay(l.start_date)} → ${window.UI.fmtDay(l.end_date)}</td>
@@ -417,6 +442,32 @@
         setMsg("pe-msg", "Leave requested, waiting for approval.");
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not request the leave", true); }
+    };
+
+    window.addOvertime = async function () {
+      const id = document.getElementById("pe-emp").value;
+      const hours = parseFloat(document.getElementById("pe-ot-hours").value);
+      const rate = parseFloat(document.getElementById("pe-ot-rate").value);
+      const date = document.getElementById("pe-ot-date").value;
+      if (!id || !(hours > 0) || !(rate > 0) || !date) {
+        setMsg("pe-msg", "Pick the employee, hours, rate and date.", true); return;
+      }
+      try {
+        await window.UI.api("/overtime", {
+          method: "POST",
+          body: {
+            employee_id: id,
+            date: date,
+            hours: hours,
+            rate: rate,
+            notes: document.getElementById("pe-ot-notes").value || "",
+          },
+        });
+        document.getElementById("pe-ot-hours").value = "";
+        document.getElementById("pe-ot-rate").value = "";
+        setMsg("pe-msg", "Overtime recorded.");
+        await loadEmployeePayroll();
+      } catch (e) { setMsg("pe-msg", e.message || "Could not record overtime", true); }
     };
 
     window.decideLeave = async function (leaveId, decision) {

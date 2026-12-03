@@ -68,6 +68,7 @@ class Employee(Base):
     )
     deductions = relationship("Deduction", back_populates="employee", cascade="all, delete-orphan")
     allowances = relationship("EmployeeAllowance", back_populates="employee", cascade="all, delete-orphan")
+    overtime = relationship("Overtime", back_populates="employee", cascade="all, delete-orphan")
 
 
 class Attendance(Base):
@@ -139,6 +140,7 @@ class SalaryPayment(Base):
     period_month = Column(String(7), nullable=True, index=True)
     basic_salary = Column(Numeric(15, 2), default=0)
     allowances = Column(Numeric(15, 2), default=0)
+    overtime = Column(Numeric(15, 2), default=0)
     deductions = Column(Numeric(15, 2), default=0)
     # Advance recovered this period, kept apart from `deductions` so a reader
     # can tell a salary advance from a fine.
@@ -219,3 +221,43 @@ class EmployeeAllowance(Base):
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     employee = relationship("Employee", back_populates="allowances")
+
+
+class Overtime(Base):
+    """Overtime worked by one employee on one date. `hours` × `rate` = `amount`.
+    The payroll run adds overtime to gross so it is paid alongside salary."""
+
+    __tablename__ = "overtime"
+
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False)
+    date = Column(DateTime(timezone=True), nullable=False)
+    hours = Column(Numeric(5, 2), default=0, nullable=False)
+    rate = Column(Numeric(10, 2), default=0, nullable=False)
+    amount = Column(Numeric(15, 2), default=0, nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    employee = relationship("Employee", back_populates="overtime")
+
+
+class Holiday(Base):
+    """A company holiday. `tithi` is the lunar date (e.g. "Shukla Pratipada")
+    for Hindu calendar reference; holidays are not computed astronomically -
+    they come from a panchang source or manual yearly entry."""
+
+    __tablename__ = "holidays"
+
+    id = Column(Integer, primary_key=True, index=True)
+    date = Column(DateTime(timezone=True), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    tithi = Column(String(100), nullable=True)
+    region = Column(String(100), nullable=True)  # e.g. "National", "Maharashtra"
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("date", name="uq_holiday_date"),
+    )

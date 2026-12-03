@@ -131,12 +131,16 @@
   window.__holList = [];
 
   window.loadHolidays = async function () {
-    const year = document.getElementById("hol-year").value || null;
-    const month = document.getElementById("hol-month").value || null;
-    const qs = [];
-    if (year) qs.push("year=" + encodeURIComponent(year));
-    if (month) qs.push("month=" + encodeURIComponent(month));
     try {
+      if (!window.UI || !window.UI.api) {
+        setMsg("hol-msg", "window.UI.api not available", true);
+        return;
+      }
+      const year = document.getElementById("hol-year").value || null;
+      const month = document.getElementById("hol-month").value || null;
+      const qs = [];
+      if (year) qs.push("year=" + encodeURIComponent(year));
+      if (month) qs.push("month=" + encodeURIComponent(month));
       const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
       window.__holList = list || [];
       holSortKey = null;
@@ -144,9 +148,10 @@
       holSearch = "";
       document.getElementById("hol-search").value = "";
       renderHolidays(list || []);
-      setMsg("hol-msg", "");
+      setMsg("hol-msg", (list || []).length + " holiday(s) loaded.");
     } catch (e) {
       setMsg("hol-msg", e.message || "Could not load holidays", true);
+      if (window.UI && window.UI.notify) window.UI.notify("Holiday load error: " + (e.message || String(e)), "error", 8000);
     }
   };
 

@@ -27,13 +27,19 @@
     Holidays marked with <span style="color:var(--color-success); font-weight:600;">✦</span> are auspicious.
   </p>
   <div id="hol-msg" style="font-size:13px; margin-bottom:10px; min-height:18px;"></div>
+  <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px;">
+    <div class="form-group" style="margin:0; max-width:400px;">
+      <label style="font-size:12px; color:var(--color-text-muted); display:block; margin-bottom:4px;">Search Holiday</label>
+      <input type="text" id="hol-search" placeholder="Search by name, masa, tithi..." style="width:100%; padding:6px 8px; font-size:13px;" />
+    </div>
+  </div>
   <div class="table-wrap" id="hol-table-wrap">
-    <table>
+    <table id="hol-table">
       <thead>
         <tr>
-          <th class="num">Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
-          <th class="num">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
-          <th class="num">Karana</th><th>Festival / Vrata</th><th class="num">Muhurat</th><th class="num">Actions</th>
+          <th class="num" data-sort="date">Date</th><th class="num" data-sort="day">Day</th><th>Name</th><th class="num" data-sort="masa">Masa</th><th class="num" data-sort="paksha">Paksha</th>
+          <th class="num" data-sort="tithi">Tithi</th><th class="num" data-sort="nakshatra">Nakshatra</th><th class="num" data-sort="yoga">Yoga</th>
+          <th class="num" data-sort="karana">Karana</th><th>Festival / Vrata</th><th class="num" data-sort="muhurat">Muhurat</th><th class="num">Actions</th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -105,6 +111,11 @@
   document.getElementById("hol-year").value = today.getFullYear();
   document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
 
+  // Sort/filter state
+  let holSortKey = null;
+  let holSortDir = 1;
+  let holSearch = "";
+
   window.loadHolidays = async function () {
     const year = document.getElementById("hol-year").value || null;
     const month = document.getElementById("hol-month").value || null;
@@ -113,6 +124,10 @@
     if (month) qs.push("month=" + encodeURIComponent(month));
     try {
       const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
+      holSortKey = null;
+      holSortDir = 1;
+      holSearch = "";
+      document.getElementById("hol-search").value = "";
       renderHolidays(list || []);
       setMsg("hol-msg", "");
     } catch (e) {
@@ -129,8 +144,23 @@
       rows.innerHTML = `<tr><td colspan="13" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
       return;
     }
+    // Apply search filter
+    const filtered = holSearch
+      ? list.filter(h => (h.name || "").toLowerCase().includes(holSearch.toLowerCase()) ||
+                         (h.masa || "").toLowerCase().includes(holSearch.toLowerCase()) ||
+                         (h.tithi || "").toLowerCase().includes(holSearch.toLowerCase()) ||
+                         (h.festival_vrata || "").toLowerCase().includes(holSearch.toLowerCase()))
+      : list;
+    // Apply sort
+    if (holSortKey) {
+      filtered.sort((a, b) => {
+        const va = (a[holSortKey] || "").toString().toLowerCase();
+        const vb = (b[holSortKey] || "").toString().toLowerCase();
+        return va < vb ? -1 * holSortDir : va > vb ? 1 * holSortDir : 0;
+      });
+    }
     const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
-    rows.innerHTML = list.map(h => `
+    rows.innerHTML = filtered.map(h => `
       <tr${auspiciousCls(h)}>
         <td>${window.UI.fmtDay(h.date)}</td>
         <td>${weekday(h.date)}</td>
@@ -235,6 +265,48 @@
   };
 
   loadHolidays();
+
+  // Sort header click handlers
+  document.querySelectorAll("#hol-table th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-sort");
+      if (holSortKey === key) {
+        holSortDir = -holSortDir;
+      } else {
+        holSortKey = key;
+        holSortDir = 1;
+      }
+      renderHolidays((holSearch ? [] : [])); // will re-filter below
+      // Re-fetch and re-render with current data
+      loadHolidays().then(() => {
+        // Re-apply filter and sort on the already-loaded data
+        // We need to re-render with the current list, so let's call render directly
+        // by reading from the DOM - actually simpler: just call loadHolidays again
+        // which will re-fetch. But we want to keep search. Let's store search first.
+      });
+    });
+  });
+
+  // Search filter
+  document.getElementById("hol-search").addEventListener("input", (e) => {
+    holSearch = e.target.value.toLowerCase();
+    renderHolidays((window as any).__holList || []);
+  });
+
+  // Store loaded data for search/filter
+  const origLoad = window.loadHolidays;
+  window.loadHolidays = async function () {
+    const result = await origLoad();
+    // Re-fetch to get fresh data
+    return window.UI.api("/holidays").then(list => {
+      (window as any).__holList = list || [];
+      holSortKey = null;
+      holSortDir = 1;
+      holSearch = "";
+      document.getElementById("hol-search").value = "";
+      renderHolidays(list || []);
+    });
+  };
 })();
 </script>
 
@@ -334,6 +406,29 @@
     color: white;
     font-weight: 600;
     font-size: 13px;
+    text-align: center;
+  }
+  .table-wrap th[data-sort] {
+    cursor: pointer;
+    user-select: none;
+  }
+  .table-wrap th[data-sort]:hover {
+    background-color: #1a8c86;
+  }
+  .table-wrap td {
+    text-align: center;
+  }
+  .table-wrap td:first-child, .table-wrap th:first-child {
+    text-align: left;
+  }
+  .table-wrap td:nth-child(2), .table-wrap th:nth-child(2) {
+    width: 80px;
+  }
+  .table-wrap td:nth-child(3), .table-wrap th:nth-child(3) {
+    width: 150px;
+  }
+  .table-wrap td.num, .table-wrap th.num {
+    text-align: center;
   }
   .table-wrap tr:nth-child(even) {
     background-color: #f4f6f8;

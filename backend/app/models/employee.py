@@ -70,6 +70,7 @@ class Employee(Base):
     allowances = relationship("EmployeeAllowance", back_populates="employee", cascade="all, delete-orphan")
     overtime = relationship("Overtime", back_populates="employee", cascade="all, delete-orphan")
     statutory_deductions = relationship("StatutoryDeduction", back_populates="employee", cascade="all, delete-orphan")
+    employee_holidays = relationship("EmployeeHoliday", back_populates="employee", cascade="all, delete-orphan")
 
 
 class Attendance(Base):
@@ -283,9 +284,33 @@ class Holiday(Base):
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
+    employee_holidays = relationship("EmployeeHoliday", back_populates="holiday")
+
     __table_args__ = (
         UniqueConstraint("date", name="uq_holiday_date"),
     )
+
+
+class EmployeeHoliday(Base):
+    """Assigns holidays to specific employees. An employee can observe multiple
+    holidays, and a holiday can apply to multiple employees. This links the
+    company holiday calendar to individual employee calendars."""
+
+    __tablename__ = "employee_holidays"
+
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False, index=True)
+    holiday_id = Column(Integer, ForeignKey("holidays.id"), nullable=False, index=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("employee_id", "holiday_id", name="uq_employee_holiday"),
+    )
+
+    employee = relationship("Employee", back_populates="employee_holidays")
+    holiday = relationship("Holiday", back_populates="employee_holidays")
 
 
 class PayrollPeriod(Base):

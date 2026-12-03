@@ -997,6 +997,23 @@ class HolidaySchema(HolidayBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class EmployeeHolidayBase(BaseModel):
+    employee_id: int = Field(..., ge=1)
+    holiday_id: int = Field(..., ge=1)
+    notes: str | None = None
+
+
+class EmployeeHolidayCreate(EmployeeHolidayBase):
+    pass
+
+
+class EmployeeHolidaySchema(EmployeeHolidayBase):
+    id: int
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PayrollPeriodBase(BaseModel):
     period_month: str = Field(..., min_length=7, max_length=7)
     status: str = Field("open", max_length=20)

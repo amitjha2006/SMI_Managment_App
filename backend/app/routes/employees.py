@@ -13,6 +13,7 @@ from backend.app.models import (
     Employee,
     EmployeeAdvance,
     EmployeeAllowance,
+    EmployeeHoliday,
     Leave,
     Overtime,
     Holiday,
@@ -27,6 +28,8 @@ from backend.app.schemas import (
     EmployeeCreate,
     EmployeeSchema,
     EmployeeUpdate,
+    EmployeeHolidayCreate,
+    EmployeeHolidaySchema,
     OvertimeCreate,
     OvertimeSchema,
     HolidayCreate,
@@ -598,6 +601,70 @@ def delete_holiday(holiday_id: int, request: Request, db: Session = Depends(get_
            new_values={"id": holiday_id})
     db.commit()
     return {"status": "deleted", "id": holiday_id}
+
+
+# Employee holidays (assign holidays to employees)
+@router.get("/employee-holidays")
+def list_employee_holidays(
+    employee_id: int | None = None,
+    holiday_id: int | None = None,
+    db: Session = Depends(get_db),
+):
+    q = db.query(EmployeeHoliday)
+    if employee_id:
+        q = q.filter(EmployeeHoliday.employee_id == employee_id)
+    if holiday_id:
+        q = q.filter(EmployeeHoliday.holiday_id == holiday_id)
+    return q.order_by(EmployeeHoliday.created_at.desc()).all()
+
+
+@router.post("/employee-holidays")
+def create_employee_holiday(payload: dict, request: Request, db: Session = Depends(get_db)):
+    try:
+        employee_id = (payload or {}).get("employee_id")
+        holiday_id = (payload or {}).get("holiday_id")
+        if not employee_id or not holiday_id:
+            raise HTTPException(status_code=400, detail="employee_id and holiday_id required")
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        h = db.query(Holiday).filter(Holiday.id == holiday_id).first()
+        if not h:
+            raise HTTPException(status_code=404, detail="Holiday not found")
+        existing = db.query(EmployeeHoliday).filter(
+            EmployeeHoliday.employee_id == employee_id,
+            EmployeeHoliday.holiday_id == holiday_id,
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Holiday already assigned to employee")
+        eh = EmployeeHoliday(
+            employee_id=employee_id,
+            holiday_id=holiday_id,
+            notes=(payload or {}).get("notes"),
+        )
+        db.add(eh)
+        _audit(db, request, "employees", "employee_holiday_create", record=eh,
+               record_type="employee_holiday", new_values={"employee_id": employee_id, "holiday_id": holiday_id})
+        db.commit()
+        db.refresh(eh)
+        return eh
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to assign holiday: {str(e)}")
+
+
+@router.delete("/employee-holidays/{eh_id}")
+def delete_employee_holiday(eh_id: int, request: Request, db: Session = Depends(get_db)):
+    eh = db.query(EmployeeHoliday).filter(EmployeeHoliday.id == eh_id).first()
+    if not eh:
+        raise HTTPException(status_code=404, detail="Employee holiday not found")
+    db.delete(eh)
+    _audit(db, request, "employees", "employee_holiday_delete", record_type="employee_holiday",
+           new_values={"id": eh_id})
+    db.commit()
+    return {"status": "deleted", "id": eh_id}
 
 
 # Payroll periods (period locking)

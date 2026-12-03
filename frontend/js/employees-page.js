@@ -274,4 +274,74 @@
       return Array.from(out);
     });
   }
+
+  // --- Employee Holidays ---
+  let allHolidays = [];
+
+  async function loadEmpDropdown() {
+    try {
+      const emps = await window.UI.api("/employees");
+      const sel = document.getElementById("eh-emp");
+      if (!sel) return;
+      sel.innerHTML = '<option value="">Select employee</option>' +
+        emps.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+    } catch (e) { console.error("Load employees", e); }
+  }
+
+  async function loadHolidayDropdown() {
+    try {
+      allHolidays = await window.UI.api("/holidays");
+      const sel = document.getElementById("eh-holiday");
+      if (!sel) return;
+      sel.innerHTML = '<option value="">Select holiday</option>' +
+        allHolidays.map(h => `<option value="${h.id}">${window.UI.fmtDay(h.date)} - ${h.name}</option>`).join("");
+    } catch (e) { console.error("Load holidays", e); }
+  }
+
+  async function loadEmpHolidays() {
+    const empId = document.getElementById("eh-emp").value;
+    const ehRows = document.getElementById("eh-rows");
+    const ehMsg = document.getElementById("eh-msg");
+    if (!empId || !ehRows) return;
+    try {
+      const ehs = await window.UI.api(`/employee-holidays?employee_id=${empId}`);
+      ehRows.innerHTML = ehs.length
+        ? ehs.map(eh => `<tr>
+            <td>${window.UI.fmtDay(eh.holiday.date)}</td>
+            <td>${esc(eh.holiday.name)}</td>
+            <td>${esc(eh.notes || "—")}</td>
+            <td><button class="btn btn-sm btn-danger" onclick="deleteEmpHoliday(${eh.id})">Remove</button></td>
+          </tr>`).join("")
+        : `<tr><td colspan="4" style="color:var(--color-text-muted);">No holidays assigned.</td></tr>`;
+      ehMsg.textContent = "";
+    } catch (e) { ehMsg.textContent = e.message || "Could not load assignments"; ehMsg.style.color = "var(--color-danger)"; }
+  }
+
+  window.assignHolidayToEmp = async function () {
+    const empId = document.getElementById("eh-emp").value;
+    const holId = document.getElementById("eh-holiday").value;
+    const msg = document.getElementById("eh-msg");
+    if (!empId || !holId) { msg.textContent = "Select employee and holiday."; msg.style.color = "var(--color-danger)"; return; }
+    try {
+      await window.UI.api("/employee-holidays", {
+        method: "POST",
+        body: { employee_id: parseInt(empId), holiday_id: parseInt(holId) },
+      });
+      msg.textContent = "Holiday assigned.";
+      msg.style.color = "var(--color-success)";
+      await loadEmpHolidays();
+    } catch (e) { msg.textContent = e.message || "Failed to assign."; msg.style.color = "var(--color-danger)"; }
+  };
+
+  window.deleteEmpHoliday = async function (ehId) {
+    if (!confirm("Remove this holiday assignment?")) return;
+    try {
+      await window.UI.api(`/employee-holidays/${ehId}`, { method: "DELETE" });
+      await loadEmpHolidays();
+    } catch (e) { msg.textContent = e.message || "Failed to remove."; msg.style.color = "var(--color-danger)"; }
+  };
+
+  // Load employee dropdown on page load
+  loadEmpDropdown();
+  loadHolidayDropdown();
 })();

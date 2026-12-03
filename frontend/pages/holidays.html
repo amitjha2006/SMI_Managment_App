@@ -24,6 +24,7 @@
   <p style="font-size:12px; color:var(--color-text-muted); margin:0 0 12px;">
     Panchanga fields (masa, paksha, tithi, vaara, nakshatra, yoga, karana, festival/vrata, muhurat)
     are entered manually from a panchang source — the app does not compute them astronomically.
+    Holidays marked with <span style="color:var(--color-success); font-weight:600;">✦</span> are auspicious.
   </p>
   <div id="hol-msg" style="font-size:13px; margin-bottom:10px; min-height:18px;"></div>
   <div class="table-wrap" id="hol-table-wrap">
@@ -41,56 +42,64 @@
   </div>
 </div>
 
-<!-- Add / Edit Holiday form -->
-<div class="card" id="hol-form-card" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-top:16px;">
-  <h4 id="hol-form-title" style="font-size:14px; font-weight:600; margin-bottom:12px;">Add Holiday</h4>
-  <form onsubmit="saveHoliday(event)" id="hol-form">
-    <div class="form-row">
-      <div class="form-group"><label>Date</label><input id="hol-date" type="date" required /></div>
-      <div class="form-group"><label>Name</label><input id="hol-name" required /></div>
-      <div class="form-group"><label>Masa (Hindu month)</label><input id="hol-masa" placeholder="e.g. Chaitra" /></div>
-      <div class="form-group"><label>Paksha</label>
-        <select id="hol-paksha" style="padding:5px 8px;">
-          <option value="">—</option>
-          <option value="Shukla">Shukla (Waxing)</option>
-          <option value="Krishna">Krishna (Waning)</option>
-        </select>
-      </div>
-      <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Pratipada" /></div>
+<!-- Add / Edit Holiday Modal -->
+<div class="modal" id="hol-modal" style="display:none;">
+  <div class="modal-backdrop" onclick="closeHolForm()"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h4 id="hol-modal-title" style="margin:0;">Add Holiday</h4>
+      <button class="btn btn-sm btn-danger" onclick="closeHolForm()" style="float:right;">×</button>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>Vaara</label>
-        <select id="hol-vaara" style="padding:5px 8px;">
-          <option value="">—</option>
-          <option value="Sunday">Sunday</option><option value="Monday">Monday</option>
-          <option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
-          <option value="Thursday">Thursday</option><option value="Friday">Friday</option>
-          <option value="Saturday">Saturday</option>
-        </select>
-      </div>
-      <div class="form-group"><label>Nakshatra</label><input id="hol-nakshatra" placeholder="e.g. Ashwini" /></div>
-      <div class="form-group"><label>Yoga</label><input id="hol-yoga" placeholder="e.g. Vishkamba" /></div>
-      <div class="form-group"><label>Karana</label><input id="hol-karana" placeholder="e.g. Bava" /></div>
+    <div class="modal-body">
+      <form onsubmit="saveHoliday(event)" id="hol-form">
+        <div class="form-row">
+          <div class="form-group"><label>Date</label><input id="hol-date" type="date" required /></div>
+          <div class="form-group"><label>Name</label><input id="hol-name" required /></div>
+          <div class="form-group"><label>Masa (Hindu month)</label><input id="hol-masa" placeholder="e.g. Chaitra" /></div>
+          <div class="form-group"><label>Paksha</label>
+            <select id="hol-paksha" style="padding:5px 8px;">
+              <option value="">—</option>
+              <option value="Shukla">Shukla (Waxing)</option>
+              <option value="Krishna">Krishna (Waning)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Pratipada" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Vaara</label>
+            <select id="hol-vaara" style="padding:5px 8px;">
+              <option value="">—</option>
+              <option value="Sunday">Sunday</option><option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option><option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Nakshatra</label><input id="hol-nakshatra" placeholder="e.g. Ashwini" /></div>
+          <div class="form-group"><label>Yoga</label><input id="hol-yoga" placeholder="e.g. Vishkamba" /></div>
+          <div class="form-group"><label>Karana</label><input id="hol-karana" placeholder="e.g. Bava" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Festival / Vrata</label><input id="hol-festival-vrata" placeholder="e.g. Diwali, Ekadashi" /></div>
+          <div class="form-group"><label>Muhurat</label><input id="hol-muhurat" placeholder="Auspicious window" /></div>
+          <div class="form-group"><label>Auspicious</label>
+            <select id="hol-is-auspicious" style="padding:5px 8px;">
+              <option value="false">No</option><option value="true">Yes</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
+          <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
+        </div>
+        <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
+        <input type="hidden" id="hol-id" />
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button type="submit" class="btn btn-primary" id="hol-save-btn">Save</button>
+          <button type="button" class="btn btn-danger-outline" onclick="closeHolForm()">Cancel</button>
+        </div>
+        <div id="hol-form-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+      </form>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>Festival / Vrata</label><input id="hol-festival-vrata" placeholder="e.g. Diwali, Ekadashi" /></div>
-      <div class="form-group"><label>Muhurat</label><input id="hol-muhurat" placeholder="Auspicious window" /></div>
-      <div class="form-group"><label>Auspicious</label>
-        <select id="hol-is-auspicious" style="padding:5px 8px;">
-          <option value="false">No</option><option value="true">Yes</option>
-        </select>
-      </div>
-      <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
-      <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
-    </div>
-    <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
-    <input type="hidden" id="hol-id" />
-    <div style="display:flex; gap:10px; margin-top:10px;">
-      <button type="submit" class="btn btn-primary" id="hol-save-btn">Save</button>
-      <button type="button" class="btn btn-danger-outline" onclick="closeHolForm()">Cancel</button>
-    </div>
-    <div id="hol-form-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
-  </form>
+  </div>
 </div>
 
 <script>
@@ -161,15 +170,15 @@
     document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
     document.getElementById("hol-recurrence").value = "yearly";
     document.getElementById("hol-is-auspicious").value = "false";
-    document.getElementById("hol-form-title").textContent = "Add Holiday";
+    document.getElementById("hol-modal-title").textContent = "Add Holiday";
     document.getElementById("hol-save-btn").textContent = "Save";
     document.getElementById("hol-form-msg").textContent = "";
-    document.getElementById("hol-form-card").style.display = "block";
+    document.getElementById("hol-modal").style.display = "block";
     document.getElementById("hol-name").focus();
   };
 
   window.closeHolForm = function () {
-    document.getElementById("hol-form-card").style.display = "none";
+    document.getElementById("hol-modal").style.display = "none";
     document.getElementById("hol-form-msg").textContent = "";
   };
 
@@ -194,10 +203,11 @@
       document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
       document.getElementById("hol-region").value = h.region || "";
       document.getElementById("hol-notes").value = h.notes || "";
-      document.getElementById("hol-form-title").textContent = "Edit Holiday";
+      document.getElementById("hol-modal-title").textContent = "Edit Holiday";
       document.getElementById("hol-save-btn").textContent = "Update";
       document.getElementById("hol-form-msg").textContent = "";
-      document.getElementById("hol-form-card").style.display = "block";
+      document.getElementById("hol-modal").style.display = "block";
+      document.getElementById("hol-name").focus();
     } catch (e) { setMsg("hol-msg", e.message || "Could not load holiday", true); }
   };
 
@@ -245,3 +255,78 @@
   loadHolidays();
 })();
 </script>
+
+<style>
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.5);
+  }
+  .modal-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    cursor: pointer;
+  }
+  .modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 90%;
+    max-width: 700px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .modal-header h4 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .modal-body .form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .modal-body .form-group {
+    flex: 1;
+    min-width: 150px;
+  }
+  .modal-body label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    margin-bottom: 4px;
+  }
+  .modal-body input,
+  .modal-body select {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+</style>

@@ -108,6 +108,7 @@ def list_purchase_invoices(include_archived: bool = False, db: Session = Depends
             paid_amount=float(inv.paid_amount or 0),
             outstanding_amount=float(inv.outstanding_amount or 0),
             status=inv.payment_status.value if inv.payment_status else "",
+            is_archived=inv.is_archived,
             items=[
                 {
                     "id": it.id,

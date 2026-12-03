@@ -253,7 +253,11 @@ window.UI = (function () {
   }
   // Sanitize a filename for Windows (replace <>:"/\|?* with _)
   function sanitizeFilename(name) {
-    return String(name == null ? "download").replace(/[<>:"\/\\|?*]/g, "_");
+    let s = String(name || "download");
+    for (const c of '<>:"\\/|?*') {
+      s = s.split(c).join("_");
+    }
+    return s;
   }
   // Save an already-built Blob
   async function downloadBlob(blob, filename) {

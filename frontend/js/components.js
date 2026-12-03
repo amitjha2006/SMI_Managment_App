@@ -249,7 +249,11 @@ window.UI = (function () {
       const data = await res.json().catch(() => ({}));
       throw new Error(formatError(data, "Download failed"));
     }
-    await downloadBlob(await res.blob(), filename);
+    await downloadBlob(await res.blob(), sanitizeFilename(filename));
+  }
+  // Sanitize a filename for Windows (replace <>:"/\|?* with _)
+  function sanitizeFilename(name) {
+    return String(name == null ? "download").replace(/[<>:"\/\\|?*]/g, "_");
   }
   // Save an already-built Blob
   async function downloadBlob(blob, filename) {
@@ -407,7 +411,7 @@ window.UI = (function () {
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-expanded", "false");
     input.setAttribute("aria-autocomplete", "list");
-    input.style.cssText = "flex:1; min-width:0; padding:6px 10px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;";
+    input.style.cssText = "flex:1; min-width:0; padding:6px 10px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;color:var(--color-text);background:var(--color-surface-alt, #fff);";
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.textContent = "v";
@@ -423,7 +427,7 @@ window.UI = (function () {
     const panel = document.createElement("div");
     panel.className = "quickselect-panel";
     panel.setAttribute("role", "listbox");
-    panel.style.cssText = "display:none; position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid var(--color-border); border-radius:6px; margin-top:2px; max-height:220px; overflow:auto; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,0.12);";
+    panel.style.cssText = "display:none; position:absolute; top:100%; left:0; right:0; background:var(--color-surface, #fff); border:1px solid var(--color-border); border-radius:6px; margin-top:2px; max-height:220px; overflow:auto; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,0.12);";
     parent.insertBefore(panel, selectEl);
     selectEl.style.display = "none";
     try {
@@ -495,7 +499,7 @@ window.UI = (function () {
         return;
       }
       panel.innerHTML = out.map((o, i) =>
-        `<div role="option" data-idx="${i}" data-value="${escH(o.value)}" style="padding:8px 12px; font-size:13px; cursor:pointer;">${escH(o.text)}</div>`
+        `<div role="option" data-idx="${i}" data-value="${escH(o.value)}" style="padding:8px 12px; font-size:13px; cursor:pointer; color:var(--color-text); background:transparent;">${escH(o.text)}</div>`
       ).join("") + (real.length > 10
         ? `<div style="padding:6px 12px; font-size:11px; color:var(--color-text-muted); border-top:1px solid var(--color-border); position:sticky; bottom:0; background:inherit;">${real.length} matches -- keep typing to narrow</div>`
         : "");
@@ -573,7 +577,7 @@ window.UI = (function () {
         const dir = e.key === "ArrowDown" ? 1 : -1;
         activeIdx = (activeIdx + dir + current.length) % Math.max(current.length, 1);
         Array.from(panel.children).forEach((row, i) => {
-          row.style.background = i === activeIdx ? "#f5f8fc" : "";
+          row.style.background = i === activeIdx ? "var(--color-surface-alt, #f5f8fc)" : "";
           if (i === activeIdx) row.setAttribute("aria-selected", "true");
           else row.removeAttribute("aria-selected");
         });
@@ -599,7 +603,7 @@ window.UI = (function () {
       const row = e.target && e.target.closest ? e.target.closest("[data-value]") : null;
       if (!row) return;
       Array.from(panel.children).forEach(r => { r.style.background = ""; });
-      row.style.background = "#f5f8fc";
+      row.style.background = "var(--color-surface-alt, #f5f8fc)";
     });
     toggle.addEventListener("mousedown", (e) => {
       e.preventDefault();
@@ -907,9 +911,9 @@ window.UI = (function () {
     const overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;";
     overlay.innerHTML = `
-      <div class="dlg-box" style="background:#fff;border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
-        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:#101a2e;"></h3>
-        <p style="margin-bottom:20px;color:#5b6b84;font-size:14px;white-space:pre-line;"></p>
+      <div class="dlg-box" style="background:var(--color-surface, #fff);border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
+        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:var(--color-text);"></h3>
+        <p style="margin-bottom:20px;color:var(--color-text-muted);font-size:14px;white-space:pre-line;"></p>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
           <button class="btn btn-primary" id="dlg-ok">OK</button>
         </div>
@@ -957,9 +961,9 @@ window.UI = (function () {
     const overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;";
     overlay.innerHTML = `
-      <div class="dlg-box" style="background:#fff;border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
-        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:#101a2e;">${title}</h3>
-        <p style="margin-bottom:20px;color:#5b6b84;font-size:14px;">${message}</p>
+      <div class="dlg-box" style="background:var(--color-surface, #fff);border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
+        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:var(--color-text);">${title}</h3>
+        <p style="margin-bottom:20px;color:var(--color-text-muted);font-size:14px;">${message}</p>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
           <button class="btn btn-secondary" id="dlg-cancel">Cancel</button>
           <button class="btn btn-danger" id="dlg-confirm">Confirm</button>
@@ -989,9 +993,9 @@ window.UI = (function () {
     const overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;";
     overlay.innerHTML = `
-      <div class="dlg-box" style="background:#fff;border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
-        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:#101a2e;"></h3>
-        <label style="display:block;font-size:12px;font-weight:600;color:#5b6b84;text-transform:uppercase;margin-bottom:6px;"></label>
+      <div class="dlg-box" style="background:var(--color-surface, #fff);border-radius:8px;padding:28px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
+        <h3 data-drag-handle style="display:block;margin-bottom:10px;font-size:18px;font-weight:600;color:var(--color-text);"></h3>
+        <label style="display:block;font-size:12px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:6px;"></label>
         <input id="dlg-input" type="text" style="width:100%;box-sizing:border-box;margin-bottom:20px;" />
         <div style="display:flex;gap:10px;justify-content:flex-end;">
           <button class="btn btn-secondary" id="dlg-cancel">Cancel</button>
@@ -1062,9 +1066,9 @@ window.UI = (function () {
       const overlay = document.createElement("div");
       overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;";
       overlay.innerHTML = `
-        <div class="dlg-box" style="background:#fff;border-radius:8px;padding:28px;width:100%;max-width:440px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
-          <h3 data-drag-handle style="display:block;margin-bottom:8px;font-size:18px;font-weight:600;color:#101a2e;"></h3>
-          <p style="margin-bottom:10px;color:#5b6b84;font-size:13px;"></p>
+        <div class="dlg-box" style="background:var(--color-surface, #fff);border-radius:8px;padding:28px;width:100%;max-width:440px;box-shadow:0 20px 40px rgba(0,0,0,0.2);font-family:inherit;">
+          <h3 data-drag-handle style="display:block;margin-bottom:8px;font-size:18px;font-weight:600;color:var(--color-text);"></h3>
+          <p style="margin-bottom:10px;color:var(--color-text-muted);font-size:13px;"></p>
           <textarea id="dlg-reason" rows="3" spellcheck="true" placeholder="What changed and why? e.g. paper said 120/kg, typed 110" style="width:100%;box-sizing:border-box;margin-bottom:8px;"></textarea>
           <div id="dlg-reason-hint" style="font-size:12px;color:var(--color-danger, #b91c1c); min-height:16px; margin-bottom:10px;"></div>
           <div style="display:flex;gap:10px;justify-content:flex-end;">

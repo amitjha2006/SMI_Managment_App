@@ -2061,6 +2061,8 @@ def monthly_sales_analysis(
 def monthly_sales_export(
     fy_start: int | None = None,
     fy_end: int | None = None,
+    fy: int | None = None,
+    year: int | None = None,
     db: Session = Depends(get_db),
 ):
     """Export monthly sales as CSV."""
@@ -2068,6 +2070,10 @@ def monthly_sales_export(
     from datetime import date, timedelta
 
     now = _ist_wall()
+    if fy is not None:
+        fy_start = fy
+    elif year is not None:
+        fy_start = year
     if not fy_start:
         fy_start = now.year if now.month >= 4 else now.year - 1
     if not fy_end:

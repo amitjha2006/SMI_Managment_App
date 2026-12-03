@@ -852,7 +852,7 @@ body[data-anstyle="ink"] #an-body-table tbody td.ink-neg, body[data-anstyle="ink
       category: document.getElementById("an-cat").value,
     });
     try {
-      await window.UI.download("/analysis/export?" + params.toString(), "stock_sales_analysis.xlsx");
+      await window.UI.download("/analysis/export?" + params.toString(), "stock_sales_analysis.csv");
     } catch (e) {
       window.UI.notify(e.message || "Export failed", "error");
     }

@@ -74,14 +74,14 @@ function renderHolidays(list) {
       <td>${window.UI.fmtDay(h.date)}</td>
       <td>${weekday(h.date)}</td>
       <td>${esc(h.name)}${auspiciousBadge(h)}</td>
-      <td class="num">${esc(h.masa || "—")}</td>
-      <td class="num">${esc(h.paksha || "—")}</td>
-      <td class="num">${esc(h.tithi || "—")}</td>
-      <td class="num">${esc(h.nakshatra || "—")}</td>
-      <td class="num">${esc(h.yoga || "—")}</td>
-      <td class="num">${esc(h.karana || "—")}</td>
-      <td>${esc(h.festival_vrata || "—")}</td>
-      <td class="num">${esc(h.muhurat || "—")}</td>
+      <td class="num">${esc(h.masa || "-")}</td>
+      <td class="num">${esc(h.paksha || "-")}</td>
+      <td class="num">${esc(h.tithi || "-")}</td>
+      <td class="num">${esc(h.nakshatra || "-")}</td>
+      <td class="num">${esc(h.yoga || "-")}</td>
+      <td class="num">${esc(h.karana || "-")}</td>
+      <td>${esc(h.festival_vrata || "-")}</td>
+      <td class="num">${esc(h.muhurat || "-")}</td>
       <td>
         <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
         <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
@@ -219,14 +219,14 @@ window.printHolidays = function () {
     <tr>
       <td>${window.UI.fmtDay(h.date)}</td>
       <td>${esc(h.name)}</td>
-      <td class="num">${esc(h.masa || "—")}</td>
-      <td class="num">${esc(h.paksha || "—")}</td>
-      <td class="num">${esc(h.tithi || "—")}</td>
-      <td class="num">${esc(h.nakshatra || "—")}</td>
-      <td class="num">${esc(h.yoga || "—")}</td>
-      <td class="num">${esc(h.karana || "—")}</td>
-      <td>${esc(h.festival_vrata || "—")}</td>
-      <td class="num">${esc(h.muhurat || "—")}</td>
+      <td class="num">${esc(h.masa || "-")}</td>
+      <td class="num">${esc(h.paksha || "-")}</td>
+      <td class="num">${esc(h.tithi || "-")}</td>
+      <td class="num">${esc(h.nakshatra || "-")}</td>
+      <td class="num">${esc(h.yoga || "-")}</td>
+      <td class="num">${esc(h.karana || "-")}</td>
+      <td>${esc(h.festival_vrata || "-")}</td>
+      <td class="num">${esc(h.muhurat || "-")}</td>
     </tr>
   `).join("");
   const printWindow = window.open("", "_blank");

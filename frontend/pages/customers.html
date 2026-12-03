@@ -337,10 +337,10 @@
       const st = await window.UI.api("/customers/" + id + "/statement");
       const rows = (st.challans || []).map(c =>
         `<tr><td>${esc(c.challan_number || "—")}</td>` +
-        `<td>${window.UI.dateWithTime(c.challan_date, c.challan_date)}</td>` +
-        `<td class="num">₹ ${esc(c.total)}</td>` +
-        `<td class="num">₹ ${esc(c.paid)}</td>` +
-        `<td class="num">₹ ${esc(c.outstanding)}</td>` +
+        `<td>${window.UI.dateWithTime(c.date, c.date)}</td>` +
+        `<td class="num">₹ ${esc(c.total_amount || 0)}</td>` +
+        `<td class="num">₹ ${esc(((c.total_amount || 0) - (c.outstanding || 0)).toFixed(2))}</td>` +
+        `<td class="num">₹ ${esc(c.outstanding || 0)}</td>` +
         `<td class="num">${c.age_days} days</td></tr>`).join("");
       const ag = st.aging || {};
       el.innerHTML =

@@ -326,6 +326,7 @@ def record_advance(payload: dict, request: Request, db: Session = Depends(get_db
             employee_id=employee_id,
             given_date=datetime.fromisoformat(date_str),
             advance_amount=amount,
+            outstanding=amount,
         )
         db.add(adv)
         _audit(db, request, "employees", "advance_create", record=adv, record_type="employee_advance", new_values={"employee_id": employee_id, "amount": float(amount)})

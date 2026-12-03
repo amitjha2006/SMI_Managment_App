@@ -12,11 +12,18 @@ from backend.app.models import (
     Deduction,
     Employee,
     EmployeeAdvance,
+    EmployeeAllowance,
     Leave,
     SalaryPayment,
 )
 from backend.app.models.employee import EmployeeStatus, EmployeeType
-from backend.app.schemas import EmployeeCreate, EmployeeSchema, EmployeeUpdate
+from backend.app.schemas import (
+    EmployeeAllowanceCreate,
+    EmployeeAllowanceSchema,
+    EmployeeCreate,
+    EmployeeSchema,
+    EmployeeUpdate,
+)
 from backend.app.core.shared import (
     _audit,
     _change_reason,
@@ -180,16 +187,37 @@ def record_attendance(payload: dict, request: Request, db: Session = Depends(get
     employee_id = (payload or {}).get("employee_id")
     date_str = (payload or {}).get("date")
     status = (payload or {}).get("status")
+    check_in = (payload or {}).get("check_in") or None
+    check_out = (payload or {}).get("check_out") or None
     if not employee_id or not date_str or not status:
         raise HTTPException(status_code=400, detail="employee_id, date, status required")
     from datetime import datetime
+
+    def _hours_between(ci, co):
+        if not ci or not co:
+            return 0
+        try:
+            hi, mi = (int(x) for x in ci.split(":"))
+            ho, mo = (int(x) for x in co.split(":"))
+            minutes = (ho * 60 + mo) - (hi * 60 + mi)
+            if minutes < 0:
+                minutes += 24 * 60  # overnight shift
+            return round(minutes / 60, 2)
+        except (ValueError, AttributeError):
+            return 0
+
     att = Attendance(
         employee_id=employee_id,
         date=datetime.fromisoformat(date_str).date(),
         status=status,
+        check_in=check_in,
+        check_out=check_out,
+        hours_worked=_hours_between(check_in, check_out),
     )
     db.add(att)
-    _audit(db, request, "employees", "attendance_create", record=att, record_type="attendance", new_values={"employee_id": employee_id, "date": date_str, "status": status})
+    _audit(db, request, "employees", "attendance_create", record=att, record_type="attendance",
+           new_values={"employee_id": employee_id, "date": date_str, "status": status,
+                       "check_in": check_in, "check_out": check_out, "hours_worked": att.hours_worked})
     db.commit()
     return {"status": "recorded", "id": att.id}
 
@@ -236,6 +264,36 @@ def record_leave(payload: dict, request: Request, db: Session = Depends(get_db))
     _audit(db, request, "employees", "leave_create", record=leave, record_type="leave", new_values={"employee_id": employee_id, "leave_type": leave_type})
     db.commit()
     return {"status": "recorded", "id": leave.id}
+
+
+@router.post("/leaves/{leave_id}/decide")
+def decide_leave(
+    leave_id: int,
+    payload: dict,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Approve or reject a pending leave request. Sets status, approved_by,
+    approved_at (IST). Refuses non-pending leaves."""
+    leave = db.query(Leave).filter(Leave.id == leave_id).first()
+    if not leave:
+        raise HTTPException(status_code=404, detail="Leave not found")
+    decision = (payload or {}).get("decision")
+    if decision not in ("approved", "rejected"):
+        raise HTTPException(status_code=400, detail="decision must be 'approved' or 'rejected'")
+    if leave.status != "pending":
+        raise HTTPException(status_code=409, detail="Leave already decided")
+    user, _role = _request_user_and_role(db, request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    leave.status = decision
+    leave.approved_by = user.id
+    leave.approved_at = _ist_wall()
+    _audit(db, request, "employees", "leave_decide", record=leave, record_type="leave",
+           new_values={"status": decision, "approved_by": user.id})
+    db.commit()
+    db.refresh(leave)
+    return {"status": "recorded", "id": leave.id, "decision": leave.status}
 
 
 # Advances
@@ -304,6 +362,52 @@ def record_deduction(payload: dict, request: Request, db: Session = Depends(get_
         raise HTTPException(status_code=500, detail=f"Failed to record deduction: {str(e)}")
 
 
+# Allowances
+@router.get("/employee-allowances")
+def list_allowances(employee_id: int | None = None, db: Session = Depends(get_db)):
+    q = db.query(EmployeeAllowance)
+    if employee_id:
+        q = q.filter(EmployeeAllowance.employee_id == employee_id)
+    return q.order_by(EmployeeAllowance.effective_from.desc()).all()
+
+
+@router.post("/employee-allowances", response_model=EmployeeAllowanceSchema)
+def create_allowance(payload: dict, request: Request, db: Session = Depends(get_db)):
+    try:
+        employee_id = (payload or {}).get("employee_id")
+        amount = (payload or {}).get("amount")
+        effective_from = (payload or {}).get("effective_from")
+        if not employee_id or amount is None or not effective_from:
+            raise HTTPException(status_code=400, detail="employee_id, amount, effective_from required")
+        emp = db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        al = EmployeeAllowance(
+            employee_id=employee_id,
+            amount=amount,
+            type=(payload or {}).get("type") or "fixed",
+            effective_from=datetime.fromisoformat(effective_from),
+            effective_to=datetime.fromisoformat((payload or {}).get("effective_to")) if (payload or {}).get("effective_to") else None,
+            notes=(payload or {}).get("notes"),
+        )
+        db.add(al)
+        _audit(db, request, "employees", "allowance_create", record=al, record_type="employee_allowance",
+               new_values={"employee_id": employee_id, "amount": float(amount)})
+        db.commit()
+        db.refresh(al)
+        return al
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to record allowance: {str(e)}")
+
+
+@router.get("/employees/{employee_id}/allowances")
+def list_allowances_for_employee(employee_id: int, db: Session = Depends(get_db)):
+    return list_allowances(employee_id, db)
+
+
 # Payroll
 @router.get("/payroll")
 def list_payroll(
@@ -327,23 +431,14 @@ def list_payroll(
 def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
     """Preview payroll for a period without creating records. Returns
     {period, lines: [...], totals: {net_pay}} matching the frontend payroll
-    preview contract."""
+    preview contract. Arithmetic is delegated to backend/app/services/payroll.py
+    so net is always computed, never typed."""
     from datetime import date, datetime
-    if period:
-        try:
-            period_start = datetime.strptime(period, "%Y-%m").date()
-        except ValueError:
-            raise HTTPException(status_code=400, detail="period must be YYYY-MM")
-    else:
-        today = _ist_wall().date()
-        period_start = date(today.year, today.month, 1)
-
-    if period_start.month == 12:
-        period_end = date(period_start.year + 1, 1, 1) - timedelta(days=1)
-    else:
-        period_end = date(period_start.year, period_start.month + 1, 1) - timedelta(days=1)
-
-    period_month = period_start.strftime("%Y-%m")
+    try:
+        period_month = _pay.normalise_period(period) if period else _pay.period_for_date()
+    except _pay.PayrollError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    period_start, period_end = _pay.period_bounds(period_month)
 
     employees = db.query(Employee).filter(
         Employee.status == EmployeeStatus.ACTIVE,
@@ -352,7 +447,15 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
 
     lines = []
     for emp in employees:
-        gross = float(emp.salary or 0)
+        basic = float(emp.salary or 0)
+
+        # Allowances effective at any point in the period.
+        emp_allowances = db.query(EmployeeAllowance).filter(
+            EmployeeAllowance.employee_id == emp.id,
+            EmployeeAllowance.effective_from <= period_end,
+            (EmployeeAllowance.effective_to == None) | (EmployeeAllowance.effective_to >= period_start),  # noqa: E711
+        ).all()
+        total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
 
         emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
@@ -365,12 +468,16 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
 
         emp_advances = db.query(EmployeeAdvance).filter(
             EmployeeAdvance.employee_id == emp.id,
-            EmployeeAdvance.given_date >= period_start,
-            EmployeeAdvance.given_date <= period_end,
+            EmployeeAdvance.outstanding > 0,
         ).all()
-        total_advances = sum(float(a.advance_amount or 0) for a in emp_advances)
+        total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
 
-        net_pay = gross - total_advances - total_deductions
+        # Formula: basic + allowances - deductions, then cap advance recovery
+        # so net never goes below zero.
+        computed = _pay.compute_net(basic, total_allowances, total_deductions)
+        recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
+        advance_recovered = float(recovery["advance_recovered"])
+        net_pay = float(computed["net_pay"]) - advance_recovered
 
         # Already-paid check
         already_paid = db.query(SalaryPayment).filter(
@@ -383,13 +490,16 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
             "employee_id": emp.id,
             "name": emp.name,
             "employee_code": emp.employee_id,
-            "basic": gross,
+            "designation": emp.designation,
+            "department": emp.department,
+            "basic": basic,
+            "allowances": total_allowances,
             "deductions": total_deductions,
             "deduction_count": deduction_count,
-            "advance_outstanding_before": total_advances,
-            "advance_recovered": total_advances,
-            "advance_carry_forward": total_advances > 0,
-            "advance_outstanding_after": total_advances,
+            "advance_outstanding_before": total_advances_outstanding,
+            "advance_recovered": advance_recovered,
+            "advance_carry_forward": recovery["carry_forward"],
+            "advance_outstanding_after": float(recovery["advance_outstanding_after"]),
             "net_pay": net_pay,
             "attendance": {
                 "marked_days": 0,
@@ -413,29 +523,19 @@ def payroll_preview(period: str | None = None, db: Session = Depends(get_db)):
 def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), period: str | None = None):
     """Run payroll for a period (admin/manager only). Reads period (YYYY-MM)
     as a query parameter and optional employee_ids from the body. Creates
-    SalaryPayment records. fall back to the current month if no period is given."""
+    SalaryPayment records. Arithmetic is delegated to backend/app/services/payroll.py.
+    fall back to the current month if no period is given."""
     payload = body or {}
     employee_ids = payload.get("employee_ids")  # optional: specific employees
-    
+
     # Period from query parameter or body
     if not period:
         period = payload.get("period")
-    
-    if period:
-        try:
-            period_start = datetime.strptime(period, "%Y-%m").date()
-        except ValueError:
-            raise HTTPException(status_code=400, detail="period must be YYYY-MM")
-    else:
-        today = _ist_wall().date()
-        period_start = date(today.year, today.month, 1)
-
-    if period_start.month == 12:
-        period_end = date(period_start.year + 1, 1, 1) - timedelta(days=1)
-    else:
-        period_end = date(period_start.year, period_start.month + 1, 1) - timedelta(days=1)
-
-    period_month = period_start.strftime("%Y-%m")
+    try:
+        period_month = _pay.normalise_period(period) if period else _pay.period_for_date()
+    except _pay.PayrollError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    period_start, period_end = _pay.period_bounds(period_month)
 
     # Already-paid employees for this period
     existing = db.query(SalaryPayment).filter(
@@ -454,7 +554,15 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
 
     created = []
     for emp in employees:
-        gross = float(emp.salary or 0)
+        basic = float(emp.salary or 0)
+
+        # Allowances effective at any point in the period.
+        emp_allowances = db.query(EmployeeAllowance).filter(
+            EmployeeAllowance.employee_id == emp.id,
+            EmployeeAllowance.effective_from <= period_end,
+            (EmployeeAllowance.effective_to == None) | (EmployeeAllowance.effective_to >= period_start),  # noqa: E711
+        ).all()
+        total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
 
         emp_deductions = db.query(Deduction).filter(
             Deduction.employee_id == emp.id,
@@ -466,25 +574,44 @@ def run_payroll(body: dict, request: Request, db: Session = Depends(get_db), per
 
         emp_advances = db.query(EmployeeAdvance).filter(
             EmployeeAdvance.employee_id == emp.id,
-            EmployeeAdvance.given_date >= period_start,
-            EmployeeAdvance.given_date <= period_end,
+            EmployeeAdvance.outstanding > 0,
         ).all()
-        total_advances = sum(float(a.advance_amount or 0) for a in emp_advances)
+        total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
 
-        net = gross - total_advances - total_deductions
+        # Formula: basic + allowances - deductions, then cap advance recovery
+        # so net never goes below zero.
+        computed = _pay.compute_net(basic, total_allowances, total_deductions)
+        recovery = _pay.plan_recovery(total_advances_outstanding, computed["net_pay"])
+        advance_recovered = float(recovery["advance_recovered"])
+        net_pay = float(computed["net_pay"]) - advance_recovered
 
         payment = SalaryPayment(
             employee_id=emp.id,
             payment_date=_ist_wall(),
             period_month=period_month,
-            basic_salary=gross,
-            allowances=0,
+            basic_salary=basic,
+            allowances=total_allowances,
             deductions=total_deductions,
-            advance_recovered=total_advances,
-            net_pay=net,
+            advance_recovered=advance_recovered,
+            net_pay=net_pay,
             payment_mode="bank",
         )
         db.add(payment)
+
+        # Mark deductions as applied so they are not double-counted next run.
+        for d in emp_deductions:
+            d.is_applied = True
+            d.applied_in = period_month
+
+        # Reduce advance outstanding by what was recovered this period.
+        remaining = advance_recovered
+        for a in emp_advances:
+            if remaining <= 0:
+                break
+            take = min(remaining, float(a.outstanding or 0))
+            a.outstanding = float(a.outstanding or 0) - take
+            remaining -= take
+
         created.append(payment)
 
     db.commit()

@@ -888,6 +888,8 @@ class EmployeeBase(BaseModel):
     address: str | None = Field(None)
     employee_type: EmployeeType = Field(...)
     status: EmployeeStatus = Field(default=EmployeeStatus.ACTIVE)
+    designation: str | None = Field(None, max_length=100)
+    department: str | None = Field(None, max_length=100)
     joining_date: datetime | None = Field(None)
     salary: Decimal = Field(0, ge=0)
     bank_account_no: str | None = Field(None, max_length=50)
@@ -917,6 +919,26 @@ class EmployeeUpdate(EmployeeBase):
 
 
 class EmployeeSchema(EmployeeBase):
+    id: int
+    created_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeAllowanceBase(BaseModel):
+    employee_id: int = Field(..., ge=1)
+    amount: Decimal = Field(0, ge=0)
+    type: str = Field("fixed", max_length=30)
+    effective_from: datetime
+    effective_to: datetime | None = None
+    notes: str | None = None
+
+
+class EmployeeAllowanceCreate(EmployeeAllowanceBase):
+    pass
+
+
+class EmployeeAllowanceSchema(EmployeeAllowanceBase):
     id: int
     created_at: datetime | None = None
 

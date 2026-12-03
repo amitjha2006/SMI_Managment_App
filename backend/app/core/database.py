@@ -245,6 +245,11 @@ def _ensure_columns():
         pending.append((table, "archived_at", "DATETIME"))
         pending.append((table, "archived_by", "INTEGER"))
         pending.append((table, "archive_reason", "TEXT"))
+    # Role/position on the employee master, alongside employee_type (full-time /
+    # part-time / contractor) and salary. Nullable: existing employees keep NULL
+    # until a profile is completed.
+    pending.append(("employees", "designation", "VARCHAR(100)"))
+    pending.append(("employees", "department", "VARCHAR(100)"))
     # GST rate per product, feeding the sales invoice (a tax document that
     # extracts GST from GST-inclusive challan amounts). NOT NULL DEFAULT 0 is
     # safe on existing rows: 0 means "not configured", and invoice creation

@@ -23,18 +23,20 @@
     if (!sorted || !sorted.length) {
       container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Phone</th><th>Type</th><th>Salary</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td colspan='7'>No employees found.</td></tr></tbody></table></div>";
     } else {
-      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("phone", "Phone")}${th("employee_type", "Type")}${th("salary", "Salary")}${th("status", "Status")}<th>Actions</th></tr></thead><tbody>`;
+      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("designation", "Designation")}${th("department", "Department")}${th("phone", "Phone")}${th("employee_type", "Type")}${th("salary", "Salary")}${th("status", "Status")}<th>Actions</th></tr></thead><tbody>`;
       sorted.forEach(e => {
         html += "<tr>" +
           `<td><button class="btn btn-sm btn-secondary" onclick="toggleEmpDetail(${e.id}, this)" title="Show more details">+</button></td>` +
           `<td>${esc(e.name || "")}</td>` +
+          `<td>${esc(e.designation || "—")}</td>` +
+          `<td>${esc(e.department || "—")}</td>` +
           `<td>${esc(e.phone || "—")}</td>` +
           `<td>${esc((e.employee_type || "").replace("_", " "))}</td>` +
           `<td>${window.UI.money(e.salary != null ? e.salary : "0")}</td>` +
           `<td>${esc(e.status || "—")}</td>` +
           `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewEmployee(${e.id})">View</button><button class="btn btn-sm btn-warn" onclick="editEmployee(${e.id})">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">Delete</button></span></td>` +
           "</tr>";
-        html += `<tr id="emp-detail-${e.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="6">${empDetailGrid(e)}</td></tr>`;
+        html += `<tr id="emp-detail-${e.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="8">${empDetailGrid(e)}</td></tr>`;
       });
       html += "</tbody></table></div>";
       container.innerHTML = html;
@@ -46,7 +48,8 @@
   function empDetailGrid(e) {
     const row = (k, v) => "<span style='color:var(--color-text-muted);'>" + k + "</span><span>" + esc(v == null || v === "" ? "—" : v) + "</span>";
     return "<div style='display:grid; grid-template-columns: 130px 1fr 130px 1fr; gap:4px 12px; padding:8px 0; font-size:13px;'>" +
-      row("Employee ID", e.employee_id) + row("Email", e.email) +
+      row("Employee ID", e.employee_id) + row("Designation", e.designation) +
+      row("Department", e.department) + row("Email", e.email) +
       row("Address", e.address) + "<span style='color:var(--color-text-muted);'>Joined</span><span>" + window.UI.dateWithTime(e.joining_date, e.created_at) + "</span>" +
       row("Bank A/c", e.bank_account_no) + row("IFSC", e.ifsc_code) +
       row("PAN", e.pan_no) + row("Aadhaar", e.aadhaar_no) +
@@ -70,7 +73,7 @@
   window.filterEmployees = function () {
     const q = (document.getElementById("emp-search").value || "").trim().toLowerCase();
     if (!q) { renderEmployeeTable(allEmployees); return; }
-    const filtered = allEmployees.filter(e => [e.name, e.phone, e.email, e.employee_type, e.status, e.employee_id]
+    const filtered = allEmployees.filter(e => [e.name, e.designation, e.department, e.phone, e.email, e.employee_type, e.status, e.employee_id]
       .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
     renderEmployeeTable(filtered);
   };
@@ -94,6 +97,8 @@
     document.getElementById("emp-phone").value = d.phone || "";
     document.getElementById("emp-email").value = d.email || "";
     document.getElementById("emp-type").value = d.employee_type || "full_time";
+    document.getElementById("emp-designation").value = d.designation || "";
+    document.getElementById("emp-department").value = d.department || "";
     document.getElementById("emp-join").value = d.joining_date ? new Date(d.joining_date).toISOString().slice(0, 10) : "";
     document.getElementById("emp-salary").value = (d.salary != null ? d.salary : 0);
     document.getElementById("emp-addr").value = d.address || "";
@@ -142,6 +147,8 @@
       phone: document.getElementById("emp-phone").value,
       email: document.getElementById("emp-email").value,
       employee_type: document.getElementById("emp-type").value,
+      designation: document.getElementById("emp-designation").value || null,
+      department: document.getElementById("emp-department").value || null,
       joining_date: document.getElementById("emp-join").value,
       salary: parseFloat(document.getElementById("emp-salary").value) || 0,
       address: document.getElementById("emp-addr").value,
@@ -197,6 +204,8 @@
         "<strong>Phone</strong><span>" + esc(d.phone || "—") + "</span>" +
         "<strong>Email</strong><span>" + esc(d.email || "—") + "</span>" +
         "<strong>Type</strong><span>" + esc((d.employee_type || "").replace("_", " ")) + "</span>" +
+        "<strong>Designation</strong><span>" + esc(d.designation || "—") + "</span>" +
+        "<strong>Department</strong><span>" + esc(d.department || "—") + "</span>" +
         "<strong>Status</strong><span>" + esc(d.status || "—") + "</span>" +
         "<strong>Joined</strong><span>" + window.UI.dateWithTime(d.joining_date, d.created_at) + "</span>" +
         "<strong>Salary</strong><span>" + window.UI.money(d.salary != null ? d.salary : "0") + "</span>" +

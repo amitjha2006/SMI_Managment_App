@@ -40,6 +40,8 @@ class Employee(Base):
     address = Column(Text, nullable=True)
     employee_type = Column(SQLEnum(EmployeeType), nullable=False)
     status = Column(SQLEnum(EmployeeStatus), default=EmployeeStatus.ACTIVE)
+    designation = Column(String(100), nullable=True)
+    department = Column(String(100), nullable=True)
     joining_date = Column(DateTime(timezone=True), nullable=True)
     salary = Column(Numeric(15, 2), default=0)
     bank_account_no = Column(String(50), nullable=True)
@@ -65,6 +67,7 @@ class Employee(Base):
         "EmployeeAdvance", back_populates="employee", cascade="all, delete-orphan"
     )
     deductions = relationship("Deduction", back_populates="employee", cascade="all, delete-orphan")
+    allowances = relationship("EmployeeAllowance", back_populates="employee", cascade="all, delete-orphan")
 
 
 class Attendance(Base):
@@ -194,3 +197,25 @@ class Deduction(Base):
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     employee = relationship("Employee", back_populates="deductions")
+
+
+class EmployeeAllowance(Base):
+    """A recurring or one-off allowance paid to one employee (e.g. transport,
+    house rent, attendance bonus). `effective_from`/`effective_to` define the
+    window in which it applies to payroll; rows outside the window are ignored
+    by the payroll run, so an allowance can be pre-dated or ended without
+    deleting history."""
+
+    __tablename__ = "employee_allowances"
+
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False)
+    amount = Column(Numeric(15, 2), default=0, nullable=False)
+    type = Column(String(30), nullable=False, default="fixed")  # fixed | variable
+    effective_from = Column(DateTime(timezone=True), nullable=False)
+    effective_to = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    employee = relationship("Employee", back_populates="allowances")

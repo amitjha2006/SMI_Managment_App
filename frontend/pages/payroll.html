@@ -31,6 +31,7 @@
             <tr>
               <th>Employee</th>
               <th class="num">Salary (₹)</th>
+              <th class="num">Allowances (₹)</th>
               <th class="num">Deductions (₹)</th>
               <th class="num">Advance out (₹)</th>
               <th class="num">Advance recovered (₹)</th>
@@ -78,6 +79,8 @@
         <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Attendance</h4>
         <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <input type="date" id="pe-att-date" style="padding:5px 8px;" />
+          <input type="time" id="pe-att-checkin" style="padding:5px 8px;" placeholder="Check-in" />
+          <input type="time" id="pe-att-checkout" style="padding:5px 8px;" placeholder="Check-out" />
           <select id="pe-att-status" style="padding:5px 8px;">
             <option value="present">Present</option>
             <option value="half_day">Half day</option>
@@ -249,6 +252,7 @@
         <tr${l.already_paid ? ' style="opacity:.6"' : ""}>
           <td>${esc(l.name)}<div style="font-size:11px; color:var(--color-text-muted);">${esc(l.employee_code || "")}</div></td>
           <td class="num">${window.UI.money(l.basic)}</td>
+          <td class="num">${window.UI.money(l.allowances)}</td>
           <td class="num">${window.UI.money(l.deductions)}${l.deduction_count
             ? `<div style="font-size:11px; color:var(--color-text-muted);">${l.deduction_count} item(s)</div>` : ""}</td>
           <td class="num">${window.UI.money(l.advance_outstanding_before)}</td>
@@ -351,9 +355,16 @@
       try {
         const r = await window.UI.api(`/employees/${id}/attendance`, {
           method: "POST",
-          body: { date, status: document.getElementById("pe-att-status").value },
+          body: {
+            date,
+            status: document.getElementById("pe-att-status").value,
+            check_in: document.getElementById("pe-att-checkin").value || null,
+            check_out: document.getElementById("pe-att-checkout").value || null,
+          },
         });
         setMsg("pe-msg", r.created ? "Marked." : "Updated that day.");
+        document.getElementById("pe-att-checkin").value = "";
+        document.getElementById("pe-att-checkout").value = "";
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not mark attendance", true); }
     };

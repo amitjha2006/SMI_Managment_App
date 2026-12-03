@@ -269,7 +269,7 @@
 </style>
 
 <div id="customize-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:200; align-items:center; justify-content:center; padding:24px;">
-  <div class="dlg-box" style="background:#fff; border-radius:8px; padding:28px; width:100%; max-width:420px; max-height:80vh; overflow:auto; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+  <div class="dlg-box" style="background:var(--color-surface, #fff); border-radius:8px; padding:28px; width:100%; max-width:420px; max-height:80vh; overflow:auto; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
     <h3 data-drag-handle style="display:block; margin-bottom:4px; font-size:18px;">⚙ Customize Dashboard</h3>
     <p style="font-size:12px; color:var(--color-text-muted); margin-bottom:14px;">Choose what you see. Saved per user.</p>
     <div id="customize-list" style="display:flex; flex-direction:column; gap:8px; font-size:14px;"></div>
@@ -1317,10 +1317,9 @@ async function loadSalesTrend(range) {
     const vals = d.totals || [];
     const expVals = d.expenses || vals.map(() => 0);
     const costVals = d.material_cost || vals.map(() => 0);
-    // Profit = sales minus material consumed, drawn only when consumption
-    // data exists (otherwise the line would sit at sales and mislead).
-    const hasCost = costVals.some(v => v > 0);
-    const profitVals = hasCost ? vals.map((v, i) => v - (costVals[i] || 0)) : [];
+    // Profit = sales minus material consumed. Cost defaults to 0 when no
+    // consumption movements exist, so the green profit line still shows.
+    const profitVals = vals.map((v, i) => v - (costVals[i] || 0));
     const labels = d.labels || [];
     if (!vals.some(v => v > 0) && !expVals.some(v => v > 0)) {
       svg.style.display = "none";
@@ -1330,8 +1329,7 @@ async function loadSalesTrend(range) {
     svg.style.display = "block";
     empty.style.display = "none";
     const legend = document.getElementById("sales-legend");
-    if (legend) legend.innerHTML = `<span style="color:#008078;">●</span> Sales <span style="color:#e8730c;">●</span> Expenses` +
-      (hasCost ? ` <span style="color:#047857;">●</span> Profit` : ``);
+    if (legend) legend.innerHTML = `<span style="color:#008078;">●</span> Sales <span style="color:#e8730c;">●</span> Expenses <span style="color:#047857;">●</span> Profit`;
     drawLineChart(svg, labels, vals, expVals, profitVals);
   } catch (e) {
     console.error("Sales trend", e);

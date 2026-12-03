@@ -550,10 +550,13 @@ list_attendance = employees.list_attendance
 record_attendance = employees.record_attendance
 list_leaves = employees.list_leaves
 record_leave = employees.record_leave
+decide_leave = employees.decide_leave
 list_advances = employees.list_advances
 record_advance = employees.record_advance
 list_deductions = employees.list_deductions
 record_deduction = employees.record_deduction
+list_allowances = employees.list_allowances
+create_allowance = employees.create_allowance
 list_payroll = employees.list_payroll
 archive_payroll_payment = employees.archive_payroll_payment
 

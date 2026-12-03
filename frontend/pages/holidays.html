@@ -110,27 +110,29 @@
 </div>
 
 <script>
-(function(){
-  const esc = s => String(s == null ? "" : s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-  const setMsg = (id, text, bad) => {
-    const el = document.getElementById(id);
-    el.textContent = text;
-    el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
-  };
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;");
+const setMsg = (id, text, bad) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
+};
 
-  const today = new Date();
-  document.getElementById("hol-year").value = today.getFullYear();
-  document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
-
-  // Sort/filter state
-  let holSortKey = null;
-  let holSortDir = 1;
-  let holSearch = "";
-  window.__holList = [];
+// Sort/filter state
+let holSortKey = null;
+let holSortDir = 1;
+let holSearch = "";
+window.__holList = [];
 
   window.loadHolidays = async function () {
+    const today = new Date();
+    const elYear = document.getElementById("hol-year");
+    const elDate = document.getElementById("hol-date");
+    if (elYear) elYear.value = today.getFullYear();
+    if (elDate) elDate.value = today.toISOString().slice(0, 10);
+
     try {
       if (!window.UI || !window.UI.api) {
         setMsg("hol-msg", "window.UI.api not available", true);
@@ -203,7 +205,7 @@
   window.openHolForm = function () {
     document.getElementById("hol-id").value = "";
     document.getElementById("hol-form").reset();
-    document.getElementById("hol-date").value = today.toISOString().slice(0, 10);
+    document.getElementById("hol-date").value = new Date().toISOString().slice(0, 10);
     document.getElementById("hol-recurrence").value = "yearly";
     document.getElementById("hol-is-auspicious").value = "false";
     document.getElementById("hol-modal-title").textContent = "Add Holiday";
@@ -362,11 +364,10 @@
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
-  };
+};
 
-  // Auto-load on page init
-  loadHolidays();
-})();
+// Auto-load on page init
+loadHolidays();
 </script>
 
 <style>

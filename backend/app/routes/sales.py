@@ -1934,7 +1934,7 @@ def analysis_export(
     db: Session = Depends(get_db),
 ):
     """Export all transactions as CSV."""
-    from datetime import datetime
+    from datetime import datetime, timedelta
     from backend.app.models import PurchaseInvoice, SalesChallan, ProductionEntry
 
     rows = []
@@ -1953,7 +1953,7 @@ def analysis_export(
     if to_date:
         q = q.filter(SalesChallan.challan_date <= datetime.fromisoformat(to_date).date())
     for ch in q.all():
-        rows.append(["Sale", ch.challan_number, ch.date, ch.customer.name if ch.customer else "", float(ch.total_price or 0)])
+        rows.append(["Sale", ch.challan_number, ch.challan_date, ch.customer.name if ch.customer else "", float(ch.total_price or 0)])
 
     q = db.query(ProductionEntry).filter(ProductionEntry.is_archived == False)  # noqa: E712
     if from_date:

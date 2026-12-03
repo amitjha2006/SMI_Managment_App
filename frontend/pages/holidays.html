@@ -110,6 +110,7 @@
 </div>
 
 <script>
+console.log("HOLIDAYS SCRIPT START");
 const esc = s => String(s == null ? "" : s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;");
@@ -368,6 +369,7 @@ window.__holList = [];
 
 // Auto-load on page init
 loadHolidays();
+console.log("HOLIDAYS SCRIPT END, loadHolidays defined:", typeof window.loadHolidays);
 </script>
 
 <style>

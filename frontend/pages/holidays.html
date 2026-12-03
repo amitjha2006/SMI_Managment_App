@@ -32,9 +32,8 @@
       <thead>
         <tr>
           <th>Date</th><th>Day</th><th>Name</th><th class="num">Masa</th><th class="num">Paksha</th>
-          <th class="num">Tithi</th><th class="num">Vaara</th><th class="num">Nakshatra</th>
-          <th class="num">Yoga</th><th class="num">Karana</th><th>Festival / Vrata</th>
-          <th>Muhurat</th><th></th>
+          <th class="num">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
+          <th class="num">Karana</th><th>Festival / Vrata</th><th>Muhurat</th><th></th>
         </tr>
       </thead>
       <tbody id="hol-rows"></tbody>
@@ -66,15 +65,6 @@
           <div class="form-group"><label>Tithi</label><input id="hol-tithi" placeholder="e.g. Pratipada" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Vaara</label>
-            <select id="hol-vaara" style="padding:5px 8px;">
-              <option value="">—</option>
-              <option value="Sunday">Sunday</option><option value="Monday">Monday</option>
-              <option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
-              <option value="Thursday">Thursday</option><option value="Friday">Friday</option>
-              <option value="Saturday">Saturday</option>
-            </select>
-          </div>
           <div class="form-group"><label>Nakshatra</label><input id="hol-nakshatra" placeholder="e.g. Ashwini" /></div>
           <div class="form-group"><label>Yoga</label><input id="hol-yoga" placeholder="e.g. Vishkamba" /></div>
           <div class="form-group"><label>Karana</label><input id="hol-karana" placeholder="e.g. Bava" /></div>
@@ -88,8 +78,6 @@
             </select>
           </div>
           <div class="form-group"><label>Recurrence</label><input id="hol-recurrence" value="yearly" /></div>
-          <div class="form-group"><label>Region</label><input id="hol-region" placeholder="e.g. National" /></div>
-        </div>
         <div class="form-group"><label>Notes</label><input id="hol-notes" /></div>
         <input type="hidden" id="hol-id" />
         <div style="display:flex; gap:10px; margin-top:16px;">
@@ -192,7 +180,6 @@
       document.getElementById("hol-masa").value = h.masa || "";
       document.getElementById("hol-paksha").value = h.paksha || "";
       document.getElementById("hol-tithi").value = h.tithi || "";
-      document.getElementById("hol-vaara").value = h.vaara || "";
       document.getElementById("hol-nakshatra").value = h.nakshatra || "";
       document.getElementById("hol-yoga").value = h.yoga || "";
       document.getElementById("hol-karana").value = h.karana || "";
@@ -200,7 +187,6 @@
       document.getElementById("hol-muhurat").value = h.muhurat || "";
       document.getElementById("hol-is-auspicious").value = String(h.is_auspicious);
       document.getElementById("hol-recurrence").value = h.recurrence || "yearly";
-      document.getElementById("hol-region").value = h.region || "";
       document.getElementById("hol-notes").value = h.notes || "";
       document.getElementById("hol-modal-title").textContent = "Edit Holiday";
       document.getElementById("hol-save-btn").textContent = "Update";
@@ -219,7 +205,6 @@
       masa: document.getElementById("hol-masa").value || null,
       paksha: document.getElementById("hol-paksha").value || null,
       tithi: document.getElementById("hol-tithi").value || null,
-      vaara: document.getElementById("hol-vaara").value || null,
       nakshatra: document.getElementById("hol-nakshatra").value || null,
       yoga: document.getElementById("hol-yoga").value || null,
       karana: document.getElementById("hol-karana").value || null,
@@ -227,7 +212,6 @@
       muhurat: document.getElementById("hol-muhurat").value || null,
       is_auspicious: document.getElementById("hol-is-auspicious").value === "true",
       recurrence: document.getElementById("hol-recurrence").value || "yearly",
-      region: document.getElementById("hol-region").value || null,
       notes: document.getElementById("hol-notes").value || null,
     };
     if (!payload.date || !payload.name) { setMsg("hol-form-msg", "Date and name are required.", true); return; }

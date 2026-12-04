@@ -49,6 +49,22 @@
   <p id="stat-error" role="status" style="grid-column:1/-1; margin:0; font-size:13px; color:var(--color-danger);"></p>
 </div>
 
+<!-- This Week's Holidays: 7 small horizontal day boxes in one row, placed directly below KPI stat cards -->
+<div class="card" id="holiday-widget-card" style="margin-bottom:16px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-weight:600;">📅 This Week's Holidays</span>
+      <button class="btn btn-sm btn-secondary" onclick="shiftHolidayWeek(-1)" title="Previous week">◀ Prev</button>
+      <span id="hol-week-range" style="font-size:12px; color:var(--color-text-muted); margin:0 6px;">Week</span>
+      <button class="btn btn-sm btn-secondary" onclick="shiftHolidayWeek(1)" title="Next week">Next ▶</button>
+    </div>
+    <a href="#/holidays" style="font-size:12px; color:var(--color-text-muted);">View all →</a>
+  </div>
+  <div id="holiday-list" style="display:flex; flex-wrap:wrap; gap:8px; font-size:13px;">
+    <p style="color:var(--color-text-muted);">Loading…</p>
+  </div>
+</div>
+
 <!-- Finished goods, counted in packets. A packet count is meaningless without
      the pack size beside it (45 packets of 50g is not 45 packets of 1kg), so
      the size is a column here rather than a footnote. The Packets/Weight
@@ -105,16 +121,6 @@
 <div class="card" style="margin-bottom:0;">
   <h3 style="margin-bottom:12px;">⚠️ Attention Required</h3>
   <div id="attention-list" style="display:flex; flex-direction:column; gap:12px; font-size:14px;">
-    <p style="color:var(--color-text-muted);">Loading…</p>
-  </div>
-</div>
-
-<div class="card" id="holiday-widget-card" style="margin-bottom:0;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <h3 style="margin:0;">📅 This Week's Holidays</h3>
-    <a href="#/holidays" style="font-size:12px; color:var(--color-text-muted);">View all →</a>
-  </div>
-  <div id="holiday-list" style="display:flex; flex-direction:column; gap:8px; font-size:14px;">
     <p style="color:var(--color-text-muted);">Loading…</p>
   </div>
 </div>
@@ -474,73 +480,117 @@
     }
   }
 
-  async function fetchHolidays() {
-    const box = document.getElementById("holiday-list");
-    if (!box) return;
-    try {
-      const data = await window.UI.api("/holidays");
-      const list = (data || []).filter(h => {
-        const d = new Date(h.date);
-        d.setHours(0, 0, 0, 0);
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const end = new Date(today); end.setDate(today.getDate() + 7);
-        return d >= today && d <= end;
-      });
-      if (!list.length) {
-        box.innerHTML = "<p style='color:var(--color-text-muted); font-style:italic;'>No holidays this week.</p>";
-        return;
-      }
-      list.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  // Week navigation state for holiday widget
+let holWeekOffset = 0;
 
-      // Fetch employees for assign dropdown
-      let emps = [];
-      try { emps = await window.UI.api("/employees") || []; } catch (e) { console.error("Load employees", e); }
-      const empOpts = emps.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+window.shiftHolidayWeek = function (delta) {
+  holWeekOffset += delta;
+  fetchHolidays();
+};
 
-      box.innerHTML = list.map(h => {
-        const d = new Date(h.date);
-        const day = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
-        const fest = h.festival_vrata ? ` · ${esc(h.festival_vrata)}` : "";
+async function fetchHolidays() {
+  const box = document.getElementById("holiday-list");
+  const rangeEl = document.getElementById("hol-week-range");
+  if (!box) return;
+  try {
+    const data = await window.UI.api("/holidays");
+    const allHolidays = data || [];
+
+    // Compute week bounds based on offset
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const start = new Date(today); start.setDate(today.getDate() + holWeekOffset * 7);
+    const end = new Date(start); end.setDate(start.getDate() + 6);
+    const mon = new Date(start); mon.setDate(start.getDate() - start.getDay()); // Sunday start
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+
+    const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+    const pastelColors = ["#b8e598", "#ffd89b", "#a8e6cf", "#d7bde2", "#aed6f1", "#ffc0cb", "#e1bee7"];
+
+    // Build holiday map by ISO date string
+    const holByDate = {};
+    for (const h of allHolidays) {
+      const iso = h.date ? String(h.date).slice(0, 10) : "";
+      if (iso) holByDate[iso] = h;
+    }
+
+    // Update week range label
+    const startLabel = `${mon.getDate()} ${monthNames[mon.getMonth()]} ${mon.getFullYear()}`;
+    const endLabel = `${sun.getDate()} ${monthNames[sun.getMonth()]} ${sun.getFullYear()}`;
+    if (rangeEl) rangeEl.textContent = `${startLabel} – ${endLabel}`;
+
+    // Fetch employees for assign dropdown
+    let emps = [];
+    try { emps = await window.UI.api("/employees") || []; } catch (e) { console.error("Load employees", e); }
+    const empOpts = emps.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+
+    const boxes = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(mon); d.setDate(mon.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const h = holByDate[iso];
+      const dayName = dayNames[d.getDay()];
+      const dateStr = `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+      const color = pastelColors[i % pastelColors.length];
+      const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+
+      let content = "";
+      if (h) {
+        const fest = h.festival_vrata ? `<div style="font-size:11px; color:var(--color-text-muted); margin-top:2px;">· ${esc(h.festival_vrata)}</div>` : "";
         const ausp = h.is_auspicious ? " <span style='color:var(--color-success);'>✦</span>" : "";
-        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface); gap:8px;">
-          <div style="flex:1; min-width:0;">
-            <span style="font-weight:600; display:block;">${day}, ${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}</span>
-            <span style="font-size:12px; color:var(--color-text-muted);">${esc(h.name)}${ausp}${fest}</span>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <select id="eh-emp-${h.id}" style="padding:3px 6px; font-size:12px;">
+        content = `
+          <div style="font-size:11px; font-weight:600; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(h.name)}${ausp}</div>
+          ${fest}
+          <div style="display:flex; gap:4px; align-items:center; margin-top:6px;">
+            <select id="eh-emp-${h.id}" style="padding:2px 5px; font-size:11px; flex:1;">
               <option value="">Employee</option>
               ${empOpts}
             </select>
-            <button class="btn btn-sm btn-primary" onclick="assignDashboardHoliday(${h.id})" style="padding:3px 8px; font-size:12px;">Assign</button>
-            <span id="eh-msg-${h.id}" style="font-size:11px;"></span>
+            <button class="btn btn-sm btn-primary" onclick="assignDashboardHoliday(${h.id})" style="padding:2px 6px; font-size:11px;">Assign</button>
+            <span id="eh-msg-${h.id}" style="font-size:10px; margin-left:4px;"></span>
           </div>
-        </div>`;
-      }).join("");
-    } catch (e) {
-      console.error("Holiday widget", e);
-      box.innerHTML = "<p style='color:var(--color-text-muted);'>Could not load holidays.</p>";
-    }
-  }
+        `;
+      } else {
+        content = `<div style="font-size:10px; color:var(--color-text-muted); margin-top:2px;">No holiday</div>`;
+      }
 
-  window.assignDashboardHoliday = async function (holidayId) {
-    const empSel = document.getElementById("eh-emp-" + holidayId);
-    const msgEl = document.getElementById("eh-msg-" + holidayId);
-    const empId = empSel ? parseInt(empSel.value) : 0;
-    if (!empId) { msgEl.textContent = "Select employee."; msgEl.style.color = "var(--color-danger)"; return; }
-    try {
-      await window.UI.api("/employee-holidays", {
-        method: "POST",
-        body: { employee_id: empId, holiday_id: holidayId },
-      });
-      msgEl.textContent = "Assigned.";
-      msgEl.style.color = "var(--color-success)";
-      empSel.value = "";
-    } catch (e) {
-      msgEl.textContent = e.message || "Failed to assign.";
-      msgEl.style.color = "var(--color-danger)";
+      boxes.push(`
+        <div style="border:1px solid var(--color-border); border-radius:6px; background:${color}; padding:6px 8px; min-width:110px; flex:1; display:flex; flex-direction:column; gap:2px;">
+          <div style="font-size:10px; font-weight:600; text-transform:uppercase; color:var(--color-text-muted);">${dayName}</div>
+          <div style="font-size:11px; font-weight:600;">${dateStr}</div>
+          <div style="border-top:1px solid rgba(0,0,0,0.1); margin-top:4px; padding-top:4px; flex:1;">
+            ${content}
+          </div>
+        </div>
+      `);
     }
-  };
+
+    box.innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:8px;">${boxes.join("")}</div>`;
+  } catch (e) {
+    console.error("Holiday widget", e);
+    box.innerHTML = "<p style='color:var(--color-text-muted);'>Could not load holidays.</p>";
+  }
+}
+
+window.assignDashboardHoliday = async function (holidayId) {
+  const empSel = document.getElementById("eh-emp-" + holidayId);
+  const msgEl = document.getElementById("eh-msg-" + holidayId);
+  const empId = empSel ? parseInt(empSel.value) : 0;
+  if (!empId) { msgEl.textContent = "Select employee."; msgEl.style.color = "var(--color-danger)"; return; }
+  try {
+    await window.UI.api("/employee-holidays", {
+      method: "POST",
+      body: { employee_id: empId, holiday_id: holidayId },
+    });
+    msgEl.textContent = "Assigned.";
+    msgEl.style.color = "var(--color-success)";
+    empSel.value = "";
+  } catch (e) {
+    msgEl.textContent = e.message || "Failed to assign.";
+    msgEl.style.color = "var(--color-danger)";
+  }
+};
 
   /* Auto-refresh status, driven by App.
      Shown because a dashboard that quietly stops updating looks identical to

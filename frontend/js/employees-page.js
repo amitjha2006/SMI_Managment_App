@@ -278,6 +278,14 @@
   // --- Employee Holidays ---
   let allHolidays = [];
 
+  function canManageEmpHolidays() {
+    try {
+      const me = window.Auth ? window.Auth.getUser() : null;
+      const role = String((me && me.role) || "");
+      return role === "admin" || role === "hr";
+    } catch (e) { return false; }
+  }
+
   async function loadEmpDropdown() {
     try {
       const emps = await window.UI.api("/employees");
@@ -293,8 +301,7 @@
       allHolidays = await window.UI.api("/holidays");
       const sel = document.getElementById("eh-holiday");
       if (!sel) return;
-      sel.innerHTML = '<option value="">Select holiday</option>' +
-        allHolidays.map(h => `<option value="${h.id}">${window.UI.fmtDay(h.date)} - ${h.name}</option>`).join("");
+      sel.innerHTML = allHolidays.map(h => `<option value="${h.id}">${window.UI.fmtDay(h.date)} - ${h.name}</option>`).join("");
     } catch (e) { console.error("Load holidays", e); }
   }
 
@@ -319,16 +326,20 @@
 
   window.assignHolidayToEmp = async function () {
     const empId = document.getElementById("eh-emp").value;
-    const holId = document.getElementById("eh-holiday").value;
+    const sel = document.getElementById("eh-holiday");
+    const holIds = Array.from(sel.selectedOptions).map(o => parseInt(o.value));
     const msg = document.getElementById("eh-msg");
-    if (!empId || !holId) { msg.textContent = "Select employee and holiday."; msg.style.color = "var(--color-danger)"; return; }
+    if (!empId || !holIds.length) { msg.textContent = "Select employee and at least one holiday."; msg.style.color = "var(--color-danger)"; return; }
     try {
-      await window.UI.api("/employee-holidays", {
-        method: "POST",
-        body: { employee_id: parseInt(empId), holiday_id: parseInt(holId) },
-      });
-      msg.textContent = "Holiday assigned.";
+      for (const holId of holIds) {
+        await window.UI.api("/employee-holidays", {
+          method: "POST",
+          body: { employee_id: parseInt(empId), holiday_id: holId },
+        });
+      }
+      msg.textContent = holIds.length === 1 ? "Holiday assigned." : `${holIds.length} holidays assigned.`;
       msg.style.color = "var(--color-success)";
+      sel.selectedIndex = -1;
       await loadEmpHolidays();
     } catch (e) { msg.textContent = e.message || "Failed to assign."; msg.style.color = "var(--color-danger)"; }
   };
@@ -344,4 +355,14 @@
   // Load employee dropdown on page load
   loadEmpDropdown();
   loadHolidayDropdown();
+
+  // Show/hide assign-holiday card based on role
+  const ehCard = document.getElementById("eh-card");
+  if (ehCard) {
+    if (canManageEmpHolidays()) {
+      ehCard.style.display = "";
+    } else {
+      ehCard.style.display = "none";
+    }
+  }
 })();

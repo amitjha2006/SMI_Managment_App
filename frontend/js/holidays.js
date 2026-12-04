@@ -13,6 +13,7 @@ const setMsg = (id, text, bad) => {
 let holSortKey = null;
 let holSortDir = 1;
 let holSearch = "";
+let holAssignments = {}; // holiday_id -> {id, employee_id, employee_name}
 window.__holList = [];
 
 window.loadHolidays = async function () {
@@ -38,6 +39,17 @@ window.loadHolidays = async function () {
     holSortDir = 1;
     holSearch = "";
     document.getElementById("hol-search").value = "";
+    // Fetch employee-holiday assignments for the Assigned To column
+    try {
+      const eh = await window.UI.api("/employee-holidays") || [];
+      holAssignments = {};
+      for (const e of eh) {
+        if (e.holiday_id) holAssignments[e.holiday_id] = e;
+      }
+    } catch (e) {
+      holAssignments = {};
+      console.error("Load employee-holidays", e);
+    }
     renderHolidays(list || []);
     setMsg("hol-msg", (list || []).length + " holiday(s) loaded.");
   } catch (e) {
@@ -82,9 +94,11 @@ function renderHolidays(list) {
       <td class="num">${esc(h.karana || "-")}</td>
       <td>${esc(h.festival_vrata || "-")}</td>
       <td class="num">${esc(h.muhurat || "-")}</td>
+      <td class="num">${esc((holAssignments[h.id] && holAssignments[h.id].employee_name) || "-")}</td>
       <td>
         <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
         <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
+        ${holAssignments[h.id] ? `<button class="btn btn-sm btn-danger" onclick="unassignHolidayFromEmployee(${holAssignments[h.id].id})" title="Unassign">Unassign</button>` : ""}
       </td>
     </tr>`).join("");
 }
@@ -177,6 +191,15 @@ window.deleteHoliday = async function (id) {
   } catch (e) { setMsg("hol-msg", e.message || "Could not delete holiday", true); }
 };
 
+window.unassignHolidayFromEmployee = async function (ehId) {
+  if (!confirm("Unassign this holiday from the employee?")) return;
+  try {
+    await window.UI.api("/employee-holidays/" + ehId, { method: "DELETE" });
+    await loadHolidays();
+    setMsg("hol-msg", "Holiday unassigned from employee.");
+  } catch (e) { setMsg("hol-msg", e.message || "Could not unassign holiday", true); }
+};
+
 window.exportHolidays = function () {
   const list = window.__holList || [];
   if (!list.length) { setMsg("hol-msg", "No data to export", true); return; }
@@ -193,6 +216,7 @@ window.exportHolidays = function () {
     Karana: h.karana,
     FestivalVrata: h.festival_vrata,
     Muhurat: h.muhurat,
+    AssignedTo: (holAssignments[h.id] && holAssignments[h.id].employee_name) || "",
     Region: h.region,
     Notes: h.notes,
   }));
@@ -227,6 +251,7 @@ window.printHolidays = function () {
       <td class="num">${esc(h.karana || "-")}</td>
       <td>${esc(h.festival_vrata || "-")}</td>
       <td class="num">${esc(h.muhurat || "-")}</td>
+      <td class="num">${esc((holAssignments[h.id] && holAssignments[h.id].employee_name) || "-")}</td>
     </tr>
   `).join("");
   const printWindow = window.open("", "_blank");
@@ -243,7 +268,7 @@ window.printHolidays = function () {
     <h2>Holiday Calendar</h2>
     <table>
       <thead><tr>
-        <th>Date</th><th>Day</th><th>Name</th><th>Masa</th><th>Paksha</th><th>Tithi</th><th>Vaara</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Festival/Vrata</th><th>Muhurat</th>
+        <th>Date</th><th>Day</th><th>Name</th><th>Masa</th><th>Paksha</th><th>Tithi</th><th>Vaara</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Festival/Vrata</th><th>Muhurat</th><th>Assigned To</th>
       </tr></thead>
       <tbody>${printable}</tbody>
     </table>

@@ -9,7 +9,7 @@ all, behaviour is exactly what it is now.
 
 from backend.app.models.user import RolePermission
 
-ROLES = ["admin", "manager", "data_entry", "viewer", "challan_entry"]
+ROLES = ["admin", "manager", "data_entry", "viewer", "challan_entry", "hr"]
 
 # Centralized admin-only route prefixes (used by rbac_guard in main.py)
 # Adding a new admin-only route: add its prefix here.
@@ -26,7 +26,7 @@ ADMIN_ONLY_PREFIXES = (
 # the app behaves. challan_entry is deliberately NOT in ALL: its middleware
 # allowlist is far stricter than "can read", and the matrix must not claim
 # otherwise.
-ALL = {"admin": True, "manager": True, "data_entry": True, "viewer": True}
+ALL = {"admin": True, "manager": True, "data_entry": True, "viewer": True, "hr": True}
 
 # name, module, action, description, {role: default}  # noqa: ERA001 - tuple shape doc
 PERMISSIONS = [
@@ -147,7 +147,23 @@ PERMISSIONS = [
         "employees",
         "manage",
         "Manage employees, attendance and salary",
-        {"admin": True, "manager": True, "data_entry": True},
+        {"admin": True, "manager": True, "data_entry": True, "hr": True},
+    ),
+    # Employee-holiday assignment: HR and admin assign holidays to employees.
+    # All viewing roles can see assignments; challan_entry excluded.
+    (
+        "employee_holidays.view",
+        "employee_holidays",
+        "view",
+        "View holiday assignments to employees",
+        dict(ALL, challan_entry=True),
+    ),
+    (
+        "employee_holidays.manage",
+        "employee_holidays",
+        "manage",
+        "Assign and remove holidays for employees",
+        {"admin": True, "hr": True},
     ),
     # Payroll is separated from employees.manage on purpose: that permission
     # covers the employee master and attendance, which data entry legitimately

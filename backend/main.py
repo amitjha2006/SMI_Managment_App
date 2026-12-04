@@ -729,6 +729,9 @@ async def rbac_guard(request, call_next):
                 perm = "payroll.manage"
             elif "/advances" in path or "/deductions" in path:
                 perm = "payroll.manage"
+            elif path in ("/employee-holidays",) or path.startswith("/employee-holidays/"):
+                if request.method in ("POST", "DELETE"):
+                    perm = "employee_holidays.manage"
             elif path.startswith("/products") and request.method in ("PUT", "PATCH"):
                 perm = "masters.manage"
             if perm and not allowed(perm):

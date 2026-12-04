@@ -564,7 +564,7 @@ async function fetchHolidays() {
       `);
     }
 
-    box.innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:8px;">${boxes.join("")}</div>`;
+    box.innerHTML = `<div style="display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto;">${boxes.join("")}</div>`;
   } catch (e) {
     console.error("Holiday widget", e);
     box.innerHTML = "<p style='color:var(--color-text-muted);'>Could not load holidays.</p>";

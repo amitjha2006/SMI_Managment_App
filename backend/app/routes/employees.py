@@ -138,7 +138,7 @@ def update_employee(employee_id: int, employee: dict, request: Request, db: Sess
                     detail=f"Employee ID '{data['employee_id']}' already exists",
                 )
     for field, value in data.items():
-        if value is not None:
+        if value is not None and value != "":
             if field == "joining_date" and isinstance(value, str):
                 value = datetime.fromisoformat(value).date() if value else None
             elif field == "employee_type" and isinstance(value, str):

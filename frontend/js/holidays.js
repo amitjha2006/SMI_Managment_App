@@ -254,5 +254,25 @@ window.printHolidays = function () {
   printWindow.print();
 };
 
+// Sort header click handlers
+document.querySelectorAll("#hol-table th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.getAttribute("data-sort");
+    if (holSortKey === key) {
+      holSortDir = -holSortDir;
+    } else {
+      holSortKey = key;
+      holSortDir = 1;
+    }
+    renderHolidays(window.__holList || []);
+  });
+});
+
+// Search filter
+document.getElementById("hol-search").addEventListener("input", (e) => {
+  holSearch = e.target.value.toLowerCase();
+  renderHolidays(window.__holList || []);
+});
+
 // Auto-load on page init
 loadHolidays();

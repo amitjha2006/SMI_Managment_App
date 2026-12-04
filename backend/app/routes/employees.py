@@ -78,6 +78,8 @@ def create_employee(employee: dict, request: Request, db: Session = Depends(get_
         bank_account_no=employee.get("bank_account_no"),
         ifsc_code=employee.get("ifsc_code"),
         salary=employee.get("salary") or 0,
+        designation=employee.get("designation"),
+        department=employee.get("department"),
         joining_date=datetime.fromisoformat(employee.get("joining_date")).date() if employee.get("joining_date") else None,
     )
     db.add(e)

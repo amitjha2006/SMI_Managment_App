@@ -1,11 +1,23 @@
-<!-- Holidays: company holiday calendar with week grid view. -->
+<!-- Holidays: company holiday calendar with full Hindu Panchanga details. -->
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
     <h2 style="font-size:18px; font-weight:600; margin:0;">Holiday Calendar</h2>
     <div style="display:flex; gap:8px; align-items:center;">
-      <button class="btn btn-secondary" onclick="holPrevWeek()" title="Previous week">&#9664;</button>
-      <button class="btn btn-secondary" onclick="holNextWeek()" title="Next week">&#9654;</button>
-      <span id="hol-week-range" style="font-weight:600; font-size:14px; white-space:nowrap;">Week</span>
+      <div class="form-group" style="margin:0;">
+        <label for="hol-year" style="font-size:11px;">Year</label>
+        <input type="number" id="hol-year" min="2020" max="2100" style="padding:5px 8px; width:80px;" />
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label for="hol-month" style="font-size:11px;">Month</label>
+        <select id="hol-month" style="padding:5px 8px;">
+          <option value="">All months</option>
+          <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+          <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+          <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+          <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" onclick="loadHolidays()">Load</button>
       <button class="btn btn-primary" onclick="openHolForm()">+ Add Holiday</button>
       <button class="btn btn-secondary" onclick="exportHolidays()">Export Excel</button>
       <button class="btn btn-secondary" onclick="printHolidays()">Print</button>
@@ -23,8 +35,17 @@
       <input type="text" id="hol-search" placeholder="Search by name, masa, tithi..." style="width:100%; padding:6px 8px; font-size:13px;" />
     </div>
   </div>
-  <div class="cal-wrap" id="hol-cal-wrap">
-    <div class="cal-grid" id="hol-cal-grid"></div>
+  <div class="table-wrap" id="hol-table-wrap">
+    <table id="hol-table">
+      <thead>
+        <tr>
+          <th class="num" data-sort="date">Date</th><th class="num" data-sort="day">Day</th><th>Name</th><th class="num" data-sort="masa">Masa</th><th class="num" data-sort="paksha">Paksha</th>
+          <th class="num" data-sort="tithi">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
+          <th class="num" data-sort="karana">Karana</th><th>Festival / Vrata</th><th class="num" data-sort="muhurat">Muhurat</th><th class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="hol-rows"></tbody>
+    </table>
   </div>
 </div>
 
@@ -91,107 +112,6 @@
 <script src="/frontend/js/holidays.js"></script>
 
 <style>
-  .cal-wrap { width: 100%; overflow-x: auto; }
-  .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 2px;
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
-    background: var(--color-surface);
-    min-width: 700px;
-  }
-  .cal-header {
-    display: contents;
-  }
-  .cal-day-head {
-    background: #0e7c74;
-    color: white;
-    font-weight: 600;
-    font-size: 12px;
-    text-align: center;
-    padding: 6px 4px;
-    border: 1px solid var(--color-border);
-  }
-  .cal-cell {
-    border: 1px solid var(--color-border);
-    padding: 6px 4px;
-    min-height: 90px;
-    position: relative;
-    background: var(--color-surface);
-    text-align: left;
-    vertical-align: top;
-    overflow: hidden;
-  }
-  .cal-cell.today { background: #e8f4f4; }
-  .cal-cell.other-month { color: var(--color-text-muted); background: #fafafa; }
-  .cal-cell.holiday { background: #fff3e0; border-left: 4px solid var(--color-success); }
-  .cal-cell.holiday.today { background: #ffe0b2; }
-  .cal-date {
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 2px;
-    color: var(--color-text);
-  }
-  .cal-weekday {
-    font-size: 10px;
-    color: var(--color-text-muted);
-    margin-bottom: 4px;
-  }
-  .cal-holiday-name {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--color-text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-bottom: 2px;
-  }
-  .cal-festival-icon {
-    font-size: 14px;
-    margin-right: 4px;
-  }
-  .cal-actions {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    opacity: 0;
-    transition: opacity 0.2s;
-    z-index: 5;
-  }
-  .cal-cell:hover .cal-actions { opacity: 1; }
-  .cal-cell.holiday:hover .cal-actions { opacity: 1; }
-  .cal-btn {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 3px;
-    padding: 2px 6px;
-    font-size: 10px;
-    cursor: pointer;
-    margin-left: 3px;
-  }
-  .cal-btn-info { color: #0e7c74; }
-  .cal-btn-danger { color: var(--color-danger); }
-  .cal-btn:hover { background: #f4f6f8; }
-  .cal-tooltip {
-    position: absolute;
-    z-index: 100;
-    background: #1a1a1a;
-    color: white;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 12px;
-    line-height: 1.4;
-    pointer-events: none;
-    max-width: 260px;
-    display: none;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-  }
-  .cal-tooltip.show { display: block; }
-  .cal-tooltip .tt-title { font-weight: 600; margin-bottom: 4px; }
-  .cal-tooltip .tt-row { font-size: 11px; margin: 2px 0; }
-  .cal-tooltip .tt-label { color: #aaa; font-weight: 600; }
-
   .modal {
     display: none;
     position: fixed;
@@ -234,10 +154,92 @@
     padding-bottom: 10px;
     margin-bottom: 16px;
   }
-  .modal-header h4 { margin: 0; font-size: 18px; }
-  .modal-body { max-height: 75vh; overflow-y: auto; padding-right: 10px; }
-  .modal-body .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .modal-body .form-group { flex: 1; min-width: 150px; }
-  .modal-body label { display: block; font-size: 12px; font-weight: 600; color: var(--color-text-muted); margin-bottom: 4px; }
-  .modal-body input, .modal-body select { width: 100%; padding: 6px 8px; font-size: 14px; box-sizing: border-box; }
+  .modal-header h4 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .modal-body {
+    max-height: 75vh;
+    overflow-y: auto;
+    padding-right: 10px;
+  }
+  .modal-body .form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .modal-body .form-group {
+    flex: 1;
+    min-width: 150px;
+  }
+  .modal-body label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    margin-bottom: 4px;
+  }
+  .modal-body input,
+  .modal-body select {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .table-wrap table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .table-wrap th, .table-wrap td {
+    padding: 6px 8px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+  .table-wrap th {
+    background-color: #0e7c74;
+    color: white;
+    font-weight: 600;
+    font-size: 13px;
+    text-align: center;
+  }
+  .table-wrap th[data-sort] {
+    cursor: pointer;
+    user-select: none;
+  }
+  .table-wrap th[data-sort]:hover {
+    background-color: #1a8c86;
+  }
+  .table-wrap td {
+    text-align: center;
+  }
+  .table-wrap td:first-child, .table-wrap th:first-child {
+    text-align: left;
+  }
+  .table-wrap td:nth-child(2), .table-wrap th:nth-child(2) {
+    width: 80px;
+  }
+  .table-wrap td:nth-child(3), .table-wrap th:nth-child(3) {
+    width: 150px;
+  }
+  .table-wrap td.num, .table-wrap th.num {
+    text-align: center;
+  }
+  .table-wrap td:last-child, .table-wrap th:last-child {
+    white-space: nowrap;
+    width: 140px;
+  }
+  .table-wrap tr:nth-child(even) {
+    background-color: #f4f6f8;
+  }
+  .table-wrap tr:hover {
+    background-color: #e8f0f4;
+  }
 </style>

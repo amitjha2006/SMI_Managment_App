@@ -491,14 +491,30 @@
         return;
       }
       list.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+      // Fetch employees for assign dropdown
+      let emps = [];
+      try { emps = await window.UI.api("/employees") || []; } catch (e) { console.error("Load employees", e); }
+      const empOpts = emps.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+
       box.innerHTML = list.map(h => {
         const d = new Date(h.date);
         const day = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
         const fest = h.festival_vrata ? ` · ${esc(h.festival_vrata)}` : "";
         const ausp = h.is_auspicious ? " <span style='color:var(--color-success);'>✦</span>" : "";
-        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface);">
-          <span style="font-weight:600;">${day}, ${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}</span>
-          <span style="flex:1; margin-left:8px;">${esc(h.name)}${ausp}${fest}</span>
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface); gap:8px;">
+          <div style="flex:1; min-width:0;">
+            <span style="font-weight:600; display:block;">${day}, ${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}</span>
+            <span style="font-size:12px; color:var(--color-text-muted);">${esc(h.name)}${ausp}${fest}</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="eh-emp-${h.id}" style="padding:3px 6px; font-size:12px;">
+              <option value="">Employee</option>
+              ${empOpts}
+            </select>
+            <button class="btn btn-sm btn-primary" onclick="assignDashboardHoliday(${h.id})" style="padding:3px 8px; font-size:12px;">Assign</button>
+            <span id="eh-msg-${h.id}" style="font-size:11px;"></span>
+          </div>
         </div>`;
       }).join("");
     } catch (e) {
@@ -506,6 +522,25 @@
       box.innerHTML = "<p style='color:var(--color-text-muted);'>Could not load holidays.</p>";
     }
   }
+
+  window.assignDashboardHoliday = async function (holidayId) {
+    const empSel = document.getElementById("eh-emp-" + holidayId);
+    const msgEl = document.getElementById("eh-msg-" + holidayId);
+    const empId = empSel ? parseInt(empSel.value) : 0;
+    if (!empId) { msgEl.textContent = "Select employee."; msgEl.style.color = "var(--color-danger)"; return; }
+    try {
+      await window.UI.api("/employee-holidays", {
+        method: "POST",
+        body: { employee_id: empId, holiday_id: holidayId },
+      });
+      msgEl.textContent = "Assigned.";
+      msgEl.style.color = "var(--color-success)";
+      empSel.value = "";
+    } catch (e) {
+      msgEl.textContent = e.message || "Failed to assign.";
+      msgEl.style.color = "var(--color-danger)";
+    }
+  };
 
   /* Auto-refresh status, driven by App.
      Shown because a dashboard that quietly stops updating looks identical to

@@ -1,4 +1,4 @@
-// Holiday Calendar page logic — calendar grid with week navigation
+// Holiday Calendar page logic
 const esc = s => String(s == null ? "" : s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;");
@@ -9,51 +9,36 @@ const setMsg = (id, text, bad) => {
   el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
 };
 
-// Week navigation state
-let holWeekStart = null;        // Monday of the current week (Date, midnight local)
+// Sort/filter state
+let holSortKey = null;
+let holSortDir = 1;
 let holSearch = "";
 window.__holList = [];
-window.__holTooltip = null;
-
-// ---- helpers ----
-const fmtDate = d => d.toISOString().slice(0, 10);
-const weekdayShort = d => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
-const weekdayFull = d => ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()];
-const monthShort = d => ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
-
-// Monday of the week containing `d` (midnight local)
-const weekMonday = d => {
-  const day = new Date(d);
-  day.setHours(0, 0, 0, 0);
-  const dow = day.getDay(); // 0=Sun
-  const offset = dow === 0 ? -6 : 1 - dow; // move to Monday
-  day.setDate(day.getDate() + offset);
-  return day;
-};
-
-const weekRangeLabel = (mon) => {
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-  const sameMonth = mon.getMonth() === sun.getMonth();
-  if (sameMonth) {
-    return `${monthShort(mon)} ${mon.getDate()}–${sun.getDate()}, ${mon.getFullYear()}`;
-  }
-  return `${monthShort(mon)} ${mon.getDate()} – ${monthShort(sun)} ${sun.getDate()}, ${mon.getFullYear()}`;
-};
 
 window.loadHolidays = async function () {
+  const today = new Date();
+  const elYear = document.getElementById("hol-year");
+  const elDate = document.getElementById("hol-date");
+  if (elYear) elYear.value = today.getFullYear();
+  if (elDate) elDate.value = today.toISOString().slice(0, 10);
+
   try {
     if (!window.UI || !window.UI.api) {
       setMsg("hol-msg", "window.UI.api not available", true);
       return;
     }
-    const list = await window.UI.api("/holidays");
+    const year = document.getElementById("hol-year").value || null;
+    const month = document.getElementById("hol-month").value || null;
+    const qs = [];
+    if (year) qs.push("year=" + encodeURIComponent(year));
+    if (month) qs.push("month=" + encodeURIComponent(month));
+    const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
     window.__holList = list || [];
+    holSortKey = null;
+    holSortDir = 1;
     holSearch = "";
-    const el = document.getElementById("hol-search");
-    if (el) el.value = "";
-    if (!holWeekStart) holWeekStart = weekMonday(new Date());
-    document.getElementById("hol-week-range").textContent = weekRangeLabel(holWeekStart);
-    renderCalendar(window.__holList);
+    document.getElementById("hol-search").value = "";
+    renderHolidays(list || []);
     setMsg("hol-msg", (list || []).length + " holiday(s) loaded.");
   } catch (e) {
     setMsg("hol-msg", e.message || "Could not load holidays", true);
@@ -61,123 +46,47 @@ window.loadHolidays = async function () {
   }
 };
 
-window.holPrevWeek = function () {
-  holWeekStart = new Date(holWeekStart); holWeekStart.setDate(holWeekStart.getDate() - 7);
-  document.getElementById("hol-week-range").textContent = weekRangeLabel(holWeekStart);
-  renderCalendar(window.__holList);
-};
-
-window.holNextWeek = function () {
-  holWeekStart = new Date(holWeekStart); holWeekStart.setDate(holWeekStart.getDate() + 7);
-  document.getElementById("hol-week-range").textContent = weekRangeLabel(holWeekStart);
-  renderCalendar(window.__holList);
-};
-
 const auspiciousCls = (a) => a.is_auspicious ? " style='color:var(--color-success); font-weight:600;'" : "";
 const auspiciousBadge = (a) => a.is_auspicious ? " <span style='color:var(--color-success);'>✦</span>" : "";
 
-function holidaysByDate(list) {
-  const map = {};
-  for (const h of list) {
-    const key = String(h.date).slice(0, 10);
-    if (!map[key]) map[key] = [];
-    map[key].push(h);
+function renderHolidays(list) {
+  const rows = document.getElementById("hol-rows");
+  if (!list.length) {
+    rows.innerHTML = `<tr><td colspan="13" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
+    return;
   }
-  return map;
-}
-
-function renderCalendar(list) {
-  const grid = document.getElementById("hol-cal-grid");
-  if (!grid) return;
   const filtered = holSearch
     ? list.filter(h => (h.name || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.masa || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.tithi || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.festival_vrata || "").toLowerCase().includes(holSearch.toLowerCase()))
     : list;
-  const byDate = holidaysByDate(filtered);
-  const mon = weekMonday(holWeekStart);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const todayKey = fmtDate(today);
-
-  // Header row
-  let html = `<div class="cal-header">`;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(mon); d.setDate(mon.getDate() + i);
-    html += `<div class="cal-day-head">${weekdayShort(d)}<br><span style="font-size:10px; font-weight:400;">${d.getDate()}</span></div>`;
+  if (holSortKey) {
+    filtered.sort((a, b) => {
+      const va = (a[holSortKey] || "").toString().toLowerCase();
+      const vb = (b[holSortKey] || "").toString().toLowerCase();
+      return va < vb ? -1 * holSortDir : va > vb ? 1 * holSortDir : 0;
+    });
   }
-  html += `</div>`;
-
-  // Day cells
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(mon); d.setDate(mon.getDate() + i);
-    const key = fmtDate(d);
-    const isToday = key === todayKey;
-    const otherMonth = d.getMonth() !== mon.getMonth();
-    const dayHols = byDate[key] || [];
-    const hol = dayHols[0]; // primary holiday on this day
-
-    let holHtml = "";
-    if (dayHols.length) {
-      const h = hol;
-      const badge = auspiciousBadge(h);
-      const hasEdit = true; // editor mode checked server-side
-      const hasDel = true;
-      holHtml = `
-        <div class="cal-holiday-name"><span class="cal-festival-icon">🎉</span>${esc(h.name)}${badge}</div>
-        <div class="cal-actions">
-          <button class="cal-btn cal-btn-info" title="Edit" onclick="editHoliday(${h.id})">Edit</button>
-          <button class="cal-btn cal-btn-danger" title="Delete" onclick="deleteHoliday(${h.id})">Del</button>
-        </div>`;
-    }
-
-    html += `
-      <div class="cal-cell${isToday ? ' today' : ''}${otherMonth ? ' other-month' : ''}${dayHols.length ? ' holiday' : ''}"
-           onmouseenter="showTooltip(event, '${esc(key)}', ${JSON.stringify(dayHols).replace(/'/g, "\\'")})"
-           onmouseleave="hideTooltip()">
-        <div class="cal-date">${d.getDate()}</div>
-        <div class="cal-weekday">${weekdayShort(d)}</div>
-        ${holHtml}
-      </div>`;
-  }
-  grid.innerHTML = html;
-}
-
-window.showTooltip = function (event, key, dayHols) {
-  const tt = document.getElementById("hol-tooltip");
-  if (!tt) return;
-  if (!dayHols || !dayHols.length) { tt.style.display = "none"; return; }
-  const h = dayHols[0];
-  const rows = [];
-  if (h.masa) rows.push(`<div class="tt-row"><span class="tt-label">Masa:</span> ${esc(h.masa)}</div>`);
-  if (h.paksha) rows.push(`<div class="tt-row"><span class="tt-label">Paksha:</span> ${esc(h.paksha)}</div>`);
-  if (h.tithi) rows.push(`<div class="tt-row"><span class="tt-label">Tithi:</span> ${esc(h.tithi)}</div>`);
-  if (h.vaara) rows.push(`<div class="tt-row"><span class="tt-label">Vaara:</span> ${esc(h.vaara)}</div>`);
-  if (h.nakshatra) rows.push(`<div class="tt-row"><span class="tt-label">Nakshatra:</span> ${esc(h.nakshatra)}</div>`);
-  if (h.yoga) rows.push(`<div class="tt-row"><span class="tt-label">Yoga:</span> ${esc(h.yoga)}</div>`);
-  if (h.karana) rows.push(`<div class="tt-row"><span class="tt-label">Karana:</span> ${esc(h.karana)}</div>`);
-  if (h.festival_vrata) rows.push(`<div class="tt-row"><span class="tt-label">Festival/Vrata:</span> ${esc(h.festival_vrata)}</div>`);
-  if (h.muhurat) rows.push(`<div class="tt-row"><span class="tt-label">Muhurat:</span> ${esc(h.muhurat)}</div>`);
-  if (h.region) rows.push(`<div class="tt-row"><span class="tt-label">Region:</span> ${esc(h.region)}</div>`);
-  if (h.notes) rows.push(`<div class="tt-row"><span class="tt-label">Notes:</span> ${esc(h.notes)}</div>`);
-  tt.innerHTML = `<div class="tt-title">${esc(h.name)}</div>${rows.join("")}`;
-  tt.classList.add("show");
-  const rect = event.target.getBoundingClientRect();
-  tt.style.left = (rect.left + rect.width / 2 - tt.offsetWidth / 2) + "px";
-  tt.style.top = (rect.top - tt.offsetHeight - 8) + "px";
-};
-
-window.hideTooltip = function () {
-  const tt = document.getElementById("hol-tooltip");
-  if (tt) { tt.style.display = "none"; tt.classList.remove("show"); }
-};
-
-// Ensure tooltip element exists
-if (!document.getElementById("hol-tooltip")) {
-  const tt = document.createElement("div");
-  tt.id = "hol-tooltip";
-  tt.className = "cal-tooltip";
-  document.body.appendChild(tt);
+  const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
+  rows.innerHTML = filtered.map(h => `
+    <tr${auspiciousCls(h)}>
+      <td>${window.UI.fmtDay(h.date)}</td>
+      <td>${weekday(h.date)}</td>
+      <td>${esc(h.name)}${auspiciousBadge(h)}</td>
+      <td class="num">${esc(h.masa || "-")}</td>
+      <td class="num">${esc(h.paksha || "-")}</td>
+      <td class="num">${esc(h.tithi || "-")}</td>
+      <td class="num">${esc(h.nakshatra || "-")}</td>
+      <td class="num">${esc(h.yoga || "-")}</td>
+      <td class="num">${esc(h.karana || "-")}</td>
+      <td>${esc(h.festival_vrata || "-")}</td>
+      <td class="num">${esc(h.muhurat || "-")}</td>
+      <td>
+        <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
+      </td>
+    </tr>`).join("");
 }
 
 window.openHolForm = function () {
@@ -273,7 +182,7 @@ window.exportHolidays = function () {
   if (!list.length) { setMsg("hol-msg", "No data to export", true); return; }
   const rows = list.map(h => ({
     Date: h.date,
-    Day: weekdayShort(new Date(h.date)),
+    Day: new Date(h.date).toLocaleDateString("en-IN", { weekday: "short" }),
     Name: h.name,
     Masa: h.masa,
     Paksha: h.paksha,
@@ -308,12 +217,11 @@ window.printHolidays = function () {
   if (!list.length) { setMsg("hol-msg", "No data to print", true); return; }
   const printable = list.map(h => `
     <tr>
-      <td>${fmtDate(new Date(h.date))}</td>
+      <td>${window.UI.fmtDay(h.date)}</td>
       <td>${esc(h.name)}</td>
       <td class="num">${esc(h.masa || "-")}</td>
       <td class="num">${esc(h.paksha || "-")}</td>
       <td class="num">${esc(h.tithi || "-")}</td>
-      <td class="num">${esc(h.vaara || "-")}</td>
       <td class="num">${esc(h.nakshatra || "-")}</td>
       <td class="num">${esc(h.yoga || "-")}</td>
       <td class="num">${esc(h.karana || "-")}</td>
@@ -335,7 +243,7 @@ window.printHolidays = function () {
     <h2>Holiday Calendar</h2>
     <table>
       <thead><tr>
-        <th>Date</th><th>Name</th><th>Masa</th><th>Paksha</th><th>Tithi</th><th>Vaara</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Festival/Vrata</th><th>Muhurat</th>
+        <th>Date</th><th>Day</th><th>Name</th><th>Masa</th><th>Paksha</th><th>Tithi</th><th>Vaara</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Festival/Vrata</th><th>Muhurat</th>
       </tr></thead>
       <tbody>${printable}</tbody>
     </table>
@@ -346,10 +254,24 @@ window.printHolidays = function () {
   printWindow.print();
 };
 
+// Sort header click handlers
+document.querySelectorAll("#hol-table th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.getAttribute("data-sort");
+    if (holSortKey === key) {
+      holSortDir = -holSortDir;
+    } else {
+      holSortKey = key;
+      holSortDir = 1;
+    }
+    renderHolidays(window.__holList || []);
+  });
+});
+
 // Search filter
 document.getElementById("hol-search").addEventListener("input", (e) => {
   holSearch = e.target.value.toLowerCase();
-  renderCalendar(window.__holList);
+  renderHolidays(window.__holList || []);
 });
 
 // Auto-load on page init

@@ -108,6 +108,17 @@
     <p style="color:var(--color-text-muted);">Loading…</p>
   </div>
 </div>
+
+<div class="card" id="holiday-widget-card" style="margin-bottom:0;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h3 style="margin:0;">📅 This Week's Holidays</h3>
+    <a href="#/holidays" style="font-size:12px; color:var(--color-text-muted);">View all →</a>
+  </div>
+  <div id="holiday-list" style="display:flex; flex-direction:column; gap:8px; font-size:14px;">
+    <p style="color:var(--color-text-muted);">Loading…</p>
+  </div>
+</div>
+
 </div>
 
 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start;" class="dash-row" id="production-row">
@@ -462,6 +473,40 @@
       if (el) el.textContent = "KPI data could not load: " + ((e && e.message) || e);
     }
   }
+
+  async function fetchHolidays() {
+    const box = document.getElementById("holiday-list");
+    if (!box) return;
+    try {
+      const data = await window.UI.api("/holidays");
+      const list = (data || []).filter(h => {
+        const d = new Date(h.date);
+        d.setHours(0, 0, 0, 0);
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const end = new Date(today); end.setDate(today.getDate() + 7);
+        return d >= today && d <= end;
+      });
+      if (!list.length) {
+        box.innerHTML = "<p style='color:var(--color-text-muted); font-style:italic;'>No holidays this week.</p>";
+        return;
+      }
+      list.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      box.innerHTML = list.map(h => {
+        const d = new Date(h.date);
+        const day = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
+        const fest = h.festival_vrata ? ` · ${esc(h.festival_vrata)}` : "";
+        const ausp = h.is_auspicious ? " <span style='color:var(--color-success);'>✦</span>" : "";
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface);">
+          <span style="font-weight:600;">${day}, ${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}</span>
+          <span style="flex:1; margin-left:8px;">${esc(h.name)}${ausp}${fest}</span>
+        </div>`;
+      }).join("");
+    } catch (e) {
+      console.error("Holiday widget", e);
+      box.innerHTML = "<p style='color:var(--color-text-muted);'>Could not load holidays.</p>";
+    }
+  }
+
   /* Auto-refresh status, driven by App.
      Shown because a dashboard that quietly stops updating looks identical to
      one that was never refreshing - which is how a stale figure goes unnoticed.
@@ -499,6 +544,7 @@
       loadRecentTxns(txnExpanded ? 50 : 10),
       loadProductionToday(),
       loadFinishedBalance(),
+      fetchHolidays(),
     ]).finally(() => {
       if (btn) { btn.disabled = false; btn.textContent = "⟳ Refresh"; }
     });
@@ -527,6 +573,7 @@
   loadRecentTxns(10);
   loadProductionToday();
   loadFinishedBalance();
+  fetchHolidays();
   setBalanceUnit("packets");
   loadDashboardPrefs();
   document.getElementById("dash-date").textContent = window.UI.fmtDay(new Date());
@@ -753,6 +800,7 @@ var PREF_ITEMS = [
   { key: "show_expenses", label: "Expenses menu" },
   { key: "show_employees", label: "Employees menu" },
   { key: "show_recent_transactions", label: "Recent Transactions" },
+  { key: "show_holidays", label: "This Week's Holidays" },
 ];
 var dashPrefs = null;
 
@@ -766,6 +814,7 @@ function applyDashboardPrefs(p) {
     show_sales: true, show_production: true, show_inventory: true,
     show_outstanding: true, show_purchases: true, show_expenses: true,
     show_employees: true, show_recent_transactions: true,
+    show_holidays: true,
   }, p || {});
   setVisible("sales-card", dashPrefs.show_sales);
   setVisible("production-stack", dashPrefs.show_production);
@@ -776,6 +825,7 @@ function applyDashboardPrefs(p) {
   setVisible("card-sup-pay", dashPrefs.show_outstanding);
   setVisible("card-cash-flow", dashPrefs.show_outstanding);
   setVisible("recent-card", dashPrefs.show_recent_transactions);
+  setVisible("holiday-widget-card", dashPrefs.show_holidays);
   applyMenuPrefs();
 }
 

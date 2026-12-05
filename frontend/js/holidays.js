@@ -20,8 +20,9 @@ window.loadHolidays = async function () {
   const today = new Date();
   const elYear = document.getElementById("hol-year");
   const elDate = document.getElementById("hol-date");
-  if (elYear) elYear.value = today.getFullYear();
-  if (elDate) elDate.value = today.toISOString().slice(0, 10);
+  // Set defaults only if the user hasn't chosen a value (preserve year/month selection)
+  if (elYear && !elYear.value) elYear.value = today.getFullYear();
+  if (elDate && !elDate.value) elDate.value = today.toISOString().slice(0, 10);
 
   try {
     if (!window.UI || !window.UI.api) {
@@ -75,8 +76,14 @@ function renderHolidays(list) {
     : list;
   if (holSortKey) {
     filtered.sort((a, b) => {
-      const va = (a[holSortKey] || "").toString().toLowerCase();
-      const vb = (b[holSortKey] || "").toString().toLowerCase();
+      let va, vb;
+      if (holSortKey === "day") {
+        va = new Date(a.date || 0).toLocaleDateString("en-IN", { weekday: "short" }).toLowerCase();
+        vb = new Date(b.date || 0).toLocaleDateString("en-IN", { weekday: "short" }).toLowerCase();
+      } else {
+        va = (a[holSortKey] || "").toString().toLowerCase();
+        vb = (b[holSortKey] || "").toString().toLowerCase();
+      }
       return va < vb ? -1 * holSortDir : va > vb ? 1 * holSortDir : 0;
     });
   }
@@ -279,18 +286,18 @@ window.printHolidays = function () {
   printWindow.print();
 };
 
-// Sort header click handlers
-document.querySelectorAll("#hol-table th[data-sort]").forEach(th => {
-  th.addEventListener("click", () => {
-    const key = th.getAttribute("data-sort");
-    if (holSortKey === key) {
-      holSortDir = -holSortDir;
-    } else {
-      holSortKey = key;
-      holSortDir = 1;
-    }
-    renderHolidays(window.__holList || []);
-  });
+// Sort header click handlers (event delegation for SPA router reliability)
+document.getElementById("hol-table")?.addEventListener("click", (e) => {
+  const th = e.target.closest("th[data-sort]");
+  if (!th) return;
+  const key = th.getAttribute("data-sort");
+  if (holSortKey === key) {
+    holSortDir = -holSortDir;
+  } else {
+    holSortKey = key;
+    holSortDir = 1;
+  }
+  renderHolidays(window.__holList || []);
 });
 
 // Search filter

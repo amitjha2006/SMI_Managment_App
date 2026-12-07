@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F0F7EE"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60)">
+    <!-- Stem -->
+    <path d="M-25,45 C-10,20 10,-10 25,-45" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <!-- Leaf 1 -->
+    <path d="M18,-35 C28,-40 38,-35 34,-25 C26,-22 20,-28 18,-35 Z" fill="#388E3C"/>
+    <!-- Leaf 2 -->
+    <path d="M12,-18 C26,-24 34,-14 28,-6 C20,-4 14,-12 12,-18 Z" fill="#43A047"/>
+    <!-- Leaf 3 -->
+    <path d="M-3,-2 C-16,-12 -26,-4 -20,6 C-12,8 -5,2 -3,-2 Z" fill="#2E7D32"/>
+    <!-- Leaf 4 -->
+    <path d="M6,6 C18,2 26,12 20,20 C12,20 6,12 6,6 Z" fill="#388E3C"/>
+    <!-- Leaf 5 -->
+    <path d="M-10,20 C-22,12 -30,22 -24,28 C-16,30 -10,24 -10,20 Z" fill="#43A047"/>
+  </g>
+  </g>
+</svg>

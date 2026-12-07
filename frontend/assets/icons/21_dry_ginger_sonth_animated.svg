@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FDFBF7"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Pale dry ginger knotty rhizome -->
+    <path d="M-35,6 C-32,-16 -12,-25 2,-16 C12,-22 26,-18 32,-4 C38,10 24,24 6,22 C-10,26 -24,24 -35,6 Z" fill="#D9C2A3" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.15))"/>
+    <!-- Knobs and folds -->
+    <path d="M-14,-18 C-10,-4 -8,8 -12,18" stroke="#A88F6F" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M8,-14 C12,-2 14,8 10,18" stroke="#A88F6F" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M18,-4 C24,4 25,12 20,18" stroke="#A88F6F" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <ellipse cx="-20" cy="-4" rx="4" ry="7" fill="#EADCCB" opacity="0.8"/>
+  </g>
+  </g>
+</svg>

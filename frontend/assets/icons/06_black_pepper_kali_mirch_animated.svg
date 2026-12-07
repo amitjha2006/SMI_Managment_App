@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F4F4F4"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Big Peppercorn -->
+    <g transform="translate(-12,-8)">
+      <circle cx="0" cy="0" r="22" fill="#212121" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.2))"/>
+      <circle cx="-5" cy="-5" r="18" fill="#383838"/>
+      <path d="M-10,-6 Q-5,0 -2,-2" stroke="#1A1A1A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M-4,-14 Q2,-10 0,-4" stroke="#1A1A1A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="-7" cy="-7" r="4" fill="#888" opacity="0.6"/>
+    </g>
+    <!-- Medium Peppercorn -->
+    <g transform="translate(18,-15)">
+      <circle cx="0" cy="0" r="16" fill="#1C1C1C"/>
+      <circle cx="-4" cy="-4" r="13" fill="#333"/>
+      <circle cx="-5" cy="-5" r="2.5" fill="#999" opacity="0.6"/>
+    </g>
+    <!-- Peppercorn 3 -->
+    <g transform="translate(16,20)">
+      <circle cx="0" cy="0" r="18" fill="#242424"/>
+      <circle cx="-4" cy="-4" r="14" fill="#3A3A3A"/>
+      <circle cx="-5" cy="-5" r="3" fill="#888" opacity="0.5"/>
+    </g>
+    <!-- Tiny Peppercorn -->
+    <circle cx="-22" cy="22" r="12" fill="#2C2C2C"/>
+    <circle cx="-24" cy="20" r="9" fill="#424242"/>
+  </g>
+  </g>
+</svg>

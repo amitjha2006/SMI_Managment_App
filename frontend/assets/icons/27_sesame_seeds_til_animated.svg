@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FFFDF5"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- White / Cream Til Seed 1 -->
+    <g transform="translate(-16,-12) rotate(-30)">
+      <path d="M0,-18 C7,-10 6,10 0,16 C-6,10 -7,-10 0,-18 Z" fill="#F5ECD7" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.12))"/>
+      <path d="M0,-14 C2,-6 2,6 0,12" stroke="#D6C4A5" stroke-width="1.2" fill="none"/>
+    </g>
+    <!-- Black Til Seed 2 -->
+    <g transform="translate(14,-15) rotate(25)">
+      <path d="M0,-16 C6,-9 6,9 0,15 C-6,9 -6,-9 0,-16 Z" fill="#2B2B2B" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.18))"/>
+      <path d="M-1,-12 C1,-5 1,5 -1,11" stroke="#4A4A4A" stroke-width="1.2" fill="none"/>
+    </g>
+    <!-- White Seed 3 -->
+    <g transform="translate(12,14) rotate(70)">
+      <path d="M0,-16 C6,-9 6,9 0,15 C-6,9 -6,-9 0,-16 Z" fill="#EADBBE"/>
+    </g>
+    <!-- Black Seed 4 -->
+    <g transform="translate(-14,16) rotate(-85)">
+      <path d="M0,-15 C5.5,-8 5.5,8 0,14 C-5.5,8 -5.5,-8 0,-15 Z" fill="#202020"/>
+    </g>
+  </g>
+  </g>
+</svg>

@@ -715,13 +715,13 @@ async function previewReport() {
     const data = await window.UI.api("/settings/email/preview", { method: "POST", body: { sections: selectedSections() } });
     const sections = selectedSections().join(", ");
     box.innerHTML = `
-      <div style="background:#fff; border:1px solid #ddd; border-radius:6px; padding:16px; font-size:13px; line-height:1.5; color:#333;">
-        <div style="border-bottom:1px solid #eee; padding-bottom:8px; margin-bottom:8px;">
+      <div style="background:var(--color-surface, #fff); border:1px solid var(--color-border); border-radius:6px; padding:16px; font-size:13px; line-height:1.5; color:var(--color-text);">
+        <div style="border-bottom:1px solid var(--color-border); padding-bottom:8px; margin-bottom:8px;">
           <strong style="font-size:14px;">${data.subject}</strong>
         </div>
-        <div style="color:#666; font-size:11px; margin-bottom:8px;">To: ${data.to || "—"}</div>
-        <div style="color:#666; font-size:11px; margin-bottom:8px;">Sections: ${sections}</div>
-        <div style="white-space:pre-wrap; font-family:monospace; font-size:12px; color:#333;">${data.body}</div>
+        <div style="color:var(--color-text-muted); font-size:11px; margin-bottom:8px;">To: ${data.to || "—"}</div>
+        <div style="color:var(--color-text-muted); font-size:11px; margin-bottom:8px;">Sections: ${sections}</div>
+        <div style="white-space:pre-wrap; font-family:monospace; font-size:12px; color:var(--color-text);">${data.body}</div>
       </div>
     `;
     box.style.display = "block";
@@ -858,7 +858,7 @@ async function loadShares() {
         {key:"link",label:"Link"},{key:"by",label:"Created By"},{key:"at",label:"Created"},{key:"actions",label:"Actions"}
       ], { sortValue: { at: r => r.atKey } });
     }
-    if (!rows.length && container) container.innerHTML = "<p style='font-size:13px;color:#5b6b84;'>No active share links.</p>";
+    if (!rows.length && container) container.innerHTML = "<p style='font-size:13px;color:var(--color-text-muted);'>No active share links.</p>";
   } catch (e) {
     console.error("Shares", e);
   }

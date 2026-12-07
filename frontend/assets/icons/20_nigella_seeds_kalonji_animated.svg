@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F5F5F5"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60)">
+    <!-- Triangular matte-black Kalonji seed 1 -->
+    <polygon points="0,-24 18,10 -16,12" fill="#1C1C1C" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.25))"/>
+    <polygon points="0,-24 4,8 -16,12" fill="#2E2E2E"/>
+    <line x1="0" y1="-24" x2="4" y2="8" stroke="#444" stroke-width="1.2"/>
+    <!-- Seed 2 -->
+    <g transform="translate(18, -4) rotate(48)">
+      <polygon points="0,-16 12,8 -12,8" fill="#151515"/>
+      <polygon points="0,-16 2,6 -12,8" fill="#2A2A2A"/>
+    </g>
+    <!-- Seed 3 -->
+    <g transform="translate(-16, 12) rotate(-65)">
+      <polygon points="0,-15 11,7 -11,7" fill="#222"/>
+      <polygon points="0,-15 2,5 -11,7" fill="#383838"/>
+    </g>
+  </g>
+  </g>
+</svg>

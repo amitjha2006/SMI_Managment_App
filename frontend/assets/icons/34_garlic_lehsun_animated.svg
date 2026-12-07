@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="garlicGrad" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#F2EDE4"/>
+      <stop offset="100%" stop-color="#DACFBE"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#F8F8F5"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60)">
+    <!-- Bulb base and lobes -->
+    <path d="M0,-36 C-6,-24 -36,0 -34,22 C-32,36 32,36 34,22 C36,0 6,-24 0,-36 Z" fill="url(#garlicGrad)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.14))"/>
+    <!-- Clove segments lines -->
+    <path d="M0,-34 C-14,0 -22,14 -20,32" stroke="#BAA892" stroke-width="2" fill="none"/>
+    <path d="M0,-34 C14,0 22,14 20,32" stroke="#BAA892" stroke-width="2" fill="none"/>
+    <path d="M0,-34 L0,34" stroke="#D3C3AF" stroke-width="1.8"/>
+    <!-- Top papery tip & root tuft -->
+    <path d="M-3,-36 L0,-44 L3,-36 Z" fill="#BAA892"/>
+    <ellipse cx="0" cy="35" rx="6" ry="2.5" fill="#A8947C"/>
+  </g>
+  </g>
+</svg>

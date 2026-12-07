@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FAF6EE"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60)">
+    <!-- Ajwain tiny striated curved seed 1 -->
+    <g transform="rotate(-40) translate(-10,-8)">
+      <path d="M-2,-20 C6,-10 5,10 -3,20 C-5,10 -5,-10 -2,-20 Z" fill="#826D57" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.15))"/>
+      <path d="M-1,-17 L-1,17" stroke="#4E3E2E" stroke-width="1.2"/>
+      <path d="M1,-14 L1,14" stroke="#B8A38D" stroke-width="1"/>
+    </g>
+    <!-- Seed 2 -->
+    <g transform="rotate(35) translate(8,-6)">
+      <path d="M-2,-18 C5,-9 5,9 -2,18 C-4,9 -4,-9 -2,-18 Z" fill="#99836B"/>
+      <line x1="-1" y1="-15" x2="-1" y2="15" stroke="#524130" stroke-width="1.2"/>
+    </g>
+    <!-- Seed 3 -->
+    <g transform="rotate(115) translate(4,12)">
+      <path d="M-1.8,-15 C4,-7 4,7 -1.8,15 C-3.5,7 -3.5,-7 -1.8,-15 Z" fill="#75614C"/>
+    </g>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F6F5F2"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60) rotate(-25)">
+    <!-- Cylindrical catkin cone -->
+    <path d="M-9,-36 C-9,-42 9,-42 9,-36 L7,34 C7,40 -7,40 -7,34 Z" fill="#2E241E" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.18))"/>
+    <!-- Overlapping fishscale texture -->
+    <g fill="#4E3B30">
+      <ellipse cx="0" cy="-30" rx="7" ry="3"/>
+      <ellipse cx="0" cy="-22" rx="7.5" ry="3"/>
+      <ellipse cx="0" cy="-14" rx="8" ry="3"/>
+      <ellipse cx="0" cy="-6" rx="8" ry="3"/>
+      <ellipse cx="0" cy="2" rx="8" ry="3"/>
+      <ellipse cx="0" cy="10" rx="7.5" ry="3"/>
+      <ellipse cx="0" cy="18" rx="7.5" ry="3"/>
+      <ellipse cx="0" cy="26" rx="7" ry="3"/>
+    </g>
+    <!-- Highlight sheen -->
+    <path d="M-4,-32 L-3,28" stroke="#846B5A" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  </g>
+</svg>

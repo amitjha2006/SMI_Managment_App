@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="haldiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB300"/>
+      <stop offset="100%" stop-color="#E65100"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9E5F20"/>
+      <stop offset="100%" stop-color="#6B3A0A"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FFF8E7"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60)">
+    <!-- Rhizome root -->
+    <path d="M-40,8 C-35,-18 5,-22 28,-10 C38,-5 36,15 22,22 C5,28 -25,24 -40,8 Z" fill="url(#skinGrad)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.15))"/>
+    <path d="M-28,-4 C-26,4 -25,12 -27,18" stroke="#522C05" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M-12,-12 C-10,-2 -9,8 -11,18" stroke="#522C05" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M6,-14 C8,-4 9,6 8,16" stroke="#522C05" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <!-- Fresh cut slice -->
+    <g transform="translate(18, 4) rotate(15)">
+      <ellipse cx="0" cy="0" rx="16" ry="21" fill="#7A420A"/>
+      <ellipse cx="0" cy="0" rx="14" ry="19" fill="url(#haldiGrad)"/>
+      <ellipse cx="0" cy="0" rx="9" ry="13" fill="#FFC107" opacity="0.8"/>
+      <ellipse cx="0" cy="0" rx="4" ry="6" fill="#FFF3E0" opacity="0.9"/>
+    </g>
+  </g>
+  </g>
+</svg>

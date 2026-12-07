@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="anardanaGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#880E4F"/>
+      <stop offset="70%" stop-color="#4A0020"/>
+      <stop offset="100%" stop-color="#260010"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FDF4F6"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Dried sticky dark-ruby seed 1 -->
+    <g transform="translate(-14,-12) rotate(15)">
+      <path d="M-12,-14 C-2,-18 14,-8 12,10 C10,18 -4,18 -12,10 C-18,2 -18,-8 -12,-14 Z" fill="url(#anardanaGrad)" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.2))"/>
+      <circle cx="-4" cy="-6" r="3" fill="#AD1457" opacity="0.7"/>
+    </g>
+    <!-- Seed 2 -->
+    <g transform="translate(16,-4) rotate(-35)">
+      <path d="M-10,-12 C-1,-16 12,-6 10,8 C8,15 -3,15 -10,8 C-15,1 -15,-7 -10,-12 Z" fill="url(#anardanaGrad)"/>
+      <circle cx="-3" cy="-4" r="2.5" fill="#AD1457" opacity="0.6"/>
+    </g>
+    <!-- Seed 3 -->
+    <g transform="translate(-2,16) rotate(60)">
+      <path d="M-9,-11 C-1,-14 11,-5 9,7 C7,13 -2,13 -9,7 C-13,1 -13,-6 -9,-11 Z" fill="url(#anardanaGrad)"/>
+    </g>
+  </g>
+  </g>
+</svg>

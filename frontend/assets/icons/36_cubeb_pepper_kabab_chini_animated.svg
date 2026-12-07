@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F5F5F5"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Main tailed pepper (Kabab Chini) -->
+    <g transform="translate(-10,-6) rotate(-15)">
+      <circle cx="0" cy="0" r="18" fill="#231F20" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.2))"/>
+      <circle cx="-4" cy="-4" r="14" fill="#3D3738"/>
+      <!-- Characteristic attached tail/stalk -->
+      <path d="M12,12 C18,18 24,20 28,26" stroke="#231F20" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="-5" cy="-5" r="3" fill="#7A7072" opacity="0.6"/>
+    </g>
+    <!-- Second tailed peppercorn -->
+    <g transform="translate(18,14) rotate(40)">
+      <circle cx="0" cy="0" r="14" fill="#2D2829"/>
+      <path d="M9,9 C14,14 18,16 22,20" stroke="#2D2829" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </g>
+  </g>
+  </g>
+</svg>

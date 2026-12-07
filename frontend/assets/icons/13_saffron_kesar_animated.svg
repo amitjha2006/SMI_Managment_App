@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FFF5F2"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60)">
+    <!-- Saffron thread 1 (Crimson flare tip) -->
+    <path d="M-25,32 C-20,10 -15,-15 -2,-34 C-1,-37 4,-37 2,-32 C0,-14 -12,12 -18,34 Z" fill="#D32F2F" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.15))"/>
+    <path d="M-2,-34 C0,-38 5,-35 3,-30 C1,-24 0,-14 -3,-4" fill="#E53935"/>
+    <circle cx="1" cy="-35" r="3" fill="#FF5722"/>
+    <!-- Thread 2 -->
+    <path d="M-10,35 C0,15 10,-8 24,-24 C26,-26 29,-24 27,-21 C15,-4 6,18 -4,36 Z" fill="#C62828"/>
+    <circle cx="26" cy="-23" r="2.8" fill="#FF7043"/>
+    <!-- Thread 3 -->
+    <path d="M-20,34 C-8,18 12,8 20,-5 C22,-8 25,-7 23,-4 C15,8 -4,22 -16,36 Z" fill="#B71C1C"/>
+  </g>
+  </g>
+</svg>

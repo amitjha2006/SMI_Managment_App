@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="brassGrad" cx="40%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#F5D061"/>
+      <stop offset="50%" stop-color="#D49B28"/>
+      <stop offset="100%" stop-color="#8F5E0A"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FFFBF0"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Traditional Brass Katori / Bowl -->
+    <path d="M-40,-5 C-40,28 -24,40 0,40 C24,40 40,28 40,-5 Z" fill="url(#brassGrad)" filter="drop-shadow(0 5px 8px rgba(0,0,0,0.22))"/>
+    <ellipse cx="0" cy="-5" rx="40" ry="15" fill="#8F5E0A"/>
+    <ellipse cx="0" cy="-6" rx="37" ry="12" fill="#D32F2F"/>
+    <!-- Blended spice heap layers -->
+    <ellipse cx="0" cy="-8" rx="28" ry="9" fill="#E65100"/>
+    <ellipse cx="0" cy="-10" rx="18" ry="6" fill="#F57C00"/>
+    <ellipse cx="1" cy="-11" rx="9" ry="3.5" fill="#FFB300"/>
+  </g>
+  </g>
+</svg>

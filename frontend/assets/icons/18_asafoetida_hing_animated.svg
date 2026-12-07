@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FDF7EA"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Resin rock / lump of raw Hing -->
+    <path d="M-30,12 L-24,-18 L-4,-28 L24,-16 L34,10 L16,28 L-16,30 Z" fill="#A87A4A" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.18))"/>
+    <!-- Facets of the rock -->
+    <polygon points="-24,-18 -4,-28 8,-10 -12,2" fill="#BE8F5B"/>
+    <polygon points="8,-10 -4,-28 24,-16 16,8" fill="#CD9F6C"/>
+    <polygon points="-12,2 8,-10 16,8 16,28 -16,30" fill="#916436"/>
+    <!-- Pinch of powder around -->
+    <circle cx="-28" cy="24" r="2.5" fill="#E2BA7F"/>
+    <circle cx="28" cy="22" r="2" fill="#E2BA7F"/>
+    <circle cx="-6" cy="34" r="2" fill="#E2BA7F"/>
+  </g>
+  </g>
+</svg>

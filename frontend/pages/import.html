@@ -277,7 +277,7 @@
     return `
       ${data.warning ? `<p style="font-size:14px;font-weight:600;color:var(--color-danger);margin:0 0 8px;">${esc(data.warning)}</p>` : ``}
       ${data.all_skipped ? `<p style="font-size:13px;color:var(--color-danger);margin:0 0 8px;">Nothing was imported — see the skipped rows below.</p>` : ``}
-      <ul style="font-size:14px;line-height:1.8;color:#101a2e;">
+      <ul style="font-size:14px;line-height:1.8;color:var(--color-text);">
         <li><strong>File:</strong> ${esc(data.filename) || "N/A"}</li>
         <li><strong>Type:</strong> ${esc(data.import_type)}</li>
         <li><strong>Total rows:</strong> ${data.total_rows || 0}</li>

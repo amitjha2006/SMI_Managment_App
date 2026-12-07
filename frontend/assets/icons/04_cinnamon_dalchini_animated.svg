@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FAF2EC"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60)">
+    <!-- Quill 1 -->
+    <g transform="rotate(18) translate(-14,-35)">
+      <rect x="0" y="0" width="16" height="70" rx="5" fill="#8D4C24" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.15))"/>
+      <ellipse cx="8" cy="3" rx="8" ry="4" fill="#BA6E3B"/>
+      <line x1="4" y1="8" x2="4" y2="66" stroke="#5A2E12" stroke-width="1.8" stroke-dasharray="8 4"/>
+      <line x1="11" y1="6" x2="11" y2="64" stroke="#5A2E12" stroke-width="1.5"/>
+    </g>
+    <!-- Quill 2 -->
+    <g transform="rotate(-24) translate(2,-36)">
+      <rect x="0" y="0" width="17" height="72" rx="5" fill="#A3592D" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.15))"/>
+      <ellipse cx="8.5" cy="3" rx="8.5" ry="4" fill="#C97E4A"/>
+      <line x1="5" y1="7" x2="5" y2="68" stroke="#683516" stroke-width="1.8"/>
+      <line x1="12" y1="10" x2="12" y2="65" stroke="#683516" stroke-width="1.5" stroke-dasharray="10 3"/>
+    </g>
+  </g>
+  </g>
+</svg>

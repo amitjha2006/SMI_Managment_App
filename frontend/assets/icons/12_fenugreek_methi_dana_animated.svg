@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#FFFBE6"/>
+  <g class="spice-anim-float"><g transform="translate(60,60)">
+    <!-- Angular golden-yellow rhombic seed 1 -->
+    <g transform="translate(-14,-10) rotate(15)">
+      <path d="M-14,-16 L16,-12 L12,18 L-16,14 Z" fill="#E5A93C" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.15))"/>
+      <!-- Deep characteristic groove -->
+      <path d="M-4,-14 L2,16" stroke="#9E6913" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="-12,-14 14,-10 10,2 -14,-2" fill="#F4C465" opacity="0.6"/>
+    </g>
+    <!-- Seed 2 -->
+    <g transform="translate(18,12) rotate(-25)">
+      <path d="M-12,-14 L14,-10 L10,14 L-14,12 Z" fill="#CCA033"/>
+      <path d="M-3,-12 L1,12" stroke="#8A5A0D" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <!-- Seed 3 -->
+    <g transform="translate(14,-20) rotate(45)">
+      <path d="M-8,-9 L9,-7 L7,9 L-9,8 Z" fill="#E5A93C"/>
+      <path d="M-1,-8 L1,8" stroke="#9E6913" stroke-width="1.8"/>
+    </g>
+  </g>
+  </g>
+</svg>

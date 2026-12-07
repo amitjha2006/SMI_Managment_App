@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F8F3EE"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60) rotate(-18)">
+    <ellipse cx="0" cy="0" rx="28" ry="36" fill="#5D3A1A" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.2))"/>
+    <ellipse cx="-4" cy="-3" rx="24" ry="32" fill="#754C27"/>
+    <!-- Intricate network veins/grooves -->
+    <path d="M-18,-24 Q-6,-12 -16,2 Q-22,12 -12,24" stroke="#42250E" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <path d="M2,-28 Q10,-12 2,8 Q-2,18 4,28" stroke="#42250E" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <path d="M15,-18 Q20,-2 12,12 Q8,20 14,24" stroke="#42250E" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="-10" cy="-14" r="4" fill="#99683D" opacity="0.7"/>
+  </g>
+  </g>
+</svg>

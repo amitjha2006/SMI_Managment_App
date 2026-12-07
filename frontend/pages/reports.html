@@ -52,6 +52,7 @@
         <option value="expenses">Expenses</option>
         <option value="payments_in">Payments Received</option>
         <option value="payments_out">Payments Made</option>
+        <option value="dues">Customer Dues</option>
       </select>
     </div>
     <div class="form-group"><label>From</label><input id="cr-from" type="date" /></div>
@@ -305,8 +306,20 @@
         return;
       }
       const colDefs = d.columns.map(c => {
+        if (c === "since") {
+          return { key: c, label: crLabel(c), render: (v) => {
+            if (!v) return "";
+            return String(v).split("T")[0]; // date only, hide time part
+          }};
+        }
         if (c === "date" || c === "payment_date" || c === "invoice_date" || c === "challan_date" || c === "date") {
           return { key: c, label: crLabel(c), render: (v, r) => window.UI.dateWithTime(v, r.created_at) };
+        }
+        if (c === "amount" || c === "paid" || c === "outstanding") {
+          return { key: c, label: crLabel(c), render: (v) => "₹ " + (parseFloat(v || 0)).toFixed(2) };
+        }
+        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight") {
+          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(2) + " kg" };
         }
         return { key: c, label: crLabel(c) };
       });
@@ -353,7 +366,7 @@
       columns: ["date", "challan", "customer", "product", "packaging", "quantity", "weight_kg", "amount"],
       entity: { field: "product", label: "Product", list: "products" } },
     customer_dues: { title: "Customer Dues", source: "dues",
-      columns: ["customer", "company", "contact", "outstanding"],
+      columns: ["customer", "company", "contact", "outstanding", "due_count", "since", "challan_details"],
       entity: { field: "customer", label: "Customer", list: "customers" },
       hideDates: true },
     supplier_purchases: { title: "Supplier Purchases", source: "purchases",
@@ -363,7 +376,7 @@
       columns: ["date", "category", "description", "amount", "payee"],
       entity: { field: "category", label: "Category", list: "expense-categories" } },
     production_output: { title: "Production Output", source: "production",
-      columns: ["date", "number", "product", "packaging", "target_kg", "actual_kg", "status"],
+      columns: ["date", "number", "product", "packaging", "packets", "packets_weight", "target_kg", "gross_weight", "status"],
       entity: { field: "product", label: "Product", list: "products" } },
   };
   let sysReportKey = null;
@@ -438,8 +451,20 @@
         return;
       }
       const colDefs = d.columns.map(c => {
+        if (c === "since") {
+          return { key: c, label: crLabel(c), render: (v) => {
+            if (!v) return "";
+            return String(v).split("T")[0]; // date only, hide time part
+          }};
+        }
         if (c === "date" || c === "payment_date" || c === "invoice_date" || c === "challan_date" || c === "date") {
           return { key: c, label: crLabel(c), render: (v, r) => window.UI.dateWithTime(v, r.created_at) };
+        }
+        if (c === "amount" || c === "paid" || c === "outstanding") {
+          return { key: c, label: crLabel(c), render: (v) => "₹ " + (parseFloat(v || 0)).toFixed(2) };
+        }
+        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight") {
+          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(2) + " kg" };
         }
         return { key: c, label: crLabel(c) };
       });

@@ -147,7 +147,7 @@
   <!-- Per-pack-size editor: a product's price varies by size, so each size
        gets its own rate row rather than one number for the product. -->
   <div id="size-editor" class="modal-overlay" style="display:none;">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Edit product and pack sizes" style="max-width:1020px;">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Edit product and pack sizes" style="max-width:1250px;">
     <div class="modal-head" data-drag-handle title="Drag to move">
       <h5 style="font-size:15px; font-weight:600; margin:0;">Edit product &amp; pack sizes</h5>
       <button class="modal-close" type="button" onclick="closeSizeEditor()" title="Close" aria-label="Close">×</button>
@@ -1269,7 +1269,7 @@
     const overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:200; display:flex; align-items:center; justify-content:center; padding:24px;";
     overlay.innerHTML =
-      `<div class="dlg-box" style="background:#fff; border-radius:8px; padding:28px; width:100%; max-width:900px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">` +
+      `<div class="dlg-box" style="background:var(--color-surface, #fff); border-radius:8px; padding:28px; width:100%; max-width:900px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">` +
       `<h3 data-drag-handle style="margin:0 0 4px; font-size:17px;">Product Help</h3>` +
       `<p style="margin:0 0 12px; font-size:13px; color:var(--color-text-muted);"></p>` +
       `<textarea id="ph-text" rows="14" style="width:100%; font-size:13px; padding:9px 12px; border:1px solid var(--color-border-strong); border-radius:6px; font-family:inherit;" placeholder="Write the formulation and process in plain words…"></textarea>` +

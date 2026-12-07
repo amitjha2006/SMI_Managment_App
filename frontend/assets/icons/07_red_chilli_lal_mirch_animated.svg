@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="mirchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3D00"/>
+      <stop offset="100%" stop-color="#B71C1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FFF2F0"/>
+  <g class="spice-anim-pulse"><g transform="translate(60,60) rotate(16)">
+    <!-- Chili Body -->
+    <path d="M-22,-30 C-2,-38 26,-12 28,15 C30,35 12,50 2,52 C5,40 15,30 12,15 C9,-2 -8,-15 -22,-22 Z" fill="url(#mirchGrad)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.2))"/>
+    <!-- Highlight sheen -->
+    <path d="M8,0 C12,12 14,22 8,32" stroke="#FFAB91" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.75"/>
+    <!-- Stem and calyx -->
+    <path d="M-22,-30 C-28,-34 -34,-33 -38,-26 C-35,-25 -30,-28 -25,-26 Z" fill="#43A047"/>
+    <path d="M-18,-32 C-22,-29 -26,-25 -25,-20 C-22,-22 -20,-26 -18,-32 Z" fill="#2E7D32"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="starGrad2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A0522D"/>
+      <stop offset="100%" stop-color="#4A210D"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FAF3EE"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60)">
+    <g id="petalArm">
+      <path d="M-8,0 Q0,-44 8,0 Q0,6 -8,0" fill="url(#starGrad2)" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.2))"/>
+      <ellipse cx="0" cy="-26" rx="4" ry="6" fill="#D2996E"/>
+      <ellipse cx="0" cy="-26" rx="2.5" ry="4" fill="#884C23"/>
+    </g>
+    <use href="#petalArm" transform="rotate(45)"/>
+    <use href="#petalArm" transform="rotate(90)"/>
+    <use href="#petalArm" transform="rotate(135)"/>
+    <use href="#petalArm" transform="rotate(180)"/>
+    <use href="#petalArm" transform="rotate(225)"/>
+    <use href="#petalArm" transform="rotate(270)"/>
+    <use href="#petalArm" transform="rotate(315)"/>
+    <circle cx="0" cy="0" r="10" fill="#3D1907"/>
+  </g>
+  </g>
+</svg>

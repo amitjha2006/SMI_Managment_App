@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="elaichiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9CCC65"/>
+      <stop offset="100%" stop-color="#558B2F"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#F4F8EC"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60) rotate(-22)">
+    <!-- Pod shadow & body -->
+    <path d="M0,-42 C26,-20 28,22 0,42 C-28,22 -26,-20 0,-42 Z" fill="url(#elaichiGrad)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.15))"/>
+    <!-- Pod ribs -->
+    <path d="M0,-40 C14,-18 16,18 0,40" fill="none" stroke="#33691E" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M0,-40 C-14,-18 -16,18 0,40" fill="none" stroke="#33691E" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M0,-40 L0,40" fill="none" stroke="#C5E1A5" stroke-width="1.8" opacity="0.75"/>
+    <!-- Pod tips -->
+    <path d="M-4,-42 L0,-49 L4,-42 Z" fill="#33691E"/>
+    <circle cx="0" cy="43" r="3" fill="#33691E"/>
+  </g>
+  </g>
+</svg>

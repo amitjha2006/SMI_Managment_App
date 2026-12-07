@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="laungHead" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A1613A"/>
+      <stop offset="100%" stop-color="#4E2B16"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="24" fill="#FBF5F0"/>
+  <g class="spice-anim-float"><g transform="translate(60,60) rotate(-28)">
+    <!-- Stem shaft -->
+    <path d="M-6,-12 L-4,44 C-4,48 4,48 4,44 L6,-12 Z" fill="#4A2810" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.18))"/>
+    <path d="M-3,-12 L-1,42 C-1,45 1,45 1,42 L3,-12 Z" fill="#733F1D"/>
+    <!-- Sepals / 4 prongs -->
+    <path d="M-15,-18 Q-5,-14 -5,-7 L5,-7 Q5,-14 15,-18 Q10,-9 7,-6 L-7,-6 Q-10,-9 -15,-18 Z" fill="#381D0B"/>
+    <!-- Rounded bud head -->
+    <circle cx="0" cy="-21" r="14" fill="url(#laungHead)"/>
+    <circle cx="-3" cy="-24" r="9" fill="#B87346" opacity="0.6"/>
+  </g>
+  </g>
+</svg>

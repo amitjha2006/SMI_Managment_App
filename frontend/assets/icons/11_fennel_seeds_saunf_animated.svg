@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .spice-anim-float {
+      transform-origin: 60px 60px;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .spice-anim-pulse {
+      transform-origin: 60px 60px;
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+    .spice-anim-sway {
+      transform-origin: 60px 60px;
+      animation: swayGentle 3.5s ease-in-out infinite;
+    }
+  </style>
+
+  <rect width="120" height="120" rx="24" fill="#F4F8EE"/>
+  <g class="spice-anim-sway"><g transform="translate(60,60)">
+    <!-- Curved fennel seed 1 -->
+    <g transform="rotate(-25) translate(-12,-8)">
+      <path d="M-2,-26 C9,-12 4,16 -6,28 C-3,14 1,-12 -2,-26 Z" fill="#8CB866" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.12))"/>
+      <path d="M0,-22 C7,-10 3,13 -4,24" stroke="#5B8733" stroke-width="1.6" fill="none"/>
+      <path d="M-2,-18 C3,-8 1,10 -3,20" stroke="#C3E69C" stroke-width="1.2" fill="none"/>
+    </g>
+    <!-- Seed 2 -->
+    <g transform="rotate(45) translate(8,-4)">
+      <path d="M-2,-24 C8,-10 3,14 -5,25 C-2,12 1,-10 -2,-24 Z" fill="#9ECE74"/>
+      <path d="M0,-20 C6,-9 2,12 -4,22" stroke="#689F38" stroke-width="1.5" fill="none"/>
+    </g>
+    <!-- Seed 3 -->
+    <g transform="rotate(120) translate(6,16)">
+      <path d="M-2,-20 C6,-8 2,11 -4,21 C-2,10 1,-8 -2,-20 Z" fill="#7CB342"/>
+    </g>
+  </g>
+  </g>
+</svg>

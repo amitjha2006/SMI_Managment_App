@@ -543,7 +543,7 @@ async function fetchHolidays() {
     const boxes = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(mon); d.setDate(mon.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
+      const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
       const h = holByDate[iso];
       const dayName = dayNames[d.getDay()];
       const dateStr = `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;

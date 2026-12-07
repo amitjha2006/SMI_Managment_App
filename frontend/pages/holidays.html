@@ -21,6 +21,7 @@
       <button class="btn btn-primary" onclick="openHolForm()">+ Add Holiday</button>
       <button class="btn btn-secondary" onclick="exportHolidays()">Export Excel</button>
       <button class="btn btn-secondary" onclick="printHolidays()">Print</button>
+      <label class="toggle-archived" style="margin-left:8px;"><input type="checkbox" id="hol-show-archived" onchange="toggleHolArchived()"> Show archived</label>
     </div>
   </div>
   <p style="font-size:12px; color:var(--color-text-muted); margin:0 0 12px;">
@@ -39,12 +40,12 @@
     <table id="hol-table">
       <thead>
         <tr>
-          <th class="num" data-sort="date">Date</th><th class="num" data-sort="day">Day</th><th>Name</th><th class="num" data-sort="masa">Masa</th><th class="num" data-sort="paksha">Paksha</th>
-          <th class="num" data-sort="tithi">Tithi</th><th class="num">Nakshatra</th><th class="num">Yoga</th>
-          <th class="num" data-sort="karana">Karana</th><th>Festival / Vrata</th><th class="num" data-sort="muhurat">Muhurat</th><th class="num">Assigned To</th><th class="num">Actions</th>
+          <th class="num" data-sort="date">Date</th><th class="num" data-sort="day">Day</th><th data-sort="name">Name</th><th class="num" data-sort="masa">Masa</th><th class="num" data-sort="paksha">Paksha</th>
+          <th class="num" data-sort="tithi">Tithi</th><th class="num" data-sort="nakshatra">Nakshatra</th><th class="num" data-sort="yoga">Yoga</th>
+          <th class="num" data-sort="karana">Karana</th><th data-sort="festival_vrata">Festival / Vrata</th><th class="num" data-sort="muhurat">Muhurat</th><th class="num">Assigned To</th><th class="num">Actions</th>
         </tr>
       </thead>
-      <tbody id="hol-rows"></tbody>
+      <tbody id="hol-rows"><tr><td colspan="13" style="color:var(--color-text-muted);">Loading…</td></tr></tbody>
     </table>
   </div>
 </div>
@@ -228,6 +229,18 @@
   }
   .table-wrap td:nth-child(3), .table-wrap th:nth-child(3) {
     width: 150px;
+  }
+  .table-wrap td:nth-child(7), .table-wrap th:nth-child(7) {
+    width: 110px;
+  }
+  .table-wrap td:nth-child(8), .table-wrap th:nth-child(8) {
+    width: 100px;
+  }
+  .table-wrap td:nth-child(9), .table-wrap th:nth-child(9) {
+    width: 90px;
+  }
+  .table-wrap td:nth-child(10), .table-wrap th:nth-child(10) {
+    width: 130px;
   }
   .table-wrap td.num, .table-wrap th.num {
     text-align: center;

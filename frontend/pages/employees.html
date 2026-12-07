@@ -2,7 +2,10 @@
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
     <h2 style="font-size: 18px; font-weight: 600;">Employees</h2>
-    <button class="btn btn-primary" onclick="openNewEmployeeForm()">+ Add Employee</button>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <label class="toggle-archived"><input type="checkbox" id="emp-show-archived" onchange="toggleEmpArchived()"> Show archived</label>
+      <button class="btn btn-primary" onclick="openNewEmployeeForm()">+ Add Employee</button>
+    </div>
   </div>
 
   <div id="emp-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">

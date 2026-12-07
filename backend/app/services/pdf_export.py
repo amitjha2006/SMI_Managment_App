@@ -480,9 +480,12 @@ def render_invoice_pdf(inv: dict) -> bytes:
             story.append(Paragraph(_esc(str(line)), sub))
     story.append(HRFlowable(width="100%", thickness=1, color=TEXT, spaceAfter=6))
     story.append(Paragraph("TAX INVOICE", head))
+    inv_number = str(inv.get("invoice_number") or "")
+    if inv.get("is_archived"):
+        inv_number += " (Archived)"
     meta = "  |  ".join(
         x for x in [
-            str(inv.get("invoice_number") or ""),
+            inv_number,
             "Date: " + _short_date(inv.get("invoice_date")),
             ("Delivery challan: " + str(inv["challan_number"]))
             if inv.get("challan_number")
@@ -494,8 +497,11 @@ def render_invoice_pdf(inv: dict) -> bytes:
     # Size carries the emphasis (11pt vs 7.4pt body), not a bold tag:
     # only the regular Nirmala face is registered, and a <b> tag would
     # resolve to a missing bold face.
+    cust_name = str(inv.get("cust_company_name") or inv.get("customer_name") or "")
+    if inv.get("is_archived"):
+        cust_name += " (Archived)"
     story.append(Paragraph(
-        _esc(str(inv.get("cust_company_name") or inv.get("customer_name") or "")),
+        _esc(cust_name),
         cust_name,
     ))
     for line in (

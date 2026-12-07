@@ -3,6 +3,7 @@
   let editingEmployeeId = null;
   let allEmployees = [];
   let empSort = { key: null, dir: 1 };
+  let empShowArchived = false;
 
   window.setEmpSort = function (key) {
     if (empSort.key === key) empSort.dir = empSort.dir === 1 ? -1 : 1;
@@ -17,7 +18,9 @@
   function renderEmployeeTable(list) {
     const container = document.getElementById("emp-table");
     if (!container) return;
-    const sorted = (window.UI.sortRows ? window.UI.sortRows(list, empSort.key, empSort.dir) : (list || []));
+    const showArchived = empShowArchived;
+    const filtered = (list || []).filter(e => showArchived || !e.is_archived);
+    const sorted = (window.UI.sortRows ? window.UI.sortRows(filtered, empSort.key, empSort.dir) : filtered);
     const arrow = k => (window.UI.sortArrow ? window.UI.sortArrow(empSort, k) : "");
     const th = (k, label) => `<th onclick="setEmpSort('${k}')" style="cursor:pointer; user-select:none;" title="Sort by ${label}">${label}${arrow(k)}</th>`;
     if (!sorted || !sorted.length) {
@@ -25,16 +28,17 @@
     } else {
       let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("designation", "Designation")}${th("department", "Department")}${th("phone", "Phone")}${th("employee_type", "Type")}${th("salary", "Salary")}${th("status", "Status")}<th>Actions</th></tr></thead><tbody>`;
       sorted.forEach(e => {
-        html += "<tr>" +
+        const archivedCls = e.is_archived ? "row-archived" : "";
+        html += `<tr class="${archivedCls}">` +
           `<td><button class="btn btn-sm btn-secondary" onclick="toggleEmpDetail(${e.id}, this)" title="Show more details">+</button></td>` +
-          `<td>${esc(e.name || "")}</td>` +
+          `<td>${window.UI.archivedText(e.name || "", e.is_archived)}</td>` +
           `<td>${esc(e.designation || "—")}</td>` +
           `<td>${esc(e.department || "—")}</td>` +
           `<td>${esc(e.phone || "—")}</td>` +
           `<td>${esc((e.employee_type || "").replace("_", " "))}</td>` +
           `<td>${window.UI.money(e.salary != null ? e.salary : "0")}</td>` +
           `<td>${esc(e.status || "—")}</td>` +
-          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewEmployee(${e.id})">View</button><button class="btn btn-sm btn-warn" onclick="editEmployee(${e.id})">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">Delete</button></span></td>` +
+          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewEmployee(${e.id})">View</button><button class="btn btn-sm btn-warn" onclick="editEmployee(${e.id})">Edit</button>${e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreEmployee(${e.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">Archive</button>`}</span></td>` +
           "</tr>";
         html += `<tr id="emp-detail-${e.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="8">${empDetailGrid(e)}</td></tr>`;
       });
@@ -72,8 +76,9 @@
 
   window.filterEmployees = function () {
     const q = (document.getElementById("emp-search").value || "").trim().toLowerCase();
-    if (!q) { renderEmployeeTable(allEmployees); return; }
-    const filtered = allEmployees.filter(e => [e.name, e.designation, e.department, e.phone, e.email, e.employee_type, e.status, e.employee_id]
+    const list = empShowArchived ? allEmployees : allEmployees.filter(e => !e.is_archived);
+    if (!q) { renderEmployeeTable(list); return; }
+    const filtered = list.filter(e => [e.name, e.designation, e.department, e.phone, e.email, e.employee_type, e.status, e.employee_id]
       .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
     renderEmployeeTable(filtered);
   };
@@ -243,16 +248,31 @@
   };
 
   window.deleteEmployee = async function (id) {
-    if (!confirm("Deactivate this employee?")) return;
+    if (!confirm("Archive this employee?")) return;
     const msg = document.getElementById("emp-msg");
     try {
       const res = await fetch("/employees/" + id, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed");
-      msg.textContent = "Employee deactivated.";
+      msg.textContent = "Employee archived.";
       msg.style.color = "var(--color-success)";
       loadEmployees();
     } catch (e) {
       msg.textContent = "Delete failed.";
+      msg.style.color = "var(--color-danger)";
+    }
+  };
+
+  window.restoreEmployee = async function (id) {
+    if (!confirm("Restore this employee?")) return;
+    const msg = document.getElementById("emp-msg");
+    try {
+      const res = await fetch("/employees/" + id + "/restore", { method: "POST" });
+      if (!res.ok) throw new Error("Failed");
+      msg.textContent = "Employee restored.";
+      msg.style.color = "var(--color-success)";
+      loadEmployees();
+    } catch (e) {
+      msg.textContent = "Restore failed.";
       msg.style.color = "var(--color-danger)";
     }
   };

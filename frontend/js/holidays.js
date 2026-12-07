@@ -13,6 +13,7 @@ const setMsg = (id, text, bad) => {
 let holSortKey = null;
 let holSortDir = 1;
 let holSearch = "";
+let holShowArchived = false;
 let holAssignments = {}; // holiday_id -> {id, employee_id, employee_name}
 window.__holList = [];
 
@@ -34,7 +35,7 @@ window.loadHolidays = async function () {
     const qs = [];
     if (year) qs.push("year=" + encodeURIComponent(year));
     if (month) qs.push("month=" + encodeURIComponent(month));
-    const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : ""));
+    const list = await window.UI.api("/holidays" + (qs.length ? "?" + qs.join("&") : "") + (holShowArchived ? (qs.length ? "&" : "?") + "include_archived=true" : ""));
     window.__holList = list || [];
     holSortKey = null;
     holSortDir = 1;
@@ -64,12 +65,14 @@ const auspiciousBadge = (a) => a.is_auspicious ? " <span style='color:var(--colo
 
 function renderHolidays(list) {
   const rows = document.getElementById("hol-rows");
-  if (!list.length) {
+  const showArchived = holShowArchived;
+  const filteredList = (list || []).filter(h => showArchived || !h.is_archived);
+  if (!filteredList.length) {
     rows.innerHTML = `<tr><td colspan="13" style="color:var(--color-text-muted);">No holidays.</td></tr>`;
     return;
   }
   const filtered = holSearch
-    ? list.filter(h => (h.name || "").toLowerCase().includes(holSearch.toLowerCase()) ||
+    ? filteredList.filter(h => (h.name || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.masa || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.tithi || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.festival_vrata || "").toLowerCase().includes(holSearch.toLowerCase()))
@@ -88,11 +91,12 @@ function renderHolidays(list) {
     });
   }
   const weekday = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short" });
-  rows.innerHTML = filtered.map(h => `
-    <tr${auspiciousCls(h)}>
+  rows.innerHTML = filtered.map(h => {
+    const archivedCls = h.is_archived ? "row-archived" : "";
+    return `<tr${auspiciousCls(h)} class="${archivedCls}">
       <td>${window.UI.fmtDay(h.date)}</td>
       <td>${weekday(h.date)}</td>
-      <td>${esc(h.name)}${auspiciousBadge(h)}</td>
+      <td>${window.UI.archivedText(h.name || "", h.is_archived)}${auspiciousBadge(h)}</td>
       <td class="num">${esc(h.masa || "-")}</td>
       <td class="num">${esc(h.paksha || "-")}</td>
       <td class="num">${esc(h.tithi || "-")}</td>
@@ -104,10 +108,11 @@ function renderHolidays(list) {
       <td class="num">${esc((holAssignments[h.id] && holAssignments[h.id].employee_name) || "-")}</td>
       <td>
         <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Delete</button>
+        ${h.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreHoliday(${h.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Archive</button>`}
         ${holAssignments[h.id] ? `<button class="btn btn-sm btn-danger" onclick="unassignHolidayFromEmployee(${holAssignments[h.id].id})" title="Unassign">Unassign</button>` : ""}
       </td>
-    </tr>`).join("");
+    </tr>`;
+  }).join("");
 }
 
 window.openHolForm = function () {
@@ -190,12 +195,26 @@ window.saveHoliday = async function (event) {
 };
 
 window.deleteHoliday = async function (id) {
-  if (!confirm("Delete this holiday?")) return;
+  if (!confirm("Archive this holiday?")) return;
   try {
     await window.UI.api("/holidays/" + id, { method: "DELETE" });
     await loadHolidays();
-    setMsg("hol-msg", "Holiday deleted.");
-  } catch (e) { setMsg("hol-msg", e.message || "Could not delete holiday", true); }
+    setMsg("hol-msg", "Holiday archived.");
+  } catch (e) { setMsg("hol-msg", e.message || "Could not archive holiday", true); }
+};
+
+window.restoreHoliday = async function (id) {
+  if (!confirm("Restore this holiday?")) return;
+  try {
+    await window.UI.api("/holidays/" + id + "/restore", { method: "POST" });
+    await loadHolidays();
+    setMsg("hol-msg", "Holiday restored.");
+  } catch (e) { setMsg("hol-msg", e.message || "Could not restore holiday", true); }
+};
+
+window.toggleHolArchived = function () {
+  holShowArchived = document.getElementById("hol-show-archived").checked;
+  loadHolidays();
 };
 
 window.unassignHolidayFromEmployee = async function (ehId) {

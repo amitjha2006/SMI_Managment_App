@@ -2164,6 +2164,7 @@ def _invoice_to_dict(inv: SalesInvoice, db: Session = None) -> dict:
         "grand_total": float(inv.grand_total or 0),
         "total_in_words": amount_in_words(inv.grand_total or 0),
         "company_terms": inv.company_terms or company.get("terms", ""),
+        "is_archived": bool(inv.is_archived),
     }
 
 

@@ -600,8 +600,12 @@
       });
     });
     rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td colspan="7">Grand Total</td><td style="text-align:right;">${window.UI.money(grandTotal)}</td><td>—</td></tr>`;
-    const printWindow = window.open("", "_blank");
-    printWindow.document.write(`<!DOCTYPE html><html><head><title>Expense Report</title>
+
+    // Build print content in a hidden div and print from current page (WebView2 blocks popups)
+    const printContent = document.createElement("div");
+    printContent.style.display = "none";
+    printContent.id = "exp-print-content";
+    printContent.innerHTML = `<!DOCTYPE html><html><head><title>Expense Report</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
       h2 { text-align: center; }
@@ -618,10 +622,27 @@
       <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Payee</th><th>Mode</th><th>Status</th><th>Amount (₹)</th><th>Actions</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>
-    </body></html>`);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
+    </body></html>`;
+    document.body.appendChild(printContent);
+
+    // Open print in a new window via the print content's document
+    const printFrame = document.createElement("iframe");
+    printFrame.style.display = "none";
+    printFrame.src = "about:blank";
+    document.body.appendChild(printFrame);
+    const pfDoc = printFrame.contentDocument || printFrame.contentWindow.document;
+    pfDoc.open();
+    pfDoc.write(printContent.innerHTML);
+    pfDoc.close();
+    printFrame.contentWindow.focus();
+    printFrame.contentWindow.print();
+
+    // Cleanup
+    setTimeout(() => {
+      document.body.removeChild(printFrame);
+      document.body.removeChild(printContent);
+    }, 1000);
+
     document.getElementById("exp-msg").textContent = "Expense report printed.";
     document.getElementById("exp-msg").style.color = "var(--color-success)";
   };

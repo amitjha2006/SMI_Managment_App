@@ -536,14 +536,19 @@
       ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
     ].join("\n");
     const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `expenses_${expCurrentTab}_${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    // Use window.UI.downloadBlob so WebView2 (desktop app) can save via pywebview
+    if (window.UI.downloadBlob) {
+      window.UI.downloadBlob(blob, `expenses_${expCurrentTab}_${new Date().toISOString().slice(0,10)}.csv`);
+    } else {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `expenses_${expCurrentTab}_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
     document.getElementById("exp-msg").textContent = "Expenses exported to CSV.";
     document.getElementById("exp-msg").style.color = "var(--color-success)";
   };

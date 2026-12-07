@@ -207,10 +207,15 @@
       <table>
         <thead>
           <tr>
-            <th>Employee</th><th>Period</th><th>Paid on</th>
-            <th class="num">Basic</th><th class="num">Deductions</th>
-            <th class="num">Adv. recovered</th><th class="num">Net pay</th>
-            <th>Mode</th><th>Print</th>
+            <th onclick="paySort('employee_name')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by employee">Employee${paySortArrow('employee_name')}</th>
+            <th onclick="paySort('period_month')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by period">Period${paySortArrow('period_month')}</th>
+            <th onclick="paySort('payment_date')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by paid on">Paid on${paySortArrow('payment_date')}</th>
+            <th class="num" onclick="paySort('basic_salary')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by basic">Basic${paySortArrow('basic_salary')}</th>
+            <th class="num" onclick="paySort('deductions')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by deductions">Deductions${paySortArrow('deductions')}</th>
+            <th class="num" onclick="paySort('advance_recovered')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by advance recovered">Adv. recovered${paySortArrow('advance_recovered')}</th>
+            <th class="num" onclick="paySort('net_pay')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by net pay">Net pay${paySortArrow('net_pay')}</th>
+            <th onclick="paySort('payment_mode')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by mode">Mode${paySortArrow('payment_mode')}</th>
+            <th style="padding:6px 4px; border:1px solid #ccc;">Print</th>
           </tr>
         </thead>
         <tbody id="pay-reg-rows"></tbody>
@@ -236,6 +241,17 @@
         : (text ? "var(--color-success)" : "var(--color-text-muted)");
     };
     const today = new Date();
+    let paySortKey = null;
+    let paySortDir = 1;
+
+    const paySortArrow = k => (paySortKey === k ? (paySortDir === 1 ? " ▲" : " ▼") : "");
+
+    window.paySort = function (key) {
+      if (paySortKey === key) paySortDir = paySortDir === 1 ? -1 : 1;
+      else { paySortKey = key; paySortDir = 1; }
+      loadRegister();
+    };
+
     const thisMonth = today.getFullYear() + "-" +
       String(today.getMonth() + 1).padStart(2, "0");
 
@@ -601,7 +617,14 @@
       try {
         const list = await window.UI.api(
           "/payroll/payments?include_archived=" + (showArchived ? "true" : "false"));
-        rows.innerHTML = list.length ? list.map(p => `
+        // Apply sort
+        const sorted = [...list].sort((a, b) => {
+          const va = paySortKey ? a[paySortKey] : "";
+          const vb = paySortKey ? b[paySortKey] : "";
+          if (va === vb) return 0;
+          return va < vb ? -1 * paySortDir : 1 * paySortDir;
+        });
+        rows.innerHTML = sorted.length ? sorted.map(p => `
           <tr class='${window.UI.archivedRowClass(p.is_archived)}'>
             <td>${esc(p.employee_name || "")}</td>
             <td>${esc(p.period_month || "—")}</td>
@@ -615,7 +638,12 @@
               <button class="btn btn-sm btn-info" data-approve onclick="printPayslip(${p.id})">Print</button>
               ${!p.is_archived ? `<button class="btn btn-sm btn-danger" data-approve onclick="archivePayment(${p.id})">Archive</button>` : window.UI.archivedBadge(p.is_archived)}
             </td>
-          </tr>`).join("")
+          </tr>`).sort((a, b) => {
+            // default sort by employee_name asc
+            const na = a.match(/<td>([^<]*)<\/td>/)[1];
+            const nb = b.match(/<td>([^<]*)<\/td>/)[1];
+            return na.localeCompare(nb);
+          }).join("")
           : `<tr><td colspan="10" style="color:var(--color-text-muted);">No salary payments recorded yet.</td></tr>`;
       } catch (e) {
         rows.innerHTML = `<tr><td colspan="9" style="color:var(--color-danger);">${esc(e.message || "Could not load")}</td></tr>`;

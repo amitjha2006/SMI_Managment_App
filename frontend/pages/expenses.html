@@ -88,6 +88,7 @@
       id: e.id,
       date: window.UI.dateWithTime(e.date, e.created_at),
       dateKey: window.UI.tsKey(e.date, e.created_at),
+      period: expPeriodLabel(e.date, expCurrentTab),
       category: e.category_name || "—",
       description: window.UI.archivedText(e.description || "", e.is_archived),
       payee: e.payee || "—",
@@ -103,7 +104,7 @@
     const container = document.getElementById("exp-table");
     if (container && window.UI.renderTable) {
       window.UI.renderTable(container, rows, [
-        {key:"date",label:"Date"},{key:"category",label:"Category"},{key:"description",label:"Description"},
+        {key:"date",label:"Date"},{key:"period",label:"Period"},{key:"category",label:"Category"},{key:"description",label:"Description"},
         {key:"payee",label:"Payee"},{key:"mode",label:"Mode"},{key:"status",label:"Status"},{key:"amount",label:"Amount (₹)"},{key:"actions",label:"Actions"}
       ], { rowClass: (r) => (r._archived ? "row-archived" : ""), pageSize: 15, sortValue: { date: r => r.dateKey } });
     }
@@ -168,10 +169,27 @@
   };
 
   window.filterExpenses = function () {
+    const showArchived = document.getElementById("exp-show-archived").checked;
     const q = (document.getElementById("exp-search").value || "").trim().toLowerCase();
     const from = document.getElementById("exp-from").value;
     const to = document.getElementById("exp-to").value;
-    let list = allExpenses.filter(e => !e.is_archived && e.status !== "draft" && window.UI.inDateRange(e.date, from, to));
+    const tab = expCurrentTab || "daily";
+    let list = allExpenses.filter(e => {
+      if (!showArchived && e.is_archived) return false;
+      if (e.status === "draft") return false;
+      if (!window.UI.inDateRange(e.date, from, to)) return false;
+      // Period filter: group by tab granularity
+      const d = new Date(e.date + "T00:00:00");
+      const ref = new Date(from || d);
+      if (tab === "daily") {
+        if (d.getDate() !== ref.getDate() || d.getMonth() !== ref.getMonth() || d.getFullYear() !== ref.getFullYear()) return false;
+      } else if (tab === "monthly") {
+        if (d.getMonth() !== ref.getMonth() || d.getFullYear() !== ref.getFullYear()) return false;
+      } else {
+        if (d.getFullYear() !== ref.getFullYear()) return false;
+      }
+      return true;
+    });
     if (!q) { renderExpenseTable(list); return; }
     const filtered = list.filter(e => [e.description, e.category_name, e.payee, e.payment_mode, e.amount]
       .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
@@ -388,6 +406,7 @@
       const rows = drafts.map(e => ({
         id: e.id,
         date: window.UI.dateWithTime(e.date, e.created_at),
+        period: expPeriodLabel(e.date, expCurrentTab),
         category: e.category_name || "—",
         description: e.description || "—",
         payee: e.payee || "—",
@@ -399,13 +418,26 @@
           ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>` + `</span>`
       }));
       window.UI.renderTable(container, rows, [
-        {key:"date",label:"Date"},{key:"category",label:"Category"},{key:"description",label:"Description"},
+        {key:"date",label:"Date"},{key:"period",label:"Period"},{key:"category",label:"Category"},{key:"description",label:"Description"},
         {key:"payee",label:"Payee"},{key:"mode",label:"Mode"},{key:"amount",label:"Amount (₹)"},{key:"actions",label:"Actions"}
       ], { pageSize: 15 });
       document.getElementById("exp-count").textContent = "Showing " + rows.length + " draft expense(s)";
       const t = rows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
       document.getElementById("exp-total").textContent = "Draft total: " + window.UI.money(t);
     }
+  };
+
+  // Period label helper for Daily / Monthly / Yearly tabs
+  window.expPeriodLabel = function (dateStr, tab) {
+    if (!dateStr) return "—";
+    const d = new Date(dateStr + "T00:00:00");
+    if (tab === "daily") {
+      return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+    if (tab === "monthly") {
+      return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+    }
+    return d.getFullYear().toString(); // yearly
   };
 
   if (window.location.hash.includes("new=1")) window.openNewExpenseForm();

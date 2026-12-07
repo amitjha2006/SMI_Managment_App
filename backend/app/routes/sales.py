@@ -982,6 +982,7 @@ def list_sales_invoices(db: Session = Depends(get_db)):
             "cgst": float(inv.cgst or 0),
             "sgst": float(inv.sgst or 0),
             "igst": float(inv.igst or 0),
+            "is_archived": inv.is_archived,
         }
         for inv, cust, ch in rows
     ]

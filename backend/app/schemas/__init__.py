@@ -921,6 +921,7 @@ class EmployeeUpdate(EmployeeBase):
 class EmployeeSchema(EmployeeBase):
     id: int
     created_at: datetime | None = None
+    is_archived: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -993,6 +994,7 @@ class HolidayCreate(HolidayBase):
 class HolidaySchema(HolidayBase):
     id: int
     created_at: datetime | None = None
+    is_archived: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

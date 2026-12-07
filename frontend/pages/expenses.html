@@ -5,8 +5,15 @@
     <div style="display:flex; gap:10px; align-items:center;">
       <label class="toggle-archived"><input type="checkbox" id="exp-show-archived" onchange="loadExpenses()"> Show archived</label>
       <button class="btn btn-primary" onclick="openNewExpenseForm()">+ Add Expense</button>
+      <button class="btn btn-secondary" onclick="openDraftsView()">Drafts</button>
     </div>
   </div>
+
+    <div class="table-tabs" style="margin-top:8px; display:flex; gap:6px; overflow-x:auto;">
+      <button class="tab active" id="exp-tab-daily" onclick="expTabSwitch('daily')">Daily</button>
+      <button class="tab" id="exp-tab-monthly" onclick="expTabSwitch('monthly')">Monthly</button>
+      <button class="tab" id="exp-tab-yearly" onclick="expTabSwitch('yearly')">Yearly</button>
+    </div>
 
   <div id="exp-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
     <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">New Expense</h4>
@@ -35,9 +42,12 @@
         <div class="form-group"><label>Notes</label><input id="exp-notes" /></div>
       </div>
       <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" class="btn btn-primary" id="exp-save-final">Save as Final</button>
+        <button type="submit" class="btn btn-secondary" id="exp-save-draft">Save as Draft</button>
         <button type="button" class="btn btn-danger-outline" onclick="cancelExpenseForm()">Cancel</button>
       </div>
+      <input type="hidden" id="exp-edit-id" />
+      <input type="hidden" id="exp-save-mode" value="final" />
     </form>
     <div id="exp-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
   </div>
@@ -82,16 +92,19 @@
       description: window.UI.archivedText(e.description || "", e.is_archived),
       payee: e.payee || "—",
       mode: e.payment_mode || "—",
+      status: `<span class="status-' + (e.status || 'final') + '">' + (e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1) + '</span>`,
       amount: window.UI.money(e.amount),
       actions: `<span class="row-actions">` + (e.is_archived
         ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})">Restore</button>`
-        : `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`) + `</span>`
+        : `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>`
+          + (e.status === "draft" ? ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})">Finalize</button>` : "")
+          + ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`) + `</span>`
     }));
     const container = document.getElementById("exp-table");
     if (container && window.UI.renderTable) {
       window.UI.renderTable(container, rows, [
         {key:"date",label:"Date"},{key:"category",label:"Category"},{key:"description",label:"Description"},
-        {key:"payee",label:"Payee"},{key:"mode",label:"Mode"},{key:"amount",label:"Amount (₹)"},{key:"actions",label:"Actions"}
+        {key:"payee",label:"Payee"},{key:"mode",label:"Mode"},{key:"status",label:"Status"},{key:"amount",label:"Amount (₹)"},{key:"actions",label:"Actions"}
       ], { rowClass: (r) => (r._archived ? "row-archived" : ""), pageSize: 15, sortValue: { date: r => r.dateKey } });
     }
     const count = document.getElementById("exp-count");
@@ -158,7 +171,7 @@
     const q = (document.getElementById("exp-search").value || "").trim().toLowerCase();
     const from = document.getElementById("exp-from").value;
     const to = document.getElementById("exp-to").value;
-    let list = allExpenses.filter(e => window.UI.inDateRange(e.date, from, to));
+    let list = allExpenses.filter(e => !e.is_archived && e.status !== "draft" && window.UI.inDateRange(e.date, from, to));
     if (!q) { renderExpenseTable(list); return; }
     const filtered = list.filter(e => [e.description, e.category_name, e.payee, e.payment_mode, e.amount]
       .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
@@ -221,6 +234,8 @@
 
   window.cancelExpenseForm = function () {
     document.getElementById("new-exp-form").reset();
+    document.getElementById("exp-edit-id").value = "";
+    document.getElementById("exp-save-mode").value = "final";
     document.getElementById("exp-msg").textContent = "";
     document.getElementById("exp-form").style.display = "none";
   };
@@ -235,6 +250,8 @@
     // the typed name and filed the expense under the old category.
     const newCat = document.getElementById("exp-newcat").value.trim();
     const pickedCat = document.getElementById("exp-cat").value;
+    const editId = document.getElementById("exp-edit-id").value;
+    const saveMode = document.getElementById("exp-save-mode").value || "final";
     const payload = {
       category_id: newCat || !pickedCat ? null : parseInt(pickedCat),
       category_name: newCat || null,
@@ -244,9 +261,12 @@
       payment_mode: document.getElementById("exp-mode").value,
       payee: document.getElementById("exp-payee").value,
       notes: document.getElementById("exp-notes").value,
+      status: saveMode,
     };
     try {
-      const res = await fetch("/expenses", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      const url = editId ? "/expenses/" + editId : "/expenses";
+      const method = editId ? "PUT" : "POST";
+      const res = await fetch(url, { method, headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
       // #exp-msg lives inside the form container hidden just below, so a
@@ -254,12 +274,45 @@
       window.UI.notify("Expense saved under " + (data.category_name || "Miscellaneous") + ".", "success");
       document.getElementById("exp-form").style.display = "none";
       document.getElementById("new-exp-form").reset();
+      document.getElementById("exp-edit-id").value = "";
+      document.getElementById("exp-save-mode").value = "final";
       loadExpenses();
       __release();
     } catch (e) {
       msg.textContent = (e.message || "Error");
       msg.style.color = "var(--color-danger)";
       __release();
+    }
+  };
+
+  window.editExpense = async function (id) {
+    const exp = (allExpenses || []).find(e => e.id === id);
+    if (!exp) { window.UI.notify("Expense not found", "error"); return; }
+    document.getElementById("exp-edit-id").value = exp.id;
+    document.getElementById("exp-save-mode").value = exp.status || "final";
+    document.getElementById("exp-cat").value = exp.category_id || "";
+    document.getElementById("exp-newcat").value = "";
+    document.getElementById("exp-date").value = String(exp.date || "").slice(0, 10);
+    document.getElementById("exp-desc").value = exp.description || "";
+    document.getElementById("exp-amt").value = exp.amount || "";
+    document.getElementById("exp-mode").value = exp.payment_mode || "cash";
+    document.getElementById("exp-payee").value = exp.payee || "";
+    document.getElementById("exp-notes").value = exp.notes || "";
+    document.getElementById("exp-msg").textContent = "";
+    document.getElementById("exp-form").style.display = "block";
+    document.getElementById("exp-desc").focus();
+  };
+
+  window.finalizeExpense = async function (id) {
+    if (!confirm("Finalize this draft expense? It will appear in regular expense views.")) return;
+    try {
+      const res = await fetch("/expenses/" + id + "/finalize", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+      window.UI.notify("Expense finalized.", "success");
+      loadExpenses();
+    } catch (e) {
+      window.UI.notify("Finalize failed.", "error");
     }
   };
 
@@ -311,6 +364,73 @@
       return Array.from(out);
     });
   }
+
+  let expCurrentTab = "daily";
+
+  window.expTabSwitch = function (tab) {
+    expCurrentTab = tab;
+    document.querySelectorAll(".table-tabs .tab").forEach(b => b.classList.remove("active"));
+    document.getElementById("exp-tab-" + tab).classList.add("active");
+    window.filterExpenses();
+  };
+
+  window.openDraftsView = function () {
+    const drafts = (allExpenses || []).filter(e => e.status === "draft" && !e.is_archived);
+    if (!drafts.length) {
+      document.getElementById("exp-table").innerHTML = "<p style='color:var(--color-text-muted);'>No draft expenses.</p>";
+      document.getElementById("exp-count").textContent = "";
+      document.getElementById("exp-total").textContent = "";
+      return;
+    }
+    document.querySelectorAll(".table-tabs .tab").forEach(b => b.classList.remove("active"));
+    const container = document.getElementById("exp-table");
+    if (container && window.UI.renderTable) {
+      const rows = drafts.map(e => ({
+        id: e.id,
+        date: window.UI.dateWithTime(e.date, e.created_at),
+        category: e.category_name || "—",
+        description: e.description || "—",
+        payee: e.payee || "—",
+        mode: e.payment_mode || "—",
+        amount: window.UI.money(e.amount),
+        actions: `<span class="row-actions">` +
+          `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>` +
+          ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})">Finalize</button>` +
+          ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>` + `</span>`
+      }));
+      window.UI.renderTable(container, rows, [
+        {key:"date",label:"Date"},{key:"category",label:"Category"},{key:"description",label:"Description"},
+        {key:"payee",label:"Payee"},{key:"mode",label:"Mode"},{key:"amount",label:"Amount (₹)"},{key:"actions",label:"Actions"}
+      ], { pageSize: 15 });
+      document.getElementById("exp-count").textContent = "Showing " + rows.length + " draft expense(s)";
+      const t = rows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      document.getElementById("exp-total").textContent = "Draft total: " + window.UI.money(t);
+    }
+  };
+
   if (window.location.hash.includes("new=1")) window.openNewExpenseForm();
 })();
 </script>
+
+<style>
+  .table-tabs .tab {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .table-tabs .tab.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+  }
+  .table-tabs .tab:hover:not(.active) {
+    background: #f4f6f8;
+  }
+  .status-draft { color: var(--color-warning); font-weight: 600; }
+  .status-final { color: var(--color-success); }
+</style>

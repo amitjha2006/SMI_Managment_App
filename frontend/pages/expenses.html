@@ -6,6 +6,8 @@
       <label class="toggle-archived"><input type="checkbox" id="exp-show-archived" onchange="loadExpenses()"> Show archived</label>
       <button class="btn btn-primary" onclick="openNewExpenseForm()">+ Add Expense</button>
       <button class="btn btn-secondary" onclick="openDraftsView()">Drafts</button>
+      <button class="btn btn-secondary" onclick="exportExpenses()">Export Excel</button>
+      <button class="btn btn-secondary" onclick="printExpenses()">Print</button>
     </div>
   </div>
 
@@ -436,9 +438,10 @@
       rows.forEach(e => { totalAmount += parseFloat(e.amount) || 0; });
 
       // Period header row
+      const periodTotal = rows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
       html += `<div class="period-header" style="background:#e8f0f4; padding:8px 12px; font-weight:600; color:#0e7c74; border-bottom:1px solid #dee2e6; margin-top:12px;">`;
       html += `<span style="flex:1;">${periodLabel}</span>`;
-      html += `<span style="color:#666; font-size:12px;">${rows.length} expense${rows.length !== 1 ? 's' : ''}</span>`;
+      html += `<span style="color:#666; font-size:12px;">${rows.length} expense${rows.length !== 1 ? 's' : ''} · ${window.UI.money(periodTotal)}</span>`;
       html += `</div>`;
 
       // Table for this period
@@ -473,6 +476,132 @@
 
     const totalEl = document.getElementById("exp-total");
     if (totalEl) totalEl.textContent = "Shown total: " + window.UI.money(totalAmount);
+  };
+
+  window.exportExpenses = function () {
+    const showArchived = document.getElementById("exp-show-archived").checked;
+    const q = (document.getElementById("exp-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("exp-from").value;
+    const to = document.getElementById("exp-to").value;
+    let list = allExpenses.filter(e => {
+      if (!showArchived && e.is_archived) return false;
+      if (e.status === "draft") return false;
+      if (!window.UI.inDateRange(e.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(e => [e.description, e.category_name, e.payee, e.payment_mode, e.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) {
+      document.getElementById("exp-msg").textContent = "No data to export.";
+      document.getElementById("exp-msg").style.color = "var(--color-danger)";
+      return;
+    }
+    const rows = list.map(e => ({
+      Date: e.date,
+      Day: new Date(e.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" }),
+      Period: expPeriodLabel(e.date, expCurrentTab),
+      Category: e.category_name || "—",
+      Description: e.description || "—",
+      Payee: e.payee || "—",
+      Mode: e.payment_mode || "—",
+      Status: (e.status || "final").charAt(0).toUpperCase() + (e.status || "final").slice(1),
+      Amount: e.amount,
+    }));
+    const csv = [
+      Object.keys(rows[0]).join(","),
+      ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `expenses_${expCurrentTab}_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    document.getElementById("exp-msg").textContent = "Expenses exported to CSV.";
+    document.getElementById("exp-msg").style.color = "var(--color-success)";
+  };
+
+  window.printExpenses = function () {
+    const showArchived = document.getElementById("exp-show-archived").checked;
+    const q = (document.getElementById("exp-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("exp-from").value;
+    const to = document.getElementById("exp-to").value;
+    let list = allExpenses.filter(e => {
+      if (!showArchived && e.is_archived) return false;
+      if (e.status === "draft") return false;
+      if (!window.UI.inDateRange(e.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(e => [e.description, e.category_name, e.payee, e.payment_mode, e.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) {
+      document.getElementById("exp-msg").textContent = "No data to print.";
+      document.getElementById("exp-msg").style.color = "var(--color-danger)";
+      return;
+    }
+    const groups = {};
+    list.forEach(e => {
+      const label = expPeriodLabel(e.date, expCurrentTab);
+      if (!groups[label]) groups[label] = [];
+      groups[label].push(e);
+    });
+    const sortedKeys = Object.keys(groups).sort((a, b) => {
+      const da = new Date(a + "T00:00:00");
+      const db = new Date(b + "T00:00:00");
+      return db - da;
+    });
+    let rowsHtml = "";
+    let grandTotal = 0;
+    sortedKeys.forEach(periodLabel => {
+      const rows = groups[periodLabel];
+      const periodTotal = rows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      grandTotal += periodTotal;
+      rowsHtml += `<tr><td colspan="8" style="background:#e8f0f4; font-weight:600; color:#0e7c74; padding:8px;">${periodLabel} · ${rows.length} expense${rows.length !== 1 ? 's' : ''} · ${window.UI.money(periodTotal)}</td></tr>`;
+      rows.forEach(e => {
+        rowsHtml += `<tr>`;
+        rowsHtml += `<td>${window.UI.dateWithTime(e.date, e.created_at)}</td>`;
+        rowsHtml += `<td>${e.category_name || "—"}</td>`;
+        rowsHtml += `<td>${e.description || "—"}</td>`;
+        rowsHtml += `<td>${e.payee || "—"}</td>`;
+        rowsHtml += `<td>${e.payment_mode || "—"}</td>`;
+        rowsHtml += `<td>${(e.status || "final").charAt(0).toUpperCase() + (e.status || "final").slice(1)}</td>`;
+        rowsHtml += `<td style="text-align:right;">${window.UI.money(e.amount)}</td>`;
+        rowsHtml += `<td>—</td>`;
+        rowsHtml += `</tr>`;
+      });
+    });
+    rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td colspan="7">Grand Total</td><td style="text-align:right;">${window.UI.money(grandTotal)}</td><td>—</td></tr>`;
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`<!DOCTYPE html><html><head><title>Expense Report</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
+      h2 { text-align: center; }
+      table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+      th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+      th { background: #0e7c74; color: white; }
+      td:nth-child(8) { text-align: right; }
+      .period-row { background:#e8f0f4; font-weight:600; color:#0e7c74; }
+      .grand-total { background:#f4f6f8; font-weight:600; }
+    </style></head><body>
+    <h2>Expense Report</h2>
+    <p>Generated: ${new Date().toLocaleString()}</p>
+    <table>
+      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Payee</th><th>Mode</th><th>Status</th><th>Amount (₹)</th><th>Actions</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    </body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    document.getElementById("exp-msg").textContent = "Expense report printed.";
+    document.getElementById("exp-msg").style.color = "var(--color-success)";
   };
 
   window.openDraftsView = function () {

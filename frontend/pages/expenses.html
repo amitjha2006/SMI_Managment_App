@@ -379,11 +379,19 @@
   }
 
   let expCurrentTab = "daily";
+  let expSortKey = null;
+  let expSortDir = 1;
 
   window.expTabSwitch = function (tab) {
     expCurrentTab = tab;
     document.querySelectorAll(".table-tabs .tab").forEach(b => b.classList.remove("active"));
     document.getElementById("exp-tab-" + tab).classList.add("active");
+    renderExpenseByPeriod(allExpenses);
+  };
+
+  window.expSort = function (key) {
+    if (expSortKey === key) expSortDir = expSortDir === 1 ? -1 : 1;
+    else { expSortKey = key; expSortDir = 1; }
     renderExpenseByPeriod(allExpenses);
   };
 
@@ -437,6 +445,20 @@
       totalCount += rows.length;
       rows.forEach(e => { totalAmount += parseFloat(e.amount) || 0; });
 
+      // Sort rows within period by expSortKey/expSortDir
+      const sortedRows = [...rows].sort((a, b) => {
+        const va = expSortKey ? a[expSortKey] : "";
+        const vb = expSortKey ? b[expSortKey] : "";
+        if (va === vb) return 0;
+        return va < vb ? -1 * expSortDir : 1 * expSortDir;
+      });
+
+      // Sort arrow helper
+      const sortArrow = k => (expSortKey === k ? (expSortDir === 1 ? " ▲" : " ▼") : "");
+
+      // Table header click handler
+      const sortHeader = (key, label) => `<th onclick="expSort('${key}')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;">${label}${sortArrow(key)}</th>`;
+
       // Period header row
       const periodTotal = rows.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
       html += `<div class="period-header" style="background:#e8f0f4; padding:8px 12px; font-weight:600; color:#0e7c74; border-bottom:1px solid #dee2e6; margin-top:12px;">`;
@@ -445,8 +467,8 @@
       html += `</div>`;
 
       // Table for this period
-      html += `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Payee</th><th>Mode</th><th>Status</th><th>Amount (₹)</th><th>Actions</th></tr></thead><tbody>`;
-      rows.forEach(e => {
+      html += `<div class="table-wrap"><table><thead><tr>${sortHeader("date","Date")}${sortHeader("category_name","Category")}${sortHeader("description","Description")}${sortHeader("payee","Payee")}${sortHeader("payment_mode","Mode")}${sortHeader("status","Status")}${sortHeader("amount","Amount (₹)")}<th style="padding:6px 4px; border:1px solid #ccc;">Actions</th></tr></thead><tbody>`;
+      sortedRows.forEach(e => {
         const archivedCls = e.is_archived ? "row-archived" : "";
         html += `<tr class="${archivedCls}">`;
         html += `<td>${window.UI.dateWithTime(e.date, e.created_at)}</td>`;
@@ -455,7 +477,7 @@
         html += `<td>${e.payee || "—"}</td>`;
         html += `<td>${e.payment_mode || "—"}</td>`;
         html += `<td><span class="status-${e.status || 'final'}">${(e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1)}</span></td>`;
-        html += `<td>${window.UI.money(e.amount)}</td>`;
+        html += `<td style="text-align:right;">${window.UI.money(e.amount)}</td>`;
         html += `<td><span class="row-actions">`;
         html += `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>`;
         html += e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`;

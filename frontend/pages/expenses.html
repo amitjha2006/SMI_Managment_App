@@ -83,12 +83,14 @@
   }
 
   function renderExpenseTable(list) {
-    const rows = (list || []).map(e => ({
-      _archived: !!e.is_archived,
-      id: e.id,
-      date: window.UI.dateWithTime(e.date, e.created_at),
-      dateKey: window.UI.tsKey(e.date, e.created_at),
-      period: expPeriodLabel(e.date, expCurrentTab),
+    const rows = (list || []).map(e => {
+      const rawDate = e.date; // keep original ISO date before formatting
+      return {
+        _archived: !!e.is_archived,
+        id: e.id,
+        date: window.UI.dateWithTime(rawDate, e.created_at),
+        dateKey: window.UI.tsKey(rawDate, e.created_at),
+      period: expPeriodLabel(rawDate, expCurrentTab),
       category: e.category_name || "—",
       description: window.UI.archivedText(e.description || "", e.is_archived),
       payee: e.payee || "—",
@@ -100,7 +102,8 @@
         : `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>`
           + (e.status === "draft" ? ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})">Finalize</button>` : "")
           + ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`) + `</span>`
-    }));
+      };
+    });
     const container = document.getElementById("exp-table");
     if (container && window.UI.renderTable) {
       window.UI.renderTable(container, rows, [
@@ -407,7 +410,7 @@
     if (container && window.UI.renderTable) {
       const rows = drafts.map(e => ({
         id: e.id,
-        date: window.UI.dateWithTime(e.date, e.created_at),
+        date: window.UI.dateWithTime(rawDate, e.created_at),
         period: expPeriodLabel(e.date, expCurrentTab),
         category: e.category_name || "—",
         description: e.description || "—",
@@ -432,7 +435,9 @@
   // Period label helper for Daily / Monthly / Yearly tabs
   window.expPeriodLabel = function (dateStr, tab) {
     if (!dateStr) return "—";
-    const d = new Date(dateStr + "T00:00:00");
+    // dateStr may already contain a time component (ISO format from API)
+    const d = new Date(dateStr.includes("T") ? dateStr : dateStr + "T00:00:00");
+    if (isNaN(d.getTime())) return "Invalid Date";
     if (tab === "daily") {
       return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
     }

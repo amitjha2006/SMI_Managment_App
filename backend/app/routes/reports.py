@@ -1496,6 +1496,7 @@ def list_expenses(
             "amount": float(e.amount or 0),
             "notes": e.notes,
             "status": e.status,
+            "is_archived": e.is_archived,
         }
         for e in expenses
     ]

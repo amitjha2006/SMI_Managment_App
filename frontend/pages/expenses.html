@@ -178,9 +178,11 @@
       if (!showArchived && e.is_archived) return false;
       if (e.status === "draft") return false;
       if (!window.UI.inDateRange(e.date, from, to)) return false;
-      // Period filter: group by tab granularity
+      // Period filter: group by tab granularity relative to FROM date (or today if empty)
       const d = new Date(e.date + "T00:00:00");
-      const ref = new Date(from || d);
+      if (isNaN(d.getTime())) return true; // keep rows with invalid dates
+      const ref = new Date(from ? from + "T00:00:00" : d);
+      if (isNaN(ref.getTime())) return true;
       if (tab === "daily") {
         if (d.getDate() !== ref.getDate() || d.getMonth() !== ref.getMonth() || d.getFullYear() !== ref.getFullYear()) return false;
       } else if (tab === "monthly") {

@@ -92,7 +92,7 @@
       description: window.UI.archivedText(e.description || "", e.is_archived),
       payee: e.payee || "—",
       mode: e.payment_mode || "—",
-      status: `<span class="status-' + (e.status || 'final') + '">' + (e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1) + '</span>`,
+      status: '<span class="status-' + (e.status || 'final') + '">' + (e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1) + '</span>',
       amount: window.UI.money(e.amount),
       actions: `<span class="row-actions">` + (e.is_archived
         ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})">Restore</button>`

@@ -585,6 +585,55 @@ def restore_production_entry(entry_id: int, request: Request, db: Session = Depe
     reason = ""
     if not _restore_record(db, request, e, "production", "production_entry"):
         raise HTTPException(status_code=409, detail="Production entry is not archived")
-    _audit(db, request, "production", "restore", record=e, record_type="production_entry", old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
+
+    # Re-apply finished product stock: add back the production output qty
+    from backend.app.models import ProductionConsumedMaterial
+    movements = (
+        db.query(FinishedProductStockMovement)
+        .filter(
+            FinishedProductStockMovement.reference_type.in_(["production_entry", "production"]),
+            FinishedProductStockMovement.reference_id == entry_id,
+            FinishedProductStockMovement.movement_type == FinishedProductMovementType.ADJUSTMENT,
+        )
+        .all()
+    )
+    for m in movements:
+        db.add(FinishedProductStockMovement(
+            product_id=m.product_id,
+            packaging_size_id=m.packaging_size_id,
+            movement_type=FinishedProductMovementType.PRODUCTION,
+            reference_type="production_entry",
+            reference_id=entry_id,
+            quantity=-(m.quantity or 0),
+            packets=-(m.packets or 0),
+            notes=f"Re-applied production stock for restored entry {entry_id}",
+            movement_date=_ist_wall(),
+            created_by=_current_user(db, request).id if _current_user(db, request) else None,
+        ))
+
+    # Re-consume raw materials: reduce current_stock back
+    consumed = (
+        db.query(ProductionConsumedMaterial)
+        .filter(ProductionConsumedMaterial.production_entry_id == entry_id)
+        .all()
+    )
+    for cm in consumed:
+        rm = db.query(RawMaterial).filter(RawMaterial.id == cm.raw_material_id).first()
+        if rm:
+            rm.current_stock = (rm.current_stock or 0) - (cm.quantity_kg or 0)
+            db.add(RawMaterialStockMovement(
+                raw_material_id=cm.raw_material_id,
+                movement_type="adjustment",
+                unit=rm.unit or "kg",
+                reference_type="production_entry",
+                reference_id=entry_id,
+                quantity=-(cm.quantity_kg or 0),
+                notes=f"Re-consumed raw material for restored entry {entry_id}",
+                movement_date=_ist_wall(),
+                created_by=_current_user(db, request).id if _current_user(db, request) else None,
+            ))
+
+    _audit(db, request, "production", "restore", record=e, record_type="production_entry",
+           old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
     db.commit()
     return {"status": "restored", "id": entry_id}

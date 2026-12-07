@@ -406,10 +406,36 @@ def archive_purchase_invoice(invoice_id: int, request: Request, db: Session = De
     inv = db.query(PurchaseInvoice).filter(PurchaseInvoice.id == invoice_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Purchase invoice not found")
-    reason = ""
+    reason = _change_reason(request)
     if not _archive_record(db, request, inv, "purchases", "purchase_invoice"):
         raise HTTPException(status_code=409, detail="Purchase invoice already archived")
-    _audit(db, request, "purchases", "archive", record=inv, record_type="purchase_invoice", old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
+
+    # Reverse raw material stock: reduce current_stock by each item's qty
+    from backend.app.models import RawMaterialStockMovement
+    for item in inv.items:
+        rm = db.query(RawMaterial).filter(RawMaterial.id == item.raw_material_id).first()
+        if rm:
+            rm.current_stock = (rm.current_stock or 0) - (item.quantity or 0)
+            db.add(RawMaterialStockMovement(
+                raw_material_id=item.raw_material_id,
+                movement_type="adjustment",
+                unit=rm.unit or "kg",
+                reference_type="purchase_invoice",
+                reference_id=inv.id,
+                quantity=-(item.quantity or 0),
+                notes=f"Reversed raw material receipt for archived invoice {invoice_id}",
+                movement_date=_ist_wall(),
+                created_by=_current_user(db, request).id if _current_user(db, request) else None,
+            ))
+
+    # Reverse supplier payable: increase outstanding by the invoice total
+    sup = db.query(Supplier).filter(Supplier.id == inv.supplier_id).first()
+    if sup:
+        sup.outstanding_amount = (sup.outstanding_amount or 0) + (inv.total_amount or 0)
+        db.add(sup)
+
+    _audit(db, request, "purchases", "archive", record=inv, record_type="purchase_invoice",
+           old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
     db.commit()
     return {"status": "archived", "id": invoice_id}
 
@@ -422,7 +448,33 @@ def restore_purchase_invoice(invoice_id: int, request: Request, db: Session = De
     reason = ""
     if not _restore_record(db, request, inv, "purchases", "purchase_invoice"):
         raise HTTPException(status_code=409, detail="Purchase invoice is not archived")
-    _audit(db, request, "purchases", "restore", record=inv, record_type="purchase_invoice", old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
+
+    # Re-apply raw material stock: increase current_stock by each item's qty
+    from backend.app.models import RawMaterialStockMovement
+    for item in inv.items:
+        rm = db.query(RawMaterial).filter(RawMaterial.id == item.raw_material_id).first()
+        if rm:
+            rm.current_stock = (rm.current_stock or 0) + (item.quantity or 0)
+            db.add(RawMaterialStockMovement(
+                raw_material_id=item.raw_material_id,
+                movement_type="adjustment",
+                unit=rm.unit or "kg",
+                reference_type="purchase_invoice",
+                reference_id=inv.id,
+                quantity=(item.quantity or 0),
+                notes=f"Re-applied raw material receipt for restored invoice {invoice_id}",
+                movement_date=_ist_wall(),
+                created_by=_current_user(db, request).id if _current_user(db, request) else None,
+            ))
+
+    # Re-apply supplier payable: decrease outstanding by the invoice total
+    sup = db.query(Supplier).filter(Supplier.id == inv.supplier_id).first()
+    if sup:
+        sup.outstanding_amount = max(D("0"), (sup.outstanding_amount or 0) - (inv.total_amount or 0))
+        db.add(sup)
+
+    _audit(db, request, "purchases", "restore", record=inv, record_type="purchase_invoice",
+           old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
     db.commit()
     return {"status": "restored", "id": invoice_id}
 

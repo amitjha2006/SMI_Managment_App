@@ -6,7 +6,7 @@ Admin-only confirmation endpoint: POST /bug-fixes/{id}/confirm.
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Body
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
@@ -527,6 +527,7 @@ def confirm_bug_fix(bug_id: str, request, db: Session = Depends(get_db)):
             user = _current_user(db, request)
             b["approved_by"] = user.username if user else None
             _save_registry(db, bugs)
+            db.commit()
             return {
                 "bug_id": bug_id,
                 "title": b["title"],
@@ -539,7 +540,7 @@ def confirm_bug_fix(bug_id: str, request, db: Session = Depends(get_db)):
 
 
 @router.post("")
-def create_bug_fix(data: dict, request, db: Session = Depends(get_db)):
+def create_bug_fix(data: dict = Body(...), request: Request = None, db: Session = Depends(get_db)):
     _require_admin(request, db)
     title = (data or {}).get("title", "").strip()
     if not title:
@@ -559,4 +560,5 @@ def create_bug_fix(data: dict, request, db: Session = Depends(get_db)):
     }
     bugs.append(entry)
     _save_registry(db, bugs)
+    db.commit()
     return entry

@@ -161,7 +161,6 @@ from backend.app.services.stock_posting import challan_stock_posted, post_challa
 from backend.app.routes import (
     auth,
     backup,
-    bug_fixes,
     customers,
     dashboard,
     employees,
@@ -177,6 +176,7 @@ from backend.app.routes import (
     users,
 )
 from backend.app.routes import settings as settings_routes
+from backend.app.routes.bug_fixes import router as bug_fixes
 
 
 def _production_to_dict(entry):
@@ -380,7 +380,7 @@ app.include_router(reports.router)
 app.include_router(settings_routes.router)
 app.include_router(backup.router)
 app.include_router(import_export.router)
-app.include_router(bug_fixes.router)
+app.include_router(bug_fixes)
 app.include_router(updates.router)
 
 # Test-facing aliases: the test suite calls route handlers as main.<handler>
@@ -958,3 +958,4 @@ if __name__ == "__main__":
     # interface would put it on the LAN. Use main_window.py (the packaged
     # entry point) for the desktop app; this path is for debugging.
     uvicorn.run(app, host="127.0.0.1", port=8000)
+

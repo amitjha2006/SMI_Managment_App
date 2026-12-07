@@ -521,8 +521,8 @@
       return;
     }
     const rows = list.map(e => ({
-      Date: e.date,
-      Day: new Date(e.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" }),
+      Date: e.date ? e.date.slice(0,10) : "",
+      Day: e.date ? new Date(e.date).toLocaleDateString("en-IN", { weekday: "short" }) : "",
       Period: expPeriodLabel(e.date, expCurrentTab),
       Category: e.category_name || "—",
       Description: e.description || "—",

@@ -340,6 +340,9 @@ def _ensure_columns():
     pending.append(("deductions", "applied_in", "VARCHAR(7)"))
     pending.append(("deductions", "created_by", "INTEGER"))
     pending.append(("deductions", "advance_id", "INTEGER"))
+    # Expense status: "draft" entries are invisible in normal views until
+    # finalized. NOT NULL DEFAULT 'final' keeps existing rows as final.
+    pending.append(("expenses", "status", "VARCHAR(20) NOT NULL DEFAULT 'final'"))
     _ensure_production_pack_columns()
     # Columns first...
     with engine.begin() as conn:

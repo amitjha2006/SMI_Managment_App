@@ -15,6 +15,7 @@ from backend.app.models import (
     PackagingSize,
     Product,
     ProductionEntry,
+    ProductionOutput,
     ProductionStageEntry,
     PurchaseInvoice,
     PurchaseInvoiceItem,
@@ -1126,7 +1127,7 @@ def custom_report_fields():
         "purchases": ["date", "invoice", "supplier", "material", "quantity", "amount", "paid", "outstanding"],
         "expenses": ["date", "category", "description", "amount", "payee"],
         "production": ["date", "number", "product", "packaging", "target_kg", "actual_kg", "status"],
-        "dues": ["customer", "company", "contact", "outstanding"],
+        "dues": ["customer", "company", "contact", "outstanding", "due_count", "since", "challan_details"],
         "payments_in": ["date", "customer", "amount", "method", "reference"],
         "payments_out": ["date", "supplier", "amount", "method", "reference"],
     }
@@ -1178,7 +1179,7 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
             })
 
     elif src == "dues":
-        full_columns = ["customer", "company", "contact", "outstanding"]
+        full_columns = ["customer", "company", "contact", "outstanding", "due_count", "since", "challan_details"]
         balances = _snap.all_challan_balances(db)
         challans = (
             db.query(SalesChallan)
@@ -1197,9 +1198,18 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
             row = by_customer.setdefault(
                 c.id,
                 {"customer": c.name or "", "company": c.company_name or "",
-                 "contact": c.contact_number or "", "outstanding": 0.0},
+                 "contact": c.contact_number or "", "outstanding": 0.0,
+                 "due_count": 0, "since": None, "challan_details": []},
             )
             row["outstanding"] += float(bal)
+            row["due_count"] += 1
+            if ch.challan_date and (row["since"] is None or ch.challan_date.isoformat() < row["since"]):
+                row["since"] = ch.challan_date.isoformat()
+            total_amt = float(ch.total_price or 0)
+            row["challan_details"].append(f"{ch.challan_number} (₹{total_amt:.2f} / ₹{bal:.2f})")
+        # Join challan details list into comma-separated string
+        for row in by_customer.values():
+            row["challan_details"] = ", ".join(row["challan_details"])
         if entity_field == "customer" and entity_value:
             by_customer = {
                 k: v for k, v in by_customer.items() if v["customer"] == entity_value
@@ -1264,11 +1274,16 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
     elif src == "production":
         full_columns = [
             "date", "number", "product", "packaging",
-            "target_kg", "actual_kg", "status",
+            "target_kg", "gross_weight", "packets", "packets_weight", "status",
         ]
         q = (
-            db.query(ProductionEntry, PackagingSize)
+            db.query(ProductionEntry, PackagingSize, Product,
+                     func.sum(ProductionOutput.packets).label("packets_sum"),
+                     func.sum(ProductionOutput.quantity_kg).label("quantity_kg_sum"),
+                     func.sum(ProductionOutput.packets * PackagingSize.wrapper_weight_kg).label("wrapper_weight_sum"))
             .outerjoin(PackagingSize, PackagingSize.id == ProductionEntry.packaging_size_id)
+            .outerjoin(ProductionOutput, ProductionOutput.production_entry_id == ProductionEntry.id)
+            .outerjoin(Product, Product.id == ProductionEntry.product_id)
             .filter(ProductionEntry.is_archived == False)  # noqa: E712
         )
         if fdate:
@@ -1279,49 +1294,56 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
             q = q.join(Product, Product.id == ProductionEntry.product_id).filter(
                 Product.name == entity_value
             )
-        for pe, ps in q.order_by(ProductionEntry.production_date.desc(), ProductionEntry.id.desc()).all():
+        q = q.group_by(ProductionEntry.id, PackagingSize.id)
+        for pe, ps, prod, packets_sum, packets_weight_sum, wrapper_weight_sum in q.order_by(ProductionEntry.production_date.desc(), ProductionEntry.id.desc()).all():
+            gross_weight = float(packets_weight_sum or 0) + float(wrapper_weight_sum or 0)
             rows.append({
                 "date": pe.production_date.isoformat() if pe.production_date else None,
                 "number": pe.production_number,
                 "product": pe.product.name if pe.product else None,
                 "packaging": ps.size_name if ps else None,
                 "target_kg": float(pe.target_quantity or 0),
-                "actual_kg": float(pe.actual_output or 0),
+                "gross_weight": gross_weight,
+                "packets": float(packets_sum or 0),
+                "packets_weight": float(packets_weight_sum or 0),
                 "status": pe.status.value if pe.status else None,
                 "created_at": pe.created_at.isoformat() if pe.created_at else None,
             })
 
     elif src == "payments_in":
         full_columns = ["date", "customer", "amount", "method", "reference"]
-        q = db.query(CustomerPayment).filter(
-            CustomerPayment.payment_date >= fdate,
-            CustomerPayment.payment_date <= tdate,
-        )
+        q = db.query(CustomerPayment)
+        if fdate:
+            q = q.filter(CustomerPayment.payment_date >= fdate)
+        if tdate:
+            q = q.filter(CustomerPayment.payment_date <= tdate)
         for p in q.order_by(CustomerPayment.payment_date.desc()).all():
-            c = p.customer
+            ch = p.challan
+            c = ch.customer if ch else None
             rows.append({
                 "date": p.payment_date.isoformat() if p.payment_date else None,
                 "customer": c.name if c else None,
                 "amount": float(p.amount or 0),
-                "method": p.payment_method or "",
-                "reference": p.reference or "",
+                "method": p.payment_mode or "",
+                "reference": p.transaction_ref or "",
                 "created_at": p.created_at.isoformat() if p.created_at else None,
             })
 
     elif src == "payments_out":
         full_columns = ["date", "supplier", "amount", "method", "reference"]
-        q = db.query(SupplierPayment).filter(
-            SupplierPayment.payment_date >= fdate,
-            SupplierPayment.payment_date <= tdate,
-        )
+        q = db.query(SupplierPayment)
+        if fdate:
+            q = q.filter(SupplierPayment.payment_date >= fdate)
+        if tdate:
+            q = q.filter(SupplierPayment.payment_date <= tdate)
         for p in q.order_by(SupplierPayment.payment_date.desc()).all():
-            s = p.supplier
+            pi = p.purchase_invoice
             rows.append({
                 "date": p.payment_date.isoformat() if p.payment_date else None,
-                "supplier": s.name if s else None,
+                "supplier": pi.supplier.name if pi and pi.supplier else None,
                 "amount": float(p.amount or 0),
-                "method": p.payment_method or "",
-                "reference": p.reference or "",
+                "method": p.payment_mode or "",
+                "reference": p.transaction_ref or "",
                 "created_at": p.created_at.isoformat() if p.created_at else None,
             })
 
@@ -1473,6 +1495,7 @@ def list_expenses(
             "payment_mode": e.payment_mode,
             "amount": float(e.amount or 0),
             "notes": e.notes,
+            "status": e.status,
         }
         for e in expenses
     ]
@@ -1520,6 +1543,7 @@ def create_expense(payload: dict, request: Request, db: Session = Depends(get_db
     payment_mode = data.get("payment_mode") or "cash"
     payee = data.get("payee") or ""
     notes = data.get("notes")
+    status = data.get("status") or "final"
 
     # If a new category name was given, create it; else use the picked id.
     if category_name:
@@ -1565,6 +1589,7 @@ def create_expense(payload: dict, request: Request, db: Session = Depends(get_db
         payment_mode=payment_mode,
         payee=payee,
         notes=notes,
+        status=status,
     )
     db.add(exp)
     _audit(db, request, "expenses", "create", record=exp, record_type="expense",
@@ -1601,6 +1626,77 @@ def restore_expense(expense_id: int, request: Request, db: Session = Depends(get
            old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
     db.commit()
     return {"status": "restored", "id": expense_id}
+
+
+@router.put("/expenses/{expense_id}")
+def update_expense(expense_id: int, payload: dict, request: Request, db: Session = Depends(get_db)):
+    exp = db.query(Expense).filter(Expense.id == expense_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    reason = _change_reason(request)
+    data = payload or {}
+    old = {
+        "description": exp.description,
+        "amount": float(exp.amount or 0),
+        "category_id": exp.category_id,
+        "date": exp.date.isoformat() if exp.date else None,
+        "payment_mode": exp.payment_mode,
+        "payee": exp.payee,
+        "notes": exp.notes,
+    }
+    if "category_name" in data and data["category_name"]:
+        cat_name = str(data["category_name"]).strip()
+        existing = db.query(ExpenseCategory).filter(ExpenseCategory.name == cat_name).first()
+        if existing:
+            exp.category_id = existing.id
+        else:
+            cat = ExpenseCategory(name=cat_name)
+            db.add(cat)
+            db.flush()
+            exp.category_id = cat.id
+    if "description" in data:
+        exp.description = str(data["description"])
+    if "amount" in data:
+        exp.amount = float(data["amount"] or 0)
+    if "date" in data and data["date"]:
+        exp.date = datetime.fromisoformat(data["date"])
+    if "payment_mode" in data:
+        exp.payment_mode = str(data["payment_mode"] or "cash")
+    if "payee" in data:
+        exp.payee = str(data["payee"] or "")
+    if "notes" in data:
+        exp.notes = str(data["notes"] or "")
+    new = {
+        "description": exp.description,
+        "amount": float(exp.amount or 0),
+        "category_id": exp.category_id,
+        "date": exp.date.isoformat() if exp.date else None,
+        "payment_mode": exp.payment_mode,
+        "payee": exp.payee,
+        "notes": exp.notes,
+    }
+    _audit(db, request, "expenses", "update", record=exp, record_type="expense",
+           old_values=old, new_values=new, notes=reason)
+    db.commit()
+    db.refresh(exp)
+    cat_name = exp.category.name if exp.category else "Miscellaneous"
+    return {"category_name": cat_name, "id": exp.id, "status": exp.status}
+
+
+@router.post("/expenses/{expense_id}/finalize")
+def finalize_expense(expense_id: int, request: Request, db: Session = Depends(get_db)):
+    exp = db.query(Expense).filter(Expense.id == expense_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    reason = _change_reason(request)
+    if exp.status == "final":
+        raise HTTPException(status_code=409, detail="Expense already final")
+    old_status = exp.status
+    exp.status = "final"
+    _audit(db, request, "expenses", "finalize", record=exp, record_type="expense",
+           old_values={"status": old_status}, new_values={"status": "final"}, notes=reason)
+    db.commit()
+    return {"status": "finalized", "id": expense_id}
 
 
 # --- Dues follow-up ---

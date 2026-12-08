@@ -120,6 +120,17 @@ def import_rows(rows, collections_by_date, db, dry_run=True):
             cc = collections[0]
             cc_id = cc.id
 
+            # Online amount is per-day (column index 9), not per-denomination.
+            # Store it on the first denomination row created for this date so
+            # the per-date pivot sums it correctly (once per date).
+            online_amount = 0.0
+            if len(row) > 9:
+                try:
+                    online_amount = float((row[9] or "").strip() or 0)
+                except (TypeError, ValueError):
+                    online_amount = 0.0
+
+            online_assigned = False
             for col_idx, denomination in _DENOM_COLUMNS.items():
                 if col_idx >= len(row):
                     continue
@@ -136,8 +147,13 @@ def import_rows(rows, collections_by_date, db, dry_run=True):
                 # Column holds TOTAL AMOUNT for this denomination, so count = amount ÷ denomination
                 count = int(round(amount / denomination))
 
+                # Assign online amount to the first denomination row of this date only.
+                row_online = online_amount if not online_assigned else 0.0
+                if row_online > 0:
+                    online_assigned = True
+
                 if dry_run:
-                    print(f"  [dry] row {idx}: {dt.date()} | Rs {denomination} x {count} = Rs {amount} | coll={cc_id}")
+                    print(f"  [dry] row {idx}: {dt.date()} | Rs {denomination} x {count} = Rs {amount} | online={row_online} | coll={cc_id}")
                     imported += 1
                     continue
 
@@ -148,6 +164,7 @@ def import_rows(rows, collections_by_date, db, dry_run=True):
                     amount=amount,
                     collection_id=cc_id,
                     notes=f"Imported from Google Sheets (row {idx}, date {date_str})",
+                    online_amount=row_online,
                     created_at=_ist_wall(),
                     updated_at=_ist_wall(),
                 )

@@ -11,31 +11,41 @@
   </div>
 
   <div id="cd-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
-    <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">New Denomination Row</h4>
+    <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">Daily Entry — All Denominations</h4>
     <form onsubmit="saveCD(event)" id="new-cd-form">
       <div class="form-row">
-        <div class="form-group"><label>Date</label><input id="cd-date" type="date" required /></div>
-        <div class="form-group"><label>Denomination (₹)</label>
-          <select id="cd-denom" required>
-            <option value="500">500</option>
-            <option value="200">200</option>
-            <option value="100">100</option>
-            <option value="50">50</option>
-            <option value="20">20</option>
-            <option value="10">10</option>
-            <option value="5">5</option>
-          </select>
-        </div>
-        <div class="form-group"><label>Count (notes)</label><input id="cd-count" type="number" step="1" min="0" value="0" required style="flex:1; min-width:0;" /></div>
-        <div class="form-group"><label>Amount (₹)</label><input id="cd-amt" type="number" step="0.01" min="0" readonly class="money-input" style="flex:1; min-width:0;" /></div>
+        <div class="form-group"><label>Date</label><input id="cd-date" type="date" required style="padding:6px 10px;" /></div>
+        <div class="form-group" style="min-width:120px;"><label>Collection</label><select id="cd-collection" style="padding:6px 10px;"><option value="">— none (standalone) —</option></select></div>
       </div>
-      <div class="form-row">
-        <div class="form-group"><label>Collection</label><select id="cd-collection"><option value="">— none (standalone) —</option></select></div>
-        <div class="form-group"><label>Notes</label><input id="cd-notes" placeholder="Notes (optional)" /></div>
+      <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 count</label><input id="cd-d-500" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹200 count</label><input id="cd-d-200" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹100 count</label><input id="cd-d-100" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹50 count</label><input id="cd-d-50" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹20 count</label><input id="cd-d-20" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹10 count</label><input id="cd-d-10" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹5 count</label><input id="cd-d-5" type="number" step="1" min="0" value="0" onchange="updateCDAmounts()" style="width:70px; padding:6px 8px;" /></div>
       </div>
-      <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
-        <button type="submit" class="btn btn-primary" id="cd-save-btn">Save Row</button>
+      <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 amount</label><input id="cd-amt-500" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹200 amount</label><input id="cd-amt-200" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹100 amount</label><input id="cd-amt-100" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹50 amount</label><input id="cd-amt-50" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹20 amount</label><input id="cd-amt-20" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹10 amount</label><input id="cd-amt-10" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹5 amount</label><input id="cd-amt-5" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; margin-top:12px;">
+        <div class="form-group" style="min-width:240px;"><label>Day total</label><input id="cd-total" type="number" step="0.01" min="0" readonly style="width:120px; padding:6px 8px; font-weight:600; background:#e8f4ea;" /></div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+        <button type="submit" class="btn btn-primary" id="cd-save-btn">Save All Denominations</button>
         <button type="button" class="btn btn-danger-outline" onclick="cancelCDForm()">Cancel</button>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="form-group"><label>Notes</label><input id="cd-notes" placeholder="Notes (optional)" style="padding:6px 10px;" /></div>
+        <label class="toggle-archived"><input type="checkbox" id="cd-change-reason-guard" onchange="toggleCDReason()"> Change reason (editor only)</label>
+        <input id="cd-change-reason" type="text" placeholder="Why is this being added? (min 5 chars)" style="margin-left:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:6px;" />
       </div>
       <input type="hidden" id="cd-edit-id" />
       <div style="margin-top:8px;">
@@ -51,7 +61,7 @@
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
     <h4 style="font-size:14px; font-weight:600; margin:0;">Bulk Entry — All Denominations</h4>
-    <button class="btn btn-danger-outline" onclick="toggleBulkForm()">↕ Toggle</button>
+    <button class="btn btn-primary" onclick="toggleCDForm()" title="Show/hide the daily entry form">📝 Show/Hide Entry</button>
   </div>
   <div id="cd-bulk-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px;">
     <form onsubmit="saveCDBulk(event)" id="new-cd-bulk-form">
@@ -130,10 +140,47 @@
     el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
   }
 
-  function updateAmount() {
-    const denom = parseInt(document.getElementById("cd-denom").value) || 0;
-    const count = parseInt(document.getElementById("cd-count").value) || 0;
-    document.getElementById("cd-amt").value = (denom * count).toFixed(2);
+  // Daily entry: auto-compute amounts for all denominations
+  function updateCDAmounts() {
+    let grandTotal = 0;
+    DENOMS.forEach(d => {
+      const count = parseInt(document.getElementById("cd-d-" + d).value) || 0;
+      const amt = d * count;
+      document.getElementById("cd-amt-" + d).value = amt.toFixed(2);
+      grandTotal += amt;
+    });
+    document.getElementById("cd-total").value = grandTotal.toFixed(2);
+  }
+
+  function toggleCDForm() {
+    const el = document.getElementById("cd-form");
+    el.style.display = el.style.display === "block" ? "none" : "block";
+    if (el.style.display === "block") {
+      populateCDCollections();
+      document.getElementById("cd-date").valueAsDate = new Date();
+      updateCDAmounts();
+    }
+  }
+
+  function cancelCDForm() {
+    document.getElementById("new-cd-form").reset();
+    document.getElementById("cd-msg").textContent = "";
+    document.getElementById("cd-form").style.display = "none";
+    updateCDAmounts();
+  }
+
+  function toggleCDReason() {
+    const box = document.getElementById("cd-change-reason-guard");
+    const input = document.getElementById("cd-change-reason");
+    input.disabled = !box.checked;
+    if (!box.checked) input.value = "";
+  }
+
+  function populateCDCollections() {
+    const sel = document.getElementById("cd-collection");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— none (standalone) —</option>' +
+      collections.map(c => `<option value="${c.id}">${String(c.date).slice(0,10)} · ${window.UI.money(c.amount)} · ${esc(c.collector_name || "—")}</option>`).join("");
   }
 
   // Bulk entry: auto-compute amounts for all denominations
@@ -346,55 +393,54 @@
     if (event) event.preventDefault();
     const __release = window.UI.submitGuard(event);
     if (!__release) return;
-    const editId = document.getElementById("cd-edit-id").value;
-    const reasonInput = document.getElementById("cd-change-reason").value.trim();
-    const reasonGuard = document.getElementById("cd-change-reason-guard").checked;
     const date = document.getElementById("cd-date").value;
-    const denomination = parseInt(document.getElementById("cd-denom").value) || 0;
-    const count = parseInt(document.getElementById("cd-count").value) || 0;
     const collection_id_raw = document.getElementById("cd-collection").value;
     const collection_id = collection_id_raw ? parseInt(collection_id_raw) : null;
     const notes = document.getElementById("cd-notes").value.trim();
+    const reasonInput = document.getElementById("cd-change-reason").value.trim();
+    const reasonGuard = document.getElementById("cd-change-reason-guard").checked;
 
     if (!date) {
-      setMsg("Date is required.", true);
-      __release();
-      return;
-    }
-    if (count < 0) {
-      setMsg("Count must be >= 0.", true);
+      document.getElementById("cd-msg").textContent = "Date is required.";
+      document.getElementById("cd-msg").style.color = "var(--color-danger)";
       __release();
       return;
     }
 
-    const payload = {
-      date: date,
-      denomination: denomination,
-      count: count,
-      collection_id: collection_id || null,
-      notes: notes || null,
-      reason: reasonGuard ? reasonInput : "",
-    };
+    const rows = [];
+    let anyNonZero = false;
+    DENOMS.forEach(d => {
+      const count = parseInt(document.getElementById("cd-d-" + d).value) || 0;
+      if (count > 0) anyNonZero = true;
+      rows.push({ denomination: d, count: count });
+    });
+    if (!anyNonZero) {
+      document.getElementById("cd-msg").textContent = "Enter at least one non-zero count.";
+      document.getElementById("cd-msg").style.color = "var(--color-danger)";
+      __release();
+      return;
+    }
 
-    const url = editId ? "/cash-denominations/" + editId : "/cash-denominations";
-    const method = editId ? "PUT" : "POST";
+    const msgEl = document.getElementById("cd-msg");
     try {
-      const res = await fetch(url + "?reason=" + encodeURIComponent(payload.reason), {
-        method,
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(payload),
+      const res = await fetch("/cash-denominations/bulk?reason=" + encodeURIComponent(reasonGuard ? reasonInput : ""), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: date, rows: rows, collection_id: collection_id || null, notes: notes || null }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
-      setMsg(editId ? "Denomination row updated." : "Denomination row saved.", false);
-      document.getElementById("cd-form").style.display = "none";
+      msgEl.textContent = rows.length + " denomination row(s) saved for " + date + ".";
+      msgEl.style.color = "var(--color-success)";
       document.getElementById("new-cd-form").reset();
-      document.getElementById("cd-edit-id").value = "";
-      document.getElementById("cd-change-reason").value = "";
+      document.getElementById("cd-form").style.display = "none";
+      document.getElementById("cd-msg").textContent = "";
+      updateCDAmounts();
       loadCashDenominations();
       __release();
     } catch (e) {
-      setMsg(e.message || "Error", true);
+      msgEl.textContent = e.message || "Error";
+      msgEl.style.color = "var(--color-danger)";
       __release();
     }
   };
@@ -460,17 +506,10 @@
       const list = await window.UI.api("/cash-denominations");
       const cd = (list || []).find(x => x.id === id);
       if (!cd) { setMsg("Denomination row not found", true); return; }
-      document.getElementById("cd-edit-id").value = cd.id;
-      document.getElementById("cd-date").value = String(cd.date).slice(0, 10);
-      document.getElementById("cd-denom").value = cd.denomination;
-      document.getElementById("cd-count").value = cd.count;
-      document.getElementById("cd-collection").value = cd.collection_id || "";
-      document.getElementById("cd-notes").value = cd.notes || "";
-      document.getElementById("cd-change-reason").value = "";
-      updateAmount();
-      document.getElementById("cd-msg").textContent = "";
-      document.getElementById("cd-form").style.display = "block";
-      document.getElementById("cd-date").focus();
+      // Find all rows for this date and edit them together
+      const dateKey = String(cd.date).slice(0, 10);
+      const ids = (list || []).filter(x => String(x.date).slice(0, 10) === dateKey).map(x => x.id);
+      window.editCDDate(dateKey, ids.join(","));
     } catch (e) { setMsg(e.message || "Could not load denomination row", true); }
   };
 
@@ -508,16 +547,19 @@
       if (!rows.length) { setMsg("Denomination rows not found", true); return; }
       document.getElementById("cd-edit-id").value = rows[rows.length - 1].id;
       document.getElementById("cd-date").value = date;
-      document.getElementById("cd-denom").value = rows[rows.length - 1].denomination;
-      document.getElementById("cd-count").value = rows[rows.length - 1].count;
+      // Populate per-denomination counts
+      DENOMS.forEach(d => {
+        const row = rows.find(cd => cd.denomination === d);
+        document.getElementById("cd-d-" + d).value = row ? row.count : 0;
+      });
       document.getElementById("cd-collection").value = rows[rows.length - 1].collection_id || "";
       document.getElementById("cd-notes").value = rows[rows.length - 1].notes || "";
       document.getElementById("cd-change-reason").value = "";
-      updateAmount();
+      updateCDAmounts();
       document.getElementById("cd-msg").textContent = "";
       document.getElementById("cd-form").style.display = "block";
       document.getElementById("cd-date").focus();
-      setMsg("Editing " + rows.length + " row(s) for " + date + ". Save to update the last row; add others with + Add Denomination.", false);
+      setMsg("Editing " + rows.length + " row(s) for " + date + ". Save to update all denominations for this date.", false);
     } catch (e) { setMsg(e.message || "Could not load denomination rows", true); }
   };
 

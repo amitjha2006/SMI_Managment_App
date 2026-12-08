@@ -88,37 +88,70 @@
     document.getElementById("cd-amt").value = (denom * count).toFixed(2);
   }
 
-  function renderCDTable(list) {
-    const rows = (list || []).map(cd => {
-      const rawDate = cd.date;
-      return {
-        _archived: !!cd.is_archived,
-        id: cd.id,
-        date: window.UI.dateWithTime(rawDate, cd.created_at),
-        dateKey: window.UI.tsKey(rawDate, cd.created_at),
-        denomination: cd.denomination || "—",
-        count: cd.count || 0,
-        amount: window.UI.money(cd.amount),
-        collection: (cd.collection_id ? "Coll-" + cd.collection_id : "—"),
-        notes: window.UI.archivedText(cd.notes || "", cd.is_archived),
-        actions: `<span class="row-actions">` + (cd.is_archived
-          ? `<button class="btn btn-sm btn-restore" onclick="restoreCD(${cd.id})">Restore</button>`
-          : `<button class="btn btn-sm btn-info" onclick="editCD(${cd.id})">Edit</button>`
-          + ` <button class="btn btn-sm btn-danger" onclick="archiveCD(${cd.id})">Archive</button>`) + `</span>`
-      };
+  // Pivot: one row per date, denominations as columns (like Google Sheet)
+  function pivotCD(list) {
+    const byDate = {};
+    (list || []).forEach(cd => {
+      const key = cd.date ? String(cd.date).slice(0, 10) : "";
+      if (!byDate[key]) {
+        byDate[key] = {
+          date: key,
+          d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, d5: 0,
+          total: 0, ids: [], archived: !!cd.is_archived
+        };
+      }
+      const col = "d" + cd.denomination;
+      if (col in byDate[key]) {
+        byDate[key][col] = cd.count;
+        byDate[key].total += parseFloat(cd.amount) || 0;
+        byDate[key].ids.push(cd.id);
+        if (cd.is_archived) byDate[key].archived = true;
+      }
     });
+    return Object.values(byDate).sort((a, b) => {
+      if (a.date < b.date) return 1;
+      if (a.date > b.date) return -1;
+      return 0;
+    });
+  }
+
+  function renderCDTable(list) {
+    const rows = pivotCD(list || []);
     const container = document.getElementById("cd-table");
-    if (container && window.UI.renderTable) {
-      window.UI.renderTable(container, rows, [
-        {key:"date",label:"Date"},{key:"denomination",label:"₹ Denom"},{key:"count",label:"Count"},{key:"amount",label:"Amount (₹)"},{key:"collection",label:"Collection"},{key:"notes",label:"Notes"},{key:"actions",label:"Actions"}
-      ], { rowClass: (r) => (r._archived ? "row-archived" : ""), pageSize: 15, sortValue: { date: r => r.dateKey } });
-    }
+    if (!container) return;
+
+    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    let html = `<table class="table-wrap" style="width:100%; border-collapse:collapse; margin-top:8px;">
+      <thead><tr>
+        <th>Date</th>
+        ${DENOM_COLS.map(d => `<th style="text-align:right;">₹${d}</th>`).join("")}
+        <th style="text-align:right;">Total (₹)</th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody>`;
+    rows.forEach(r => {
+      const cls = r.archived ? "row-archived" : "";
+      const idsAttr = r.ids.join(",");
+      const actions = r.archived
+        ? `<button class="btn btn-sm btn-restore" onclick="restoreCDDate('${idsAttr}')">Restore All</button>`
+        : `<button class="btn btn-sm btn-info" onclick="editCDDate('${esc(r.date)}', '${idsAttr}')">Edit</button>`
+          + ` <button class="btn btn-sm btn-danger" onclick="archiveCDDate('${idsAttr}')">Archive All</button>`;
+      html += `<tr class="${cls}">
+        <td>${r.date}</td>
+        ${DENOM_COLS.map(d => `<td style="text-align:right;">${r["d" + d] || 0}</td>`).join("")}
+        <td style="text-align:right;font-weight:600;">${window.UI.money(r.total)}</td>
+        <td>${actions}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+
     const countEl = document.getElementById("cd-count");
-    if (countEl) countEl.textContent = "Showing " + rows.length + " of " + allCD.length + " row(s)";
+    if (countEl) countEl.textContent = "Showing " + rows.length + " day(s) of " + allCD.length + " denomination row(s)";
     const totalEl = document.getElementById("cd-total");
     if (totalEl) {
-      const t = (list || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-      totalEl.textContent = "Shown total: " + window.UI.money(t);
+      const t = rows.reduce((s, e) => s + e.total, 0);
+      totalEl.textContent = "Grand total: " + window.UI.money(t);
     }
   }
 
@@ -320,6 +353,57 @@
     } catch (e) { setMsg(e.message || "Restore failed.", true); }
   };
 
+  window.editCDDate = async function (date, idsAttr) {
+    const ids = idsAttr.split(",").map(Number).filter(Boolean);
+    try {
+      const list = await window.UI.api("/cash-denominations");
+      const rows = (list || []).filter(cd => ids.includes(cd.id));
+      if (!rows.length) { setMsg("Denomination rows not found", true); return; }
+      document.getElementById("cd-edit-id").value = rows[rows.length - 1].id;
+      document.getElementById("cd-date").value = date;
+      document.getElementById("cd-denom").value = rows[rows.length - 1].denomination;
+      document.getElementById("cd-count").value = rows[rows.length - 1].count;
+      document.getElementById("cd-collection").value = rows[rows.length - 1].collection_id || "";
+      document.getElementById("cd-notes").value = rows[rows.length - 1].notes || "";
+      document.getElementById("cd-change-reason").value = "";
+      updateAmount();
+      document.getElementById("cd-msg").textContent = "";
+      document.getElementById("cd-form").style.display = "block";
+      document.getElementById("cd-date").focus();
+      setMsg("Editing " + rows.length + " row(s) for " + date + ". Save to update the last row; add others with + Add Denomination.", false);
+    } catch (e) { setMsg(e.message || "Could not load denomination rows", true); }
+  };
+
+  window.archiveCDDate = async function (idsAttr) {
+    const ids = idsAttr.split(",").map(Number).filter(Boolean);
+    if (!confirm("Archive all " + ids.length + " denomination row(s) for this date?")) return;
+    try {
+      const reason = prompt("Change reason (why archiving):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      for (const id of ids) {
+        await fetch("/cash-denominations/" + id + "?reason=" + encodeURIComponent(reason), { method: "DELETE" });
+      }
+      setMsg("All rows for date archived.", false);
+      loadCashDenominations();
+    } catch (e) { setMsg(e.message || "Archive failed.", true); }
+  };
+
+  window.restoreCDDate = async function (idsAttr) {
+    const ids = idsAttr.split(",").map(Number).filter(Boolean);
+    if (!confirm("Restore all " + ids.length + " denomination row(s) for this date?")) return;
+    try {
+      const reason = prompt("Change reason (why restoring):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      for (const id of ids) {
+        await fetch("/cash-denominations/" + id + "/restore?reason=" + encodeURIComponent(reason), { method: "POST" });
+      }
+      setMsg("All rows for date restored.", false);
+      loadCashDenominations();
+    } catch (e) { setMsg(e.message || "Restore failed.", true); }
+  };
+
   window.exportCD = function () {
     const showArchived = document.getElementById("cd-show-archived").checked;
     const q = (document.getElementById("cd-search").value || "").trim().toLowerCase();
@@ -335,14 +419,14 @@
         .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
     }
     if (!list.length) { setMsg("No data to export.", true); return; }
-    const rows = list.map(cd => ({
-      Date: cd.date ? cd.date.slice(0,10) : "",
-      Denomination: "₹" + cd.denomination,
-      Count: cd.count,
-      Amount: cd.amount,
-      Collection: cd.collection_id ? ("Coll-" + cd.collection_id) : "—",
-      Notes: cd.notes || "—",
-    }));
+    const pivoted = pivotCD(list);
+    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    const rows = pivoted.map(r => {
+      const row = { Date: r.date };
+      DENOM_COLS.forEach(d => { row["₹" + d] = r["d" + d] || 0; });
+      row["Total (₹)"] = window.UI.money(r.total);
+      return row;
+    });
     const csv = [
       Object.keys(rows[0]).join(","),
       ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
@@ -378,21 +462,21 @@
         .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
     }
     if (!list.length) { setMsg("No data to print.", true); return; }
+    const pivoted = pivotCD(list);
+    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
     let grandTotal = 0;
     let rowsHtml = "";
-    list.forEach(cd => {
-      grandTotal += parseFloat(cd.amount) || 0;
+    pivoted.forEach(r => {
+      grandTotal += r.total;
+      let cells = "";
+      DENOM_COLS.forEach(d => { cells += `<td style="text-align:right;">${r["d" + d] || 0}</td>`; });
       rowsHtml += `<tr>
-        <td>${window.UI.dateWithTime(cd.date, cd.created_at)}</td>
-        <td style="text-align:right;">₹${cd.denomination}</td>
-        <td style="text-align:right;">${cd.count}</td>
-        <td style="text-align:right;">${window.UI.money(cd.amount)}</td>
-        <td>${cd.collection_id ? ("Coll-" + cd.collection_id) : "—"}</td>
-        <td>${esc(cd.notes || "—")}</td>
-        <td>${cd.is_archived ? "Archived" : "Active"}</td>
+        <td>${r.date}</td>
+        ${cells}
+        <td style="text-align:right;font-weight:600;">${window.UI.money(r.total)}</td>
       </tr>`;
     });
-    rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td colspan="3">Grand Total</td><td style="text-align:right;" colspan="4">${window.UI.money(grandTotal)}</td></tr>`;
+    rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td>Grand Total</td>${DENOM_COLS.map(() => `<td style="text-align:right;"></td>`).join("")}<td style="text-align:right;">${window.UI.money(grandTotal)}</td></tr>`;
     const printContent = document.createElement("div");
     printContent.style.display = "none";
     printContent.id = "cd-print-content";
@@ -403,13 +487,13 @@
       table { border-collapse: collapse; width: 100%; margin-top: 16px; }
       th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
       th { background: #0e7c74; color: white; }
-      td:nth-child(2), td:nth-child(3), td:nth-child(4) { text-align: right; }
+      td:nth-child(2), td:nth-child(3), td:nth-child(4), td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8), td:nth-child(9) { text-align: right; }
       .grand-total { background:#f4f6f8; font-weight:600; }
     </style></head><body>
     <h2>Cash Denominations Report</h2>
     <p>Generated: ${new Date().toLocaleString()}</p>
     <table>
-      <thead><tr><th>Date</th><th>₹ Denom</th><th>Count</th><th>Amount (₹)</th><th>Collection</th><th>Notes</th><th>Status</th></tr></thead>
+      <thead><tr><th>Date</th><th style="text-align:right;">₹500</th><th style="text-align:right;">₹200</th><th style="text-align:right;">₹100</th><th style="text-align:right;">₹50</th><th style="text-align:right;">₹20</th><th style="text-align:right;">₹10</th><th style="text-align:right;">₹5</th><th style="text-align:right;">Total (₹)</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>
     </body></html>`;

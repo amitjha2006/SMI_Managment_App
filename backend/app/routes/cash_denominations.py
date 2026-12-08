@@ -109,7 +109,6 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
     collection_id = (payload or {}).get("collection_id")
     notes = (payload or {}).get("notes")
     payer_name = (payload or {}).get("payer_name")
-    online_amount = (payload or {}).get("online_amount") or 0
 
     if not date_str:
         raise HTTPException(status_code=400, detail="date required")
@@ -120,10 +119,14 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
     for entry in rows:
         denomination = entry.get("denomination") if isinstance(entry, dict) else None
         count = entry.get("count") if isinstance(entry, dict) else None
+        entry_online = entry.get("online_amount") if isinstance(entry, dict) else None
+        online_amount = entry_online if entry_online is not None else 0
         if denomination not in _VALID_DENOMINATIONS:
             raise HTTPException(status_code=400, detail="denomination must be one of 500/200/100/50/20/10/5")
         if count is None or count < 0:
             raise HTTPException(status_code=400, detail="count must be >= 0")
+        if online_amount < 0:
+            raise HTTPException(status_code=400, detail="online_amount must be >= 0")
 
         cid = collection_id
         if cid is not None:
@@ -137,7 +140,7 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
             date=datetime.fromisoformat(date_str),
             denomination=denomination,
             count=count,
-            amount=_amount_for(denomination, count),
+            amount=_amount_for(denomination, count) + online_amount,
             collection_id=cid,
             notes=notes,
             payer_name=payer_name,

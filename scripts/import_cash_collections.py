@@ -31,6 +31,9 @@ sys.path.insert(0, ".")
 from backend.app.core.database import SessionLocal, engine
 from backend.app.models import CashCollection
 from backend.app.core.database import Base
+from backend.app.core.config import settings
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 
 def _ist_wall():
@@ -141,6 +144,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", default=True, help="Preview only (default)")
     ap.add_argument("--apply", action="store_true", help="Actually write to DB (requires --backup)")
     ap.add_argument("--backup", action="store_true", help="Confirm backup was made (required with --apply)")
+    ap.add_argument("--db", help="Target SQLite DB file path (overrides the app's default live DB)")
     args = ap.parse_args()
 
     if args.apply and not args.backup:
@@ -148,6 +152,18 @@ def main():
         sys.exit(1)
 
     dry_run = not args.apply
+
+    # Resolve the target database. When --db is given, point the app's
+    # settings at that file and rebuild the engine/session so the import
+    # lands in the right deployment DB instead of the repo dev DB.
+    if args.db:
+        import pathlib
+        db_path = pathlib.Path(args.db).resolve()
+        settings.DB_PATH = db_path
+        settings.DATABASE_URL = f"sqlite:///{db_path}"
+        engine = create_engine(settings.DATABASE_URL, connect_args={"check_same_thread": False})
+        SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+        print(f"Target DB: {db_path}")
 
     # Ensure table exists
     Base.metadata.create_all(bind=engine)

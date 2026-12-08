@@ -15,6 +15,7 @@ class CashDenomination(Base):
         Integer, ForeignKey("cash_collections.id", ondelete="SET NULL"), nullable=True, index=True
     )  # which collection this denomination belongs to (optional)
     notes = Column(String(200), nullable=True)
+    payer_name = Column(String(100), nullable=True)  # payer / receiver name for this denomination entry
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     updated_at = Column(DateTime(timezone=True), default=_ist_wall, onupdate=_ist_wall)
     is_archived = Column(Boolean, default=False, nullable=False)

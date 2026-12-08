@@ -899,6 +899,7 @@ class CashDenominationBase(BaseModel):
     count: int = Field(..., ge=0)
     collection_id: int | None = Field(None, ge=1)  # optional FK to cash_collections
     notes: str | None = Field(None, max_length=200)
+    payer_name: str | None = Field(None, max_length=100)  # payer / receiver name
 
 
 class CashDenominationCreate(CashDenominationBase):

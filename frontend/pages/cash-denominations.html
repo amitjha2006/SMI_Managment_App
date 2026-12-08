@@ -501,12 +501,14 @@
       if (!rows.length) { setMsg("Denomination rows not found", true); return; }
       document.getElementById("cd-edit-id").value = rows[rows.length - 1].id;
       document.getElementById("cd-date").value = date;
-      // Populate per-denomination counts and online amounts
+      // Populate per-denomination counts
       DENOMS.forEach(d => {
         const row = rows.find(cd => cd.denomination === d);
         document.getElementById("cd-d-" + d).value = row ? row.count : 0;
-        document.getElementById("cd-o-" + d).value = row ? (parseFloat(row.online_amount) || 0) : 0;
       });
+      // Single online amount - take from any row with online_amount > 0
+      const onlineRow = rows.find(cd => cd.online_amount && cd.online_amount > 0);
+      document.getElementById("cd-online-amt").value = onlineRow ? onlineRow.online_amount : 0;
       document.getElementById("cd-collection").value = rows[rows.length - 1].collection_id || "";
       document.getElementById("cd-notes").value = rows[rows.length - 1].notes || "";
       document.getElementById("cd-payer").value = rows[rows.length - 1].payer_name || "";
@@ -664,6 +666,8 @@
 
   window.loadCashDenominations = loadCashDenominations;
   window.filterCD = filterCD;
+  window.updateCDAmounts = updateCDAmounts;
+  window.updateCollectionTotal = updateCollectionTotal;
 
   restoreCDFilters();
   if (window.UI.applySearchDeepLink) window.UI.applySearchDeepLink("cd-search");

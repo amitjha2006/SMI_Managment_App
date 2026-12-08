@@ -75,6 +75,8 @@
 (function(){
   let allCD = [];
   let collections = [];
+  let sortKey = "date";
+  let sortDir = "desc";
   const CD_FILTER_KEY = "cash-denominations-filters";
   const DENOMS = [500, 200, 100, 50, 20, 10, 5];
 
@@ -184,8 +186,6 @@
     if (!container) return;
 
     const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
-    let sortKey = "date";
-    let sortDir = "desc";
     let html = `<table class="table-wrap" style="width:100%; border-collapse:collapse; margin-top:8px;">
       <thead><tr>
         <th onclick="sortCD('date')" style="cursor:pointer; text-align:left;">Date <span id="sort-icon-date" style="font-size:10px; color:var(--color-text-muted);"></span></th>

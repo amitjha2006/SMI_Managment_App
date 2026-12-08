@@ -47,6 +47,54 @@
   </div>
 </div>
 
+<!-- Bulk entry: all denominations for one day in one submission -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h4 style="font-size:14px; font-weight:600; margin:0;">Bulk Entry — All Denominations</h4>
+    <button class="btn btn-danger-outline" onclick="toggleBulkForm()">↕ Toggle</button>
+  </div>
+  <div id="cd-bulk-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px;">
+    <form onsubmit="saveCDBulk(event)" id="new-cd-bulk-form">
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+        <div class="form-group"><label>Date</label><input id="cd-bulk-date" type="date" required style="padding:6px 10px;" /></div>
+        <div class="form-group" style="min-width:120px;"><label>Collection</label><select id="cd-bulk-collection" style="padding:6px 10px;"><option value="">— none (standalone) —</option></select></div>
+        <div class="form-group" style="min-width:200px;"><label>Notes</label><input id="cd-bulk-notes" placeholder="Notes (optional)" style="padding:6px 10px;" /></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+        <div class="form-group" style="min-width:90px;"><label>₹500 count</label><input id="cd-bulk-500" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹200 count</label><input id="cd-bulk-200" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹100 count</label><input id="cd-bulk-100" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹50 count</label><input id="cd-bulk-50" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹20 count</label><input id="cd-bulk-20" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹10 count</label><input id="cd-bulk-10" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹5 count</label><input id="cd-bulk-5" type="number" step="1" min="0" value="0" onchange="updateBulkAmounts()" style="width:70px; padding:6px 8px;" /></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+        <div class="form-group" style="min-width:90px;"><label>₹500 amount</label><input id="cd-bulk-amt-500" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹200 amount</label><input id="cd-bulk-amt-200" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹100 amount</label><input id="cd-bulk-amt-100" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹50 amount</label><input id="cd-bulk-amt-50" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹20 amount</label><input id="cd-bulk-amt-20" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹10 amount</label><input id="cd-bulk-amt-10" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:90px;"><label>₹5 amount</label><input id="cd-bulk-amt-5" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; margin-top:12px;">
+        <div class="form-group" style="min-width:240px;"><label>Day total</label><input id="cd-bulk-total" type="number" step="0.01" min="0" readonly style="width:120px; padding:6px 8px; font-weight:600; background:#e8f4ea;" /></div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+        <button type="submit" class="btn btn-primary" id="cd-bulk-save-btn">Save All Denominations</button>
+        <button type="button" class="btn btn-danger-outline" onclick="cancelCDBulkForm()">Cancel</button>
+      </div>
+      <input type="hidden" id="cd-bulk-reason" />
+      <div style="margin-top:8px;">
+        <label class="toggle-archived"><input type="checkbox" id="cd-bulk-reason-guard" onchange="toggleCDBulkReason()"> Change reason (editor only)</label>
+        <input id="cd-bulk-reason-input" type="text" placeholder="Why is this being added? (min 5 chars)" style="margin-left:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:6px;" />
+      </div>
+      <div id="cd-bulk-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+    </form>
+  </div>
+</div>
+
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
     <h3 style="margin:0;">Denomination List</h3>
@@ -86,6 +134,49 @@
     const denom = parseInt(document.getElementById("cd-denom").value) || 0;
     const count = parseInt(document.getElementById("cd-count").value) || 0;
     document.getElementById("cd-amt").value = (denom * count).toFixed(2);
+  }
+
+  // Bulk entry: auto-compute amounts for all denominations
+  function updateBulkAmounts() {
+    let grandTotal = 0;
+    DENOMS.forEach(d => {
+      const count = parseInt(document.getElementById("cd-bulk-" + d).value) || 0;
+      const amt = d * count;
+      document.getElementById("cd-bulk-amt-" + d).value = amt.toFixed(2);
+      grandTotal += amt;
+    });
+    document.getElementById("cd-bulk-total").value = grandTotal.toFixed(2);
+  }
+
+  function toggleBulkForm() {
+    const el = document.getElementById("cd-bulk-form");
+    el.style.display = el.style.display === "block" ? "none" : "block";
+    if (el.style.display === "block") {
+      populateBulkCollections();
+      document.getElementById("cd-bulk-date").valueAsDate = new Date();
+      updateBulkAmounts();
+    }
+  }
+
+  function cancelCDBulkForm() {
+    document.getElementById("new-cd-bulk-form").reset();
+    document.getElementById("cd-bulk-msg").textContent = "";
+    document.getElementById("cd-bulk-form").style.display = "none";
+    updateBulkAmounts();
+  }
+
+  function toggleCDBulkReason() {
+    const box = document.getElementById("cd-bulk-reason-guard");
+    const input = document.getElementById("cd-bulk-reason-input");
+    input.disabled = !box.checked;
+    if (!box.checked) input.value = "";
+  }
+
+  function populateBulkCollections() {
+    const sel = document.getElementById("cd-bulk-collection");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— none (standalone) —</option>' +
+      collections.map(c => `<option value="${c.id}">${String(c.date).slice(0,10)} · ${window.UI.money(c.amount)} · ${esc(c.collector_name || "—")}</option>`).join("");
   }
 
   // Pivot: one row per date, denominations as columns (like Google Sheet)
@@ -304,6 +395,62 @@
       __release();
     } catch (e) {
       setMsg(e.message || "Error", true);
+      __release();
+    }
+  };
+
+  window.saveCDBulk = async function (event) {
+    if (event) event.preventDefault();
+    const __release = window.UI.submitGuard(event);
+    if (!__release) return;
+    const date = document.getElementById("cd-bulk-date").value;
+    const collection_id_raw = document.getElementById("cd-bulk-collection").value;
+    const collection_id = collection_id_raw ? parseInt(collection_id_raw) : null;
+    const notes = document.getElementById("cd-bulk-notes").value.trim();
+    const reasonInput = document.getElementById("cd-bulk-reason-input").value.trim();
+    const reasonGuard = document.getElementById("cd-bulk-reason-guard").checked;
+
+    if (!date) {
+      document.getElementById("cd-bulk-msg").textContent = "Date is required.";
+      document.getElementById("cd-bulk-msg").style.color = "var(--color-danger)";
+      __release();
+      return;
+    }
+
+    const rows = [];
+    let anyNonZero = false;
+    DENOMS.forEach(d => {
+      const count = parseInt(document.getElementById("cd-bulk-" + d).value) || 0;
+      if (count > 0) anyNonZero = true;
+      rows.push({ denomination: d, count: count });
+    });
+    if (!anyNonZero) {
+      document.getElementById("cd-bulk-msg").textContent = "Enter at least one non-zero count.";
+      document.getElementById("cd-bulk-msg").style.color = "var(--color-danger)";
+      __release();
+      return;
+    }
+
+    const msgEl = document.getElementById("cd-bulk-msg");
+    try {
+      const res = await fetch("/cash-denominations/bulk?reason=" + encodeURIComponent(reasonGuard ? reasonInput : ""), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: date, rows: rows, collection_id: collection_id || null, notes: notes || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+      msgEl.textContent = rows.length + " denomination row(s) saved for " + date + ".";
+      msgEl.style.color = "var(--color-success)";
+      document.getElementById("new-cd-bulk-form").reset();
+      document.getElementById("cd-bulk-form").style.display = "none";
+      document.getElementById("cd-bulk-msg").textContent = "";
+      updateBulkAmounts();
+      loadCashDenominations();
+      __release();
+    } catch (e) {
+      msgEl.textContent = e.message || "Error";
+      msgEl.style.color = "var(--color-danger)";
       __release();
     }
   };

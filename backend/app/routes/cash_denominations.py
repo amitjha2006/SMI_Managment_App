@@ -94,6 +94,61 @@ def create_cash_denomination(payload: dict, request: Request, db: Session = Depe
     return row
 
 
+@router.post("/cash-denominations/bulk", response_model=list[CashDenominationSchema])
+def create_cash_denominations_bulk(payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Create multiple denomination rows for one date in a single transaction.
+    Money endpoint: editor claim + change reason required."""
+    reason = _change_reason(request, payload)
+    if not reason:
+        raise HTTPException(status_code=400, detail="change reason required")
+
+    date_str = (payload or {}).get("date")
+    rows = (payload or {}).get("rows")
+    collection_id = (payload or {}).get("collection_id")
+    notes = (payload or {}).get("notes")
+
+    if not date_str:
+        raise HTTPException(status_code=400, detail="date required")
+    if not isinstance(rows, list) or not rows:
+        raise HTTPException(status_code=400, detail="rows must be a non-empty list")
+
+    created = []
+    for entry in rows:
+        denomination = entry.get("denomination") if isinstance(entry, dict) else None
+        count = entry.get("count") if isinstance(entry, dict) else None
+        if denomination not in _VALID_DENOMINATIONS:
+            raise HTTPException(status_code=400, detail="denomination must be one of 500/200/100/50/20/10/5")
+        if count is None or count < 0:
+            raise HTTPException(status_code=400, detail="count must be >= 0")
+
+        cid = collection_id
+        if cid is not None:
+            cc = db.query(CashCollection).filter(CashCollection.id == cid).first()
+            if not cc:
+                raise HTTPException(status_code=404, detail="Cash collection not found")
+            if cc.is_archived:
+                raise HTTPException(status_code=409, detail="Cannot link denomination to an archived collection")
+
+        row = CashDenomination(
+            date=datetime.fromisoformat(date_str),
+            denomination=denomination,
+            count=count,
+            amount=_amount_for(denomination, count),
+            collection_id=cid,
+            notes=notes,
+        )
+        db.add(row)
+        created.append(row)
+
+    _audit(db, request, "cash_denominations", "create_bulk", record=None, record_type="cash_denomination",
+           new_values={"date": date_str, "row_count": len(created), "collection_id": collection_id})
+    db.commit()
+    for row in created:
+        db.refresh(row)
+        row.amount = _amount_for(row.denomination, row.count)
+    return created
+
+
 @router.get("/cash-denominations/{row_id}", response_model=CashDenominationSchema)
 def get_cash_denomination(row_id: int, db: Session = Depends(get_db)):
     row = db.query(CashDenomination).filter(CashDenomination.id == row_id).first()

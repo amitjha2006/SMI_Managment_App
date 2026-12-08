@@ -344,6 +344,7 @@ def _ensure_columns():
     pending.append(("deductions", "advance_id", "INTEGER"))
     # Cash denomination payer_name - payer/receiver name for each denomination entry
     pending.append(("cash_denominations", "payer_name", "VARCHAR(100)"))
+    pending.append(("cash_denominations", "online_amount", "NUMERIC(15,2) NOT NULL DEFAULT 0"))
     # Expense status: "draft" entries are invisible in normal views until
     # finalized. NOT NULL DEFAULT 'final' keeps existing rows as final.
     pending.append(("expenses", "status", "VARCHAR(20) NOT NULL DEFAULT 'final'"))

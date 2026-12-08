@@ -85,6 +85,7 @@ def create_cash_denomination(payload: dict, request: Request, db: Session = Depe
         collection_id=collection_id,
         notes=(payload or {}).get("notes"),
         payer_name=(payload or {}).get("payer_name"),
+        online_amount=(payload or {}).get("online_amount") or 0,
     )
     db.add(row)
     _audit(db, request, "cash_denominations", "create", record=row, record_type="cash_denomination",
@@ -108,6 +109,7 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
     collection_id = (payload or {}).get("collection_id")
     notes = (payload or {}).get("notes")
     payer_name = (payload or {}).get("payer_name")
+    online_amount = (payload or {}).get("online_amount") or 0
 
     if not date_str:
         raise HTTPException(status_code=400, detail="date required")
@@ -139,6 +141,7 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
             collection_id=cid,
             notes=notes,
             payer_name=payer_name,
+            online_amount=online_amount,
         )
         db.add(row)
         created.append(row)
@@ -198,6 +201,8 @@ def update_cash_denomination(row_id: int, payload: dict, request: Request, db: S
         row.notes = data["notes"]
     if "payer_name" in data:
         row.payer_name = data["payer_name"]
+    if "online_amount" in data:
+        row.online_amount = data["online_amount"] or 0
     row.updated_at = _ist_wall()
 
     _audit(db, request, "cash_denominations", "update", record=row, record_type="cash_denomination",

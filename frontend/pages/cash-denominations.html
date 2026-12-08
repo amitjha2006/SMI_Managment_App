@@ -15,7 +15,8 @@
     <form onsubmit="saveCD(event)" id="new-cd-form">
       <div class="form-row">
         <div class="form-group"><label>Date</label><input id="cd-date" type="date" required style="padding:6px 10px;" /></div>
-        <div class="form-group" style="min-width:120px; margin:0;"><label title="Link these denomination rows to an existing Cash Collection for traceability. Optional — leave as 'none' for standalone entries." style="cursor:help;">Collection</label><select id="cd-collection" style="padding:6px 10px;" onchange="updateCollectionTotal()"><option value="">— none (standalone) —</option></select><span id="cd-collection-total" style="font-size:11px; color:var(--color-text-muted); margin-left:6px;"></span></div>
+        <div class="form-group" style="min-width:140px; margin:0;"><label>Payer / Receiver</label><input id="cd-payer" placeholder="Payer or receiver name (optional)" style="padding:6px 10px;" /></div>
+        <div class="form-group" style="min-width:140px; margin:0;"><label title="Link these denomination rows to an existing Cash Collection for traceability (optional). The collection's total is shown next to it so you can compare." style="cursor:help;">Collection</label><select id="cd-collection" style="padding:6px 10px;" onchange="updateCollectionTotal()"><option value="">— none (standalone) —</option></select><span id="cd-collection-total" style="font-size:11px; color:var(--color-text-muted); margin-left:6px;"></span></div>
       </div>
       <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 count</label><input id="cd-d-500" type="number" step="1" min="0" value="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-500">₹0</span></div>
@@ -44,7 +45,6 @@
       </div>
       <div style="margin-top:8px;">
         <div class="form-group"><label>Notes</label><input id="cd-notes" placeholder="Notes (optional)" style="padding:6px 10px;" /></div>
-        <div class="form-group" style="min-width:140px; margin:0;"><label>Payer / Receiver</label><input id="cd-payer" placeholder="Payer or receiver name (optional)" style="padding:6px 10px;" /></div>
         <label class="toggle-archived"><input type="checkbox" id="cd-change-reason-guard" onchange="toggleCDReason()"> Change reason (editor only)</label>
         <input id="cd-change-reason" type="text" placeholder="Why is this being added? (min 5 chars)" style="margin-left:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:6px;" />
       </div>
@@ -68,7 +68,7 @@
   </div>
   <div id="cd-table"></div>
   <p id="cd-count" style="font-size:12px; color:var(--color-text-muted); margin-top:8px;"></p>
-  <p id="cd-total" style="font-size:14px; font-weight:600; margin-top:4px;"></p>
+  <p id="cd-total" style="font-size:14px; font-weight:700; margin-top:8px; padding:6px 10px; background:#f4f6f8; border-radius:6px; display:inline-block;"></p>
 </div>
 
 <script>
@@ -184,12 +184,14 @@
     if (!container) return;
 
     const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    let sortKey = "date";
+    let sortDir = "desc";
     let html = `<table class="table-wrap" style="width:100%; border-collapse:collapse; margin-top:8px;">
       <thead><tr>
-        <th>Date</th>
-        ${DENOM_COLS.map(d => `<th style="text-align:right;">₹${d}</th>`).join("")}
-        <th style="text-align:right;">Total (₹)</th>
-        <th>Actions</th>
+        <th onclick="sortCD('date')" style="cursor:pointer; text-align:left;">Date <span id="sort-icon-date" style="font-size:10px; color:var(--color-text-muted);"></span></th>
+        ${DENOM_COLS.map(d => `<th onclick="sortCD('d${d}')" style="cursor:pointer; text-align:right;" title="Sort by ₹${d}">₹${d} <span id="sort-icon-d${d}" style="font-size:10px; color:var(--color-text-muted);"></span></th>`).join("")}
+        <th onclick="sortCD('total')" style="cursor:pointer; text-align:right;" title="Sort by Total">Total (₹) <span id="sort-icon-total" style="font-size:10px; color:var(--color-text-muted);"></span></th>
+        <th style="text-align:center;">Actions</th>
       </tr></thead>
       <tbody>`;
     rows.forEach(r => {
@@ -272,7 +274,33 @@
       list = list.filter(cd => [cd.notes, cd.collection_id, cd.denomination, cd.amount]
         .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
     }
+    // Apply current sort
+    list.sort(function(a, b) {
+      let av, bv;
+      if (sortKey === "date") { av = String(a.date || "").slice(0, 10); bv = String(b.date || "").slice(0, 10); }
+      else if (sortKey === "total") { av = parseFloat(a.amount) || 0; bv = parseFloat(b.amount) || 0; }
+      else { av = String(a[sortKey] || "").toLowerCase(); bv = String(b[sortKey] || "").toLowerCase(); }
+      if (sortDir === "desc") {
+        return av < bv ? 1 : av > bv ? -1 : 0;
+      } else {
+        return av < bv ? -1 : av > bv ? 1 : 0;
+      }
+    });
     renderCDTable(list);
+  };
+
+  window.sortCD = function (key) {
+    if (sortKey === key) {
+      sortDir = sortDir === "desc" ? "asc" : "desc";
+    } else {
+      sortKey = key;
+      sortDir = "desc";
+    }
+    // Update sort icons
+    document.querySelectorAll('[id^="sort-icon-"]').forEach(el => el.textContent = "");
+    const icon = document.getElementById("sort-icon-" + key);
+    if (icon) icon.textContent = sortDir === "desc" ? "▼" : "▲";
+    window.filterCD();
   };
 
   async function loadCashDenominations() {

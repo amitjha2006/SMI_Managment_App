@@ -125,6 +125,7 @@ def init_db():
     from backend.app.models import (  # noqa: F401,PLC0415 - models import Base here
         attachment,
         backup,
+        cash_collection,
         customer,
         employee,
         expense,

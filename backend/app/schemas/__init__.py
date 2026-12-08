@@ -867,6 +867,31 @@ class ExpenseSchema(ExpenseBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+# Cash collection schemas
+class CashCollectionBase(BaseModel):
+    date: datetime = Field(...)
+    amount: Decimal = Field(..., ge=0)
+    mode: str = Field(..., max_length=20)  # Cash / Online / Mixed
+    collector_name: str = Field(..., min_length=1, max_length=100)
+    payer_name: str | None = Field(None, max_length=100)
+    notes: str | None = None
+
+
+class CashCollectionCreate(CashCollectionBase):
+    pass
+
+
+class CashCollectionSchema(CashCollectionBase):
+    id: int
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    is_archived: bool = False
+    archived_at: datetime | None = None
+    archived_by: int | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Employee schemas
 class EmployeeStatus(str, enum.Enum):
     ACTIVE = "active"
@@ -1342,6 +1367,9 @@ __all__ = [
     "BackupRecordBase",
     "BackupRecordCreate",
     "BackupRecordSchema",
+    "CashCollectionBase",
+    "CashCollectionCreate",
+    "CashCollectionSchema",
     "ChallanStatus",
     "CustomerBase",
     "CustomerCreate",

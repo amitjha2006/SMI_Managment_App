@@ -7,6 +7,7 @@ from backend.app.models.backup import (
     ImportReport,
     SavedReport,
 )
+from backend.app.models.cash_collection import CashCollection
 from backend.app.models.customer import CashMovement, Customer, Supplier
 from backend.app.models.employee import (
     Attendance,

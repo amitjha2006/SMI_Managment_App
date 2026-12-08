@@ -1,0 +1,439 @@
+<!-- Cash Collections -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h2 style="font-size: 18px; font-weight: 600;">Cash Collections</h2>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <label class="toggle-archived"><input type="checkbox" id="cc-show-archived" onchange="loadCashCollections()"> Show archived</label>
+      <button class="btn btn-primary" onclick="openNewCCForm()">+ Add Collection</button>
+      <button class="btn btn-secondary" onclick="exportCC()">Export CSV</button>
+      <button class="btn btn-secondary" onclick="printCC()">Print</button>
+    </div>
+  </div>
+
+  <div id="cc-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
+    <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">New Cash Collection</h4>
+    <form onsubmit="saveCC(event)" id="new-cc-form">
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input id="cc-date" type="date" required /></div>
+        <div class="form-group"><label>Amount (₹)</label><input id="cc-amt" type="number" step="0.01" min="0" class="money-input" required style="flex:1; min-width:0;" /></div>
+        <div class="form-group"><label>Mode</label>
+          <select id="cc-mode">
+            <option value="Cash">Cash</option>
+            <option value="Online">Online</option>
+            <option value="Mixed">Mixed</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Collector</label><input id="cc-collector" list="cc-collector-list" placeholder="e.g. Dileep" autocomplete="off" required /><datalist id="cc-collector-list"></datalist></div>
+        <div class="form-group"><label>Payer</label><input id="cc-payer" placeholder="Payer name (optional)" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Reason / Notes</label><input id="cc-notes" placeholder="Why was this collected?" /></div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
+        <button type="submit" class="btn btn-primary" id="cc-save-btn">Save Collection</button>
+        <button type="button" class="btn btn-danger-outline" onclick="cancelCCForm()">Cancel</button>
+      </div>
+      <input type="hidden" id="cc-edit-id" />
+      <div style="margin-top:8px;">
+        <label class="toggle-archived"><input type="checkbox" id="cc-change-reason-guard" onchange="toggleCCReason()"> Change reason (editor only)</label>
+        <input id="cc-change-reason" type="text" placeholder="Why is this being added/changed? (min 5 chars)" style="margin-left:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:6px;" />
+      </div>
+      <div id="cc-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+    <h3 style="margin:0;">Cash Collection List</h3>
+    <input id="cc-search" type="search" placeholder="Search collector, payer, mode, notes…"
+      oninput="filterCC()"
+      style="padding:8px 12px; border:1px solid var(--color-border); border-radius:6px; font-size:14px;" class="search-wide" />
+  </div>
+  <div style="display:flex; gap:10px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
+    <div class="form-group" style="margin:0;"><label>From</label><input id="cc-from" type="date" onchange="ccDateChanged()" /></div>
+    <div class="form-group" style="margin:0;"><label>To</label><input id="cc-to" type="date" onchange="ccDateChanged()" /></div>
+    <button class="btn btn-secondary btn-sm" type="button" onclick="resetCCFilters()" title="Clear search and dates">↺ Reset</button>
+  </div>
+  <div id="cc-table"></div>
+  <p id="cc-count" style="font-size:12px; color:var(--color-text-muted); margin-top:8px;"></p>
+  <p id="cc-total" style="font-size:14px; font-weight:600; margin-top:4px;"></p>
+</div>
+
+<script>
+(function(){
+  let allCC = [];
+  const CC_FILTER_KEY = "cash-collections-filters";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function setMsg(text, bad) {
+    const el = document.getElementById("cc-msg");
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
+  }
+
+  function renderCCTable(list) {
+    const rows = (list || []).map(cc => {
+      const rawDate = cc.date;
+      return {
+        _archived: !!cc.is_archived,
+        id: cc.id,
+        date: window.UI.dateWithTime(rawDate, cc.created_at),
+        dateKey: window.UI.tsKey(rawDate, cc.created_at),
+        amount: window.UI.money(cc.amount),
+        mode: cc.mode || "—",
+        collector: window.UI.archivedText(cc.collector_name || "—", cc.is_archived),
+        payer: cc.payer_name || "—",
+        notes: window.UI.archivedText(cc.notes || "", cc.is_archived),
+        actions: `<span class="row-actions">` + (cc.is_archived
+          ? `<button class="btn btn-sm btn-restore" onclick="restoreCC(${cc.id})">Restore</button>`
+          : `<button class="btn btn-sm btn-info" onclick="editCC(${cc.id})">Edit</button>`
+          + ` <button class="btn btn-sm btn-danger" onclick="archiveCC(${cc.id})">Archive</button>`) + `</span>`
+      };
+    });
+    const container = document.getElementById("cc-table");
+    if (container && window.UI.renderTable) {
+      window.UI.renderTable(container, rows, [
+        {key:"date",label:"Date"},{key:"amount",label:"Amount (₹)"},{key:"mode",label:"Mode"},{key:"collector",label:"Collector"},{key:"payer",label:"Payer"},{key:"notes",label:"Notes"},{key:"actions",label:"Actions"}
+      ], { rowClass: (r) => (r._archived ? "row-archived" : ""), pageSize: 15, sortValue: { date: r => r.dateKey } });
+    }
+    const countEl = document.getElementById("cc-count");
+    if (countEl) countEl.textContent = "Showing " + rows.length + " of " + allCC.length + " collection(s)";
+    const totalEl = document.getElementById("cc-total");
+    if (totalEl) {
+      const t = (list || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      totalEl.textContent = "Shown total: " + window.UI.money(t);
+    }
+  }
+
+  function saveCCFilters() {
+    window.UI.saveFilterState(CC_FILTER_KEY, {
+      from: document.getElementById("cc-from").value,
+      to: document.getElementById("cc-to").value,
+    });
+  }
+
+  function restoreCCFilters() {
+    const s = window.UI.loadFilterState(CC_FILTER_KEY);
+    if (!s) return;
+    if (typeof s.from === "string") document.getElementById("cc-from").value = s.from;
+    if (typeof s.to === "string") document.getElementById("cc-to").value = s.to;
+  }
+
+  window.ccDateChanged = function () {
+    saveCCFilters();
+    window.filterCC();
+  };
+
+  window.resetCCFilters = function () {
+    document.getElementById("cc-search").value = "";
+    document.getElementById("cc-from").value = "";
+    document.getElementById("cc-to").value = "";
+    saveCCFilters();
+    window.filterCC();
+  };
+
+  window.filterCC = function () {
+    const showArchived = document.getElementById("cc-show-archived").checked;
+    const q = (document.getElementById("cc-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cc-from").value;
+    const to = document.getElementById("cc-to").value;
+    let list = allCC.filter(cc => {
+      if (!showArchived && cc.is_archived) return false;
+      if (!window.UI.inDateRange(cc.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cc => [cc.collector_name, cc.payer_name, cc.mode, cc.notes, cc.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    renderCCTable(list);
+  };
+
+  async function loadCashCollections() {
+    try {
+      const data = await window.UI.api("/cash-collections" + (document.getElementById("cc-show-archived").checked ? "?include_archived=true" : ""));
+      allCC = data || [];
+      window.filterCC();
+      setMsg(allCC.length + " collection(s) loaded.");
+      loadCollectorHistory();
+    } catch (e) {
+      console.error("Cash Collections", e);
+      document.getElementById("cc-table").innerHTML = "<p>Failed to load.</p>";
+      setMsg("Could not load collections.", true);
+    }
+  }
+
+  async function loadCollectorHistory() {
+    const dl = document.getElementById("cc-collector-list");
+    if (!dl) return;
+    try {
+      const names = new Set();
+      (allCC || []).forEach(cc => { if (cc.collector_name) names.add(cc.collector_name); });
+      dl.innerHTML = Array.from(names).map(v => `<option value="${esc(v)}">`).join("");
+    } catch (e) { console.error("Collector history", e); }
+  }
+
+  window.openNewCCForm = function () {
+    document.getElementById("new-cc-form").reset();
+    document.getElementById("cc-date").valueAsDate = new Date();
+    document.getElementById("cc-msg").textContent = "";
+    document.getElementById("cc-edit-id").value = "";
+    document.getElementById("cc-change-reason").value = "";
+    document.getElementById("cc-form").style.display = "block";
+    document.getElementById("cc-collector").focus();
+    loadCollectorHistory();
+  };
+
+  window.cancelCCForm = function () {
+    document.getElementById("new-cc-form").reset();
+    document.getElementById("cc-edit-id").value = "";
+    document.getElementById("cc-change-reason").value = "";
+    document.getElementById("cc-msg").textContent = "";
+    document.getElementById("cc-form").style.display = "none";
+  };
+
+  window.toggleCCReason = function () {
+    const box = document.getElementById("cc-change-reason-guard");
+    const input = document.getElementById("cc-change-reason");
+    input.disabled = !box.checked;
+    if (!box.checked) input.value = "";
+  };
+
+  window.saveCC = async function (event) {
+    if (event) event.preventDefault();
+    const __release = window.UI.submitGuard(event);
+    if (!__release) return;
+    const editId = document.getElementById("cc-edit-id").value;
+    const reasonInput = document.getElementById("cc-change-reason").value.trim();
+    const reasonGuard = document.getElementById("cc-change-reason-guard").checked;
+    const date = document.getElementById("cc-date").value;
+    const amount = parseFloat(document.getElementById("cc-amt").value) || 0;
+    const mode = document.getElementById("cc-mode").value;
+    const collector = document.getElementById("cc-collector").value.trim();
+    const payer = document.getElementById("cc-payer").value.trim();
+    const notes = document.getElementById("cc-notes").value.trim();
+
+    if (!date || !mode || !collector) {
+      setMsg("Date, mode and collector are required.", true);
+      __release();
+      return;
+    }
+    if (amount <= 0) {
+      setMsg("Amount must be greater than 0.", true);
+      __release();
+      return;
+    }
+
+    const payload = {
+      date: date,
+      amount: amount,
+      mode: mode,
+      collector_name: collector,
+      payer_name: payer || null,
+      notes: notes || null,
+      reason: reasonGuard ? reasonInput : "",
+    };
+
+    // Money endpoint: change reason required (>= 5 chars). Pass as query param
+    // for PUT (no body on some routes) — here we always have a body, but the
+    // backend reads ?reason= too, so include it for safety.
+    const url = editId ? "/cash-collections/" + editId : "/cash-collections";
+    const method = editId ? "PUT" : "POST";
+    try {
+      const res = await fetch(url + "?reason=" + encodeURIComponent(payload.reason), {
+        method,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+      setMsg(editId ? "Collection updated." : "Collection saved.", false);
+      document.getElementById("cc-form").style.display = "none";
+      document.getElementById("new-cc-form").reset();
+      document.getElementById("cc-edit-id").value = "";
+      document.getElementById("cc-change-reason").value = "";
+      loadCashCollections();
+      __release();
+    } catch (e) {
+      setMsg(e.message || "Error", true);
+      __release();
+    }
+  };
+
+  window.editCC = async function (id) {
+    try {
+      const list = await window.UI.api("/cash-collections");
+      const cc = (list || []).find(x => x.id === id);
+      if (!cc) { setMsg("Collection not found", true); return; }
+      document.getElementById("cc-edit-id").value = cc.id;
+      document.getElementById("cc-date").value = String(cc.date).slice(0, 10);
+      document.getElementById("cc-amt").value = cc.amount || "";
+      document.getElementById("cc-mode").value = cc.mode || "Cash";
+      document.getElementById("cc-collector").value = cc.collector_name || "";
+      document.getElementById("cc-payer").value = cc.payer_name || "";
+      document.getElementById("cc-notes").value = cc.notes || "";
+      document.getElementById("cc-change-reason").value = "";
+      document.getElementById("cc-msg").textContent = "";
+      document.getElementById("cc-form").style.display = "block";
+      document.getElementById("cc-collector").focus();
+    } catch (e) { setMsg(e.message || "Could not load collection", true); }
+  };
+
+  window.archiveCC = async function (id) {
+    if (!confirm("Archive this collection? It stays in totals for the audit trail.")) return;
+    try {
+      const reason = prompt("Change reason (why archiving):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      const res = await fetch("/cash-collections/" + id + "?reason=" + encodeURIComponent(reason), { method: "DELETE" });
+      if (!res.ok) throw new Error(window.UI.formatError(await res.json().catch(() => ({})), "Failed"));
+      setMsg("Collection archived.", false);
+      loadCashCollections();
+    } catch (e) { setMsg(e.message || "Archive failed.", true); }
+  };
+
+  window.restoreCC = async function (id) {
+    if (!confirm("Restore this collection?")) return;
+    try {
+      const reason = prompt("Change reason (why restoring):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      const res = await fetch("/cash-collections/" + id + "/restore?reason=" + encodeURIComponent(reason), { method: "POST" });
+      if (!res.ok) throw new Error(window.UI.formatError(await res.json().catch(() => ({})), "Failed"));
+      setMsg("Collection restored.", false);
+      loadCashCollections();
+    } catch (e) { setMsg(e.message || "Restore failed.", true); }
+  };
+
+  window.exportCC = function () {
+    const showArchived = document.getElementById("cc-show-archived").checked;
+    const q = (document.getElementById("cc-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cc-from").value;
+    const to = document.getElementById("cc-to").value;
+    let list = allCC.filter(cc => {
+      if (!showArchived && cc.is_archived) return false;
+      if (!window.UI.inDateRange(cc.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cc => [cc.collector_name, cc.payer_name, cc.mode, cc.notes, cc.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) { setMsg("No data to export.", true); return; }
+    const rows = list.map(cc => ({
+      Date: cc.date ? cc.date.slice(0,10) : "",
+      Day: cc.date ? new Date(cc.date).toLocaleDateString("en-IN", { weekday: "short" }) : "",
+      Amount: cc.amount,
+      Mode: cc.mode || "—",
+      Collector: cc.collector_name || "—",
+      Payer: cc.payer_name || "—",
+      Notes: cc.notes || "—",
+    }));
+    const csv = [
+      Object.keys(rows[0]).join(","),
+      ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    if (window.UI.downloadBlob) {
+      window.UI.downloadBlob(blob, `cash_collections_${new Date().toISOString().slice(0,10)}.csv`);
+    } else {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cash_collections_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
+    setMsg("Cash collections exported to CSV.", false);
+  };
+
+  window.printCC = function () {
+    const showArchived = document.getElementById("cc-show-archived").checked;
+    const q = (document.getElementById("cc-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cc-from").value;
+    const to = document.getElementById("cc-to").value;
+    let list = allCC.filter(cc => {
+      if (!showArchived && cc.is_archived) return false;
+      if (!window.UI.inDateRange(cc.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cc => [cc.collector_name, cc.payer_name, cc.mode, cc.notes, cc.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) { setMsg("No data to print.", true); return; }
+    let grandTotal = 0;
+    let rowsHtml = "";
+    list.forEach(cc => {
+      grandTotal += parseFloat(cc.amount) || 0;
+      rowsHtml += `<tr>
+        <td>${window.UI.dateWithTime(cc.date, cc.created_at)}</td>
+        <td style="text-align:right;">${window.UI.money(cc.amount)}</td>
+        <td>${cc.mode || "—"}</td>
+        <td>${esc(cc.collector_name || "—")}</td>
+        <td>${esc(cc.payer_name || "—")}</td>
+        <td>${esc(cc.notes || "—")}</td>
+        <td>${cc.is_archived ? "Archived" : "Active"}</td>
+      </tr>`;
+    });
+    rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td colspan="2">Grand Total</td><td style="text-align:right;" colspan="5">${window.UI.money(grandTotal)}</td></tr>`;
+    const printContent = document.createElement("div");
+    printContent.style.display = "none";
+    printContent.id = "cc-print-content";
+    printContent.innerHTML = `<!DOCTYPE html><html><head><title>Cash Collections Report</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
+      h2 { text-align: center; }
+      table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+      th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+      th { background: #0e7c74; color: white; }
+      td:nth-child(2) { text-align: right; }
+      .grand-total { background:#f4f6f8; font-weight:600; }
+    </style></head><body>
+    <h2>Cash Collections Report</h2>
+    <p>Generated: ${new Date().toLocaleString()}</p>
+    <table>
+      <thead><tr><th>Date</th><th>Amount (₹)</th><th>Mode</th><th>Collector</th><th>Payer</th><th>Notes</th><th>Status</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    </body></html>`;
+    document.body.appendChild(printContent);
+    const printFrame = document.createElement("iframe");
+    printFrame.style.display = "none";
+    printFrame.src = "about:blank";
+    document.body.appendChild(printFrame);
+    const pfDoc = printFrame.contentDocument || printFrame.contentWindow.document;
+    pfDoc.open();
+    pfDoc.write(printContent.innerHTML);
+    pfDoc.close();
+    printFrame.contentWindow.focus();
+    printFrame.contentWindow.print();
+    setTimeout(() => {
+      document.body.removeChild(printFrame);
+      document.body.removeChild(printContent);
+    }, 1000);
+    setMsg("Cash collections report printed.", false);
+  };
+
+  window.loadCashCollections = loadCashCollections;
+  window.filterCC = filterCC;
+
+  restoreCCFilters();
+  if (window.UI.applySearchDeepLink) window.UI.applySearchDeepLink("cc-search");
+  loadCashCollections();
+})();
+</script>
+
+<style>
+  .money-input { text-align: right; }
+  .row-archived { opacity: 0.6; }
+</style>

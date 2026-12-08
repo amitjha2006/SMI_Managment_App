@@ -161,6 +161,7 @@ from backend.app.services.stock_posting import challan_stock_posted, post_challa
 from backend.app.routes import (
     auth,
     backup,
+    cash_collections,
     customers,
     dashboard,
     employees,
@@ -376,6 +377,7 @@ app.include_router(production.router)
 app.include_router(purchase.router)
 app.include_router(sales.router)
 app.include_router(employees.router)
+app.include_router(cash_collections.router)
 app.include_router(reports.router)
 app.include_router(settings_routes.router)
 app.include_router(backup.router)

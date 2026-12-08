@@ -18,6 +18,14 @@
         <div class="form-group" style="min-width:140px; margin:0;"><label>Payer / Receiver</label><input id="cd-payer" placeholder="Payer or receiver name (optional)" style="padding:6px 10px;" /></div>
         <div class="form-group" style="min-width:140px; margin:0;"><label title="Link these denomination rows to an existing Cash Collection for traceability (optional). The collection's total is shown next to it so you can compare." style="cursor:help;">Collection</label><select id="cd-collection" style="padding:6px 10px;" onchange="updateCollectionTotal()"><option value="">— none (standalone) —</option></select><span id="cd-collection-total" style="font-size:11px; color:var(--color-text-muted); margin-left:6px;"></span></div>
       </div>
+      <!-- Toggle for extra denominations ₹1000/₹2000 -->
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleExtraDenoms()" id="cd-toggle-extra">+ Show ₹1000 / ₹2000 denominations</button>
+      </div>
+      <div class="denom-grid" style="display:none;" id="cd-extra-count-row">
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹1000 count</label><input id="cd-d-1000" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-1000">₹0</span></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹2000 count</label><input id="cd-d-2000" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-2000">₹0</span></div>
+      </div>
       <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 count</label><input id="cd-d-500" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-500">₹0</span></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹200 count</label><input id="cd-d-200" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-200">₹0</span></div>
@@ -36,6 +44,8 @@
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹20 amount</label><input id="cd-amt-20" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹10 amount</label><input id="cd-amt-10" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹5 amount</label><input id="cd-amt-5" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹1000 amount</label><input id="cd-amt-1000" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
+        <div class="form-group" style="min-width:110px; margin:0;"><label>₹2000 amount</label><input id="cd-amt-2000" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
       </div>
       <div style="display:flex; gap:8px; align-items:flex-end; margin-top:12px;">
         <div class="form-group" style="min-width:240px;"><label>Day total</label><input id="cd-total" type="number" step="0.01" min="0" readonly style="width:120px; padding:6px 8px; font-weight:600; background:#e8f4ea;" /></div>
@@ -80,7 +90,7 @@
   let sortKey = "date";
   let sortDir = "desc";
   const CD_FILTER_KEY = "cash-denominations-filters";
-  const DENOMS = [500, 200, 100, 50, 20, 10, 5];
+  const DENOMS = [500, 200, 100, 50, 20, 10, 5, 1000, 2000];
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -167,7 +177,7 @@
       if (!byDate[key]) {
         byDate[key] = {
           date: key,
-          d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, d5: 0,
+          d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, d5: 0, d1000: 0, d2000: 0,
           o500: 0, o200: 0, o100: 0, o50: 0, o20: 0, o10: 0, o5: 0,
           total: 0, ids: [], archived: !!cd.is_archived
         };
@@ -203,7 +213,9 @@
     const container = document.getElementById("cd-table");
     if (!container) return;
 
-    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    const ALL_DENOMS = [500, 200, 100, 50, 20, 10, 5, 1000, 2000];
+    // Only show denomination columns that have data in visible rows
+    const DENOM_COLS = ALL_DENOMS.filter(d => rows.some(r => parseInt(r["d" + d] || 0) > 0));
     // Column totals across all visible rows
     const colTotals = {};
     DENOM_COLS.forEach(d => { colTotals["d" + d] = 0; colTotals["o" + d] = 0; });
@@ -380,6 +392,19 @@
     updateCollectionTotal();
     document.getElementById("cd-form").style.display = "block";
     document.getElementById("cd-date").focus();
+  };
+
+  window.toggleExtraDenoms = function () {
+    const el = document.getElementById("cd-extra-count-row");
+    const btn = document.getElementById("cd-toggle-extra");
+    if (el.style.display === "none") {
+      el.style.display = "flex";
+      btn.textContent = "– Hide ₹1000 / ₹2000 denominations";
+    } else {
+      el.style.display = "none";
+      btn.textContent = "+ Show ₹1000 / ₹2000 denominations";
+    }
+    updateCDAmounts();
   };
 
   window.resetCDForm = function () {
@@ -586,7 +611,8 @@
     }
     if (!list.length) { setMsg("No data to export.", true); return; }
     const pivoted = pivotCD(list);
-    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    const ALL_DENOMS = [500, 200, 100, 50, 20, 10, 5, 1000, 2000];
+    const DENOM_COLS = ALL_DENOMS.filter(d => pivoted.some(r => parseInt(r["d" + d] || 0) > 0));
     const rows = pivoted.map(r => {
       let onlineTotal = 0;
       DENOM_COLS.forEach(d => { onlineTotal += parseFloat(r["o" + d]) || 0; });
@@ -635,7 +661,8 @@
     }
     if (!list.length) { setMsg("No data to print.", true); return; }
     const pivoted = pivotCD(list);
-    const DENOM_COLS = [500, 200, 100, 50, 20, 10, 5];
+    const ALL_DENOMS = [500, 200, 100, 50, 20, 10, 5, 1000, 2000];
+    const DENOM_COLS = ALL_DENOMS.filter(d => pivoted.some(r => parseInt(r["d" + d] || 0) > 0));
     let grandTotal = 0;
     let rowsHtml = "";
     pivoted.forEach(r => {

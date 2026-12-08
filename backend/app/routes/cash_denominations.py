@@ -20,7 +20,7 @@ from backend.app.core.shared import (
 
 router = APIRouter()
 
-_VALID_DENOMINATIONS = {500, 200, 100, 50, 20, 10, 5}
+_VALID_DENOMINATIONS = {500, 200, 100, 50, 20, 10, 5, 1000, 2000}
 
 
 def _amount_for(denomination: int, count: int) -> int:

@@ -7,7 +7,8 @@ nakshatra, yoga, karana, festival_vrata, muhurat for all holidays.
 import sqlite3
 from datetime import date, timedelta
 
-DB_PATH = r"D:\ShresthMasala-Laptop-20261203b\data\masala_factory.db"
+import sys
+DB_PATH = sys.argv[1] if len(sys.argv) > 1 else r"D:\ShresthMasala-Laptop-20261208d\data\masala_factory.db"
 
 # Helper: get nakshatra for a given date (approximate)
 # Nakshatras cycle every ~27.3 days, starting from Ashwini at 0 degrees Aries

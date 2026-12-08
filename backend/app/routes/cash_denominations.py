@@ -140,7 +140,7 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
             date=datetime.fromisoformat(date_str),
             denomination=denomination,
             count=count,
-            amount=_amount_for(denomination, count) + online_amount,
+            amount=_amount_for(denomination, count),
             collection_id=cid,
             notes=notes,
             payer_name=payer_name,

@@ -1,4 +1,4 @@
-"""Import per-day denomination counts from Google Sheets CSV into cash_denominations table.
+"""Import per-day denomination amounts from Google Sheets CSV into cash_denominations table.
 
 CSV structure (from https://docs.google.com/spreadsheets/d/1NzEzTbrAl6Zt_C9roi-zlJp49KveM4Mg/edit?gid=707000961):
   Row 0: title "Deposited amount by Dileep"
@@ -11,8 +11,8 @@ Mapping:
   date        -> Date parsed as IST (DD.MM.YY)
   collection_id -> FK to cash_collections.id matched by date + collector_name='Dileep'
   denomination -> one of 500/200/100/50/20/10/5 (the column header)
-  count        -> note count in that column (non-zero only)
-  amount       -> count * denomination (money scale 2)
+  count        -> note count DERIVED from column value ÷ denomination (column holds TOTAL AMOUNT for that denomination)
+  amount       -> equals the column value (money scale 2)
   notes        -> 'Imported from Google Sheets (row N, date DD.MM.YY)'
   created_at/updated_at -> import timestamp IST
 
@@ -123,17 +123,18 @@ def import_rows(rows, collections_by_date, db, dry_run=True):
             for col_idx, denomination in _DENOM_COLUMNS.items():
                 if col_idx >= len(row):
                     continue
-                count_raw = (row[col_idx] or "").strip()
-                if not count_raw:
+                amount_raw = (row[col_idx] or "").strip()
+                if not amount_raw:
                     continue
                 try:
-                    count = int(float(count_raw))
+                    amount = float(amount_raw)
                 except (TypeError, ValueError):
                     continue
-                if count <= 0:
+                if amount <= 0:
                     continue
 
-                amount = denomination * count
+                # Column holds TOTAL AMOUNT for this denomination, so count = amount ÷ denomination
+                count = int(round(amount / denomination))
 
                 if dry_run:
                     print(f"  [dry] row {idx}: {dt.date()} | Rs {denomination} x {count} = Rs {amount} | coll={cc_id}")

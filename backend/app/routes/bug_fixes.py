@@ -2383,6 +2383,17 @@ _PRESEEDED: list[dict[str, Any]] = [
         "files_touched": ["backend/app/schemas/__init__.py", "backend/main.py"],
         "severity": "medium",
     },
+    {
+        "id": "BUG-212",
+        "title": "Cash Denominations - added ₹1000/₹2000 denominations, fixed online amount and auto-calculation",
+        "description": "Added ₹1000 and ₹2000 denominations to Cash Collections with conditional visibility toggle in entry form and dynamic table columns. Fixed online amount not showing by storing amount as cash-only (count × denomination) with online_amount as separate column, and computing total per row as count×denomination+online_amount. Re-imported Google Sheets data treating denomination columns as amounts (not counts), giving count = amount ÷ denomination. Removed autofill 0 from count inputs, added Reset button to clear entry form. Fixed count vs amount display for legacy imported data where amount column didn't match count×denomination.",
+        "status": "approved",
+        "approved_at": None,
+        "approved_by": None,
+        "commit": "9da8187",
+        "files_touched": ["backend/app/routes/cash_denominations.py", "frontend/pages/cash-denominations.html", "scripts/import_cash_denominations.py"],
+        "severity": "medium",
+    },
 ]
 
 

@@ -892,6 +892,31 @@ class CashCollectionSchema(CashCollectionBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+# Cash denomination schemas
+class CashDenominationBase(BaseModel):
+    date: datetime = Field(...)
+    denomination: int = Field(..., ge=1)  # note value: 500/200/100/50/20/10/5
+    count: int = Field(..., ge=0)
+    collection_id: int | None = Field(None, ge=1)  # optional FK to cash_collections
+    notes: str | None = Field(None, max_length=200)
+
+
+class CashDenominationCreate(CashDenominationBase):
+    pass
+
+
+class CashDenominationSchema(CashDenominationBase):
+    id: int
+    amount: Decimal | None = None  # server-computed count × denomination
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    is_archived: bool = False
+    archived_at: datetime | None = None
+    archived_by: int | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Employee schemas
 class EmployeeStatus(str, enum.Enum):
     ACTIVE = "active"
@@ -1370,6 +1395,9 @@ __all__ = [
     "CashCollectionBase",
     "CashCollectionCreate",
     "CashCollectionSchema",
+    "CashDenominationBase",
+    "CashDenominationCreate",
+    "CashDenominationSchema",
     "ChallanStatus",
     "CustomerBase",
     "CustomerCreate",

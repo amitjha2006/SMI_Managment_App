@@ -25,6 +25,7 @@ window.App = (function () {
     "/production-history": "/frontend/pages/production-history.html",
     "/expenses": "/frontend/pages/expenses.html",
     "/cash-collections": "/frontend/pages/cash-collections.html",
+    "/cash-denominations": "/frontend/pages/cash-denominations.html",
     "/employees": "/frontend/pages/employees.html",
     "/payroll": "/frontend/pages/payroll.html",
     "/holidays": "/frontend/pages/holidays.html",

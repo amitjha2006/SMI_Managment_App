@@ -126,6 +126,7 @@ def init_db():
         attachment,
         backup,
         cash_collection,
+        cash_denomination,
         customer,
         employee,
         expense,

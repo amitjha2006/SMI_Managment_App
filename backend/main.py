@@ -162,6 +162,7 @@ from backend.app.routes import (
     auth,
     backup,
     cash_collections,
+    cash_denominations,
     customers,
     dashboard,
     employees,
@@ -378,6 +379,7 @@ app.include_router(purchase.router)
 app.include_router(sales.router)
 app.include_router(employees.router)
 app.include_router(cash_collections.router)
+app.include_router(cash_denominations.router)
 app.include_router(reports.router)
 app.include_router(settings_routes.router)
 app.include_router(backup.router)

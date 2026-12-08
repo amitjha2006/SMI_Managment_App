@@ -1,0 +1,447 @@
+<!-- Cash Denominations -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h2 style="font-size: 18px; font-weight: 600;">Cash Denominations</h2>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <label class="toggle-archived"><input type="checkbox" id="cd-show-archived" onchange="loadCashDenominations()"> Show archived</label>
+      <button class="btn btn-primary" onclick="openNewCDForm()">+ Add Denomination</button>
+      <button class="btn btn-secondary" onclick="exportCD()">Export CSV</button>
+      <button class="btn btn-secondary" onclick="printCD()">Print</button>
+    </div>
+  </div>
+
+  <div id="cd-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
+    <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">New Denomination Row</h4>
+    <form onsubmit="saveCD(event)" id="new-cd-form">
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input id="cd-date" type="date" required /></div>
+        <div class="form-group"><label>Denomination (₹)</label>
+          <select id="cd-denom" required>
+            <option value="500">500</option>
+            <option value="200">200</option>
+            <option value="100">100</option>
+            <option value="50">50</option>
+            <option value="20">20</option>
+            <option value="10">10</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Count (notes)</label><input id="cd-count" type="number" step="1" min="0" value="0" required style="flex:1; min-width:0;" /></div>
+        <div class="form-group"><label>Amount (₹)</label><input id="cd-amt" type="number" step="0.01" min="0" readonly class="money-input" style="flex:1; min-width:0;" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Collection</label><select id="cd-collection"><option value="">— none (standalone) —</option></select></div>
+        <div class="form-group"><label>Notes</label><input id="cd-notes" placeholder="Notes (optional)" /></div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
+        <button type="submit" class="btn btn-primary" id="cd-save-btn">Save Row</button>
+        <button type="button" class="btn btn-danger-outline" onclick="cancelCDForm()">Cancel</button>
+      </div>
+      <input type="hidden" id="cd-edit-id" />
+      <div style="margin-top:8px;">
+        <label class="toggle-archived"><input type="checkbox" id="cd-change-reason-guard" onchange="toggleCDReason()"> Change reason (editor only)</label>
+        <input id="cd-change-reason" type="text" placeholder="Why is this being added/changed? (min 5 chars)" style="margin-left:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:6px;" />
+      </div>
+      <div id="cd-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+    <h3 style="margin:0;">Denomination List</h3>
+    <input id="cd-search" type="search" placeholder="Search collection, notes…"
+      oninput="filterCD()"
+      style="padding:8px 12px; border:1px solid var(--color-border); border-radius:6px; font-size:14px;" class="search-wide" />
+  </div>
+  <div style="display:flex; gap:10px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
+    <div class="form-group" style="margin:0;"><label>From</label><input id="cd-from" type="date" onchange="cdDateChanged()" /></div>
+    <div class="form-group" style="margin:0;"><label>To</label><input id="cd-to" type="date" onchange="cdDateChanged()" /></div>
+    <button class="btn btn-secondary btn-sm" type="button" onclick="resetCDFilters()" title="Clear search and dates">↺ Reset</button>
+  </div>
+  <div id="cd-table"></div>
+  <p id="cd-count" style="font-size:12px; color:var(--color-text-muted); margin-top:8px;"></p>
+  <p id="cd-total" style="font-size:14px; font-weight:600; margin-top:4px;"></p>
+</div>
+
+<script>
+(function(){
+  let allCD = [];
+  let collections = [];
+  const CD_FILTER_KEY = "cash-denominations-filters";
+  const DENOMS = [500, 200, 100, 50, 20, 10, 5];
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function setMsg(text, bad) {
+    const el = document.getElementById("cd-msg");
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = bad ? "var(--color-danger)" : (text ? "var(--color-success)" : "var(--color-text-muted)");
+  }
+
+  function updateAmount() {
+    const denom = parseInt(document.getElementById("cd-denom").value) || 0;
+    const count = parseInt(document.getElementById("cd-count").value) || 0;
+    document.getElementById("cd-amt").value = (denom * count).toFixed(2);
+  }
+
+  function renderCDTable(list) {
+    const rows = (list || []).map(cd => {
+      const rawDate = cd.date;
+      return {
+        _archived: !!cd.is_archived,
+        id: cd.id,
+        date: window.UI.dateWithTime(rawDate, cd.created_at),
+        dateKey: window.UI.tsKey(rawDate, cd.created_at),
+        denomination: cd.denomination || "—",
+        count: cd.count || 0,
+        amount: window.UI.money(cd.amount),
+        collection: (cd.collection_id ? "Coll-" + cd.collection_id : "—"),
+        notes: window.UI.archivedText(cd.notes || "", cd.is_archived),
+        actions: `<span class="row-actions">` + (cd.is_archived
+          ? `<button class="btn btn-sm btn-restore" onclick="restoreCD(${cd.id})">Restore</button>`
+          : `<button class="btn btn-sm btn-info" onclick="editCD(${cd.id})">Edit</button>`
+          + ` <button class="btn btn-sm btn-danger" onclick="archiveCD(${cd.id})">Archive</button>`) + `</span>`
+      };
+    });
+    const container = document.getElementById("cd-table");
+    if (container && window.UI.renderTable) {
+      window.UI.renderTable(container, rows, [
+        {key:"date",label:"Date"},{key:"denomination",label:"₹ Denom"},{key:"count",label:"Count"},{key:"amount",label:"Amount (₹)"},{key:"collection",label:"Collection"},{key:"notes",label:"Notes"},{key:"actions",label:"Actions"}
+      ], { rowClass: (r) => (r._archived ? "row-archived" : ""), pageSize: 15, sortValue: { date: r => r.dateKey } });
+    }
+    const countEl = document.getElementById("cd-count");
+    if (countEl) countEl.textContent = "Showing " + rows.length + " of " + allCD.length + " row(s)";
+    const totalEl = document.getElementById("cd-total");
+    if (totalEl) {
+      const t = (list || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      totalEl.textContent = "Shown total: " + window.UI.money(t);
+    }
+  }
+
+  async function loadCollections() {
+    try {
+      const data = await window.UI.api("/cash-collections?include_archived=true");
+      collections = (data || []).filter(c => !c.is_archived);
+      const sel = document.getElementById("cd-collection");
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— none (standalone) —</option>' +
+        collections.map(c => `<option value="${c.id}">${String(c.date).slice(0,10)} · ${window.UI.money(c.amount)} · ${esc(c.collector_name || "—")}</option>`).join("");
+    } catch (e) {
+      console.error("Collections load", e);
+    }
+  }
+
+  function saveCDFilters() {
+    window.UI.saveFilterState(CD_FILTER_KEY, {
+      from: document.getElementById("cd-from").value,
+      to: document.getElementById("cd-to").value,
+    });
+  }
+
+  function restoreCDFilters() {
+    const s = window.UI.loadFilterState(CD_FILTER_KEY);
+    if (!s) return;
+    if (typeof s.from === "string") document.getElementById("cd-from").value = s.from;
+    if (typeof s.to === "string") document.getElementById("cd-to").value = s.to;
+  }
+
+  window.cdDateChanged = function () {
+    saveCDFilters();
+    window.filterCD();
+  };
+
+  window.resetCDFilters = function () {
+    document.getElementById("cd-search").value = "";
+    document.getElementById("cd-from").value = "";
+    document.getElementById("cd-to").value = "";
+    saveCDFilters();
+    window.filterCD();
+  };
+
+  window.filterCD = function () {
+    const showArchived = document.getElementById("cd-show-archived").checked;
+    const q = (document.getElementById("cd-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cd-from").value;
+    const to = document.getElementById("cd-to").value;
+    let list = allCD.filter(cd => {
+      if (!showArchived && cd.is_archived) return false;
+      if (!window.UI.inDateRange(cd.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cd => [cd.notes, cd.collection_id, cd.denomination, cd.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    renderCDTable(list);
+  };
+
+  async function loadCashDenominations() {
+    try {
+      const data = await window.UI.api("/cash-denominations" + (document.getElementById("cd-show-archived").checked ? "?include_archived=true" : ""));
+      allCD = data || [];
+      window.filterCD();
+      setMsg(allCD.length + " denomination row(s) loaded.");
+    } catch (e) {
+      console.error("Cash Denominations", e);
+      document.getElementById("cd-table").innerHTML = "<p>Failed to load.</p>";
+      setMsg("Could not load denominations.", true);
+    }
+  }
+
+  window.openNewCDForm = function () {
+    document.getElementById("new-cd-form").reset();
+    document.getElementById("cd-date").valueAsDate = new Date();
+    document.getElementById("cd-msg").textContent = "";
+    document.getElementById("cd-edit-id").value = "";
+    document.getElementById("cd-change-reason").value = "";
+    updateAmount();
+    document.getElementById("cd-form").style.display = "block";
+    document.getElementById("cd-date").focus();
+  };
+
+  window.cancelCDForm = function () {
+    document.getElementById("new-cd-form").reset();
+    document.getElementById("cd-edit-id").value = "";
+    document.getElementById("cd-change-reason").value = "";
+    document.getElementById("cd-msg").textContent = "";
+    document.getElementById("cd-form").style.display = "none";
+  };
+
+  window.toggleCDReason = function () {
+    const box = document.getElementById("cd-change-reason-guard");
+    const input = document.getElementById("cd-change-reason");
+    input.disabled = !box.checked;
+    if (!box.checked) input.value = "";
+  };
+
+  window.saveCD = async function (event) {
+    if (event) event.preventDefault();
+    const __release = window.UI.submitGuard(event);
+    if (!__release) return;
+    const editId = document.getElementById("cd-edit-id").value;
+    const reasonInput = document.getElementById("cd-change-reason").value.trim();
+    const reasonGuard = document.getElementById("cd-change-reason-guard").checked;
+    const date = document.getElementById("cd-date").value;
+    const denomination = parseInt(document.getElementById("cd-denom").value) || 0;
+    const count = parseInt(document.getElementById("cd-count").value) || 0;
+    const collection_id_raw = document.getElementById("cd-collection").value;
+    const collection_id = collection_id_raw ? parseInt(collection_id_raw) : null;
+    const notes = document.getElementById("cd-notes").value.trim();
+
+    if (!date) {
+      setMsg("Date is required.", true);
+      __release();
+      return;
+    }
+    if (count < 0) {
+      setMsg("Count must be >= 0.", true);
+      __release();
+      return;
+    }
+
+    const payload = {
+      date: date,
+      denomination: denomination,
+      count: count,
+      collection_id: collection_id || null,
+      notes: notes || null,
+      reason: reasonGuard ? reasonInput : "",
+    };
+
+    const url = editId ? "/cash-denominations/" + editId : "/cash-denominations";
+    const method = editId ? "PUT" : "POST";
+    try {
+      const res = await fetch(url + "?reason=" + encodeURIComponent(payload.reason), {
+        method,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+      setMsg(editId ? "Denomination row updated." : "Denomination row saved.", false);
+      document.getElementById("cd-form").style.display = "none";
+      document.getElementById("new-cd-form").reset();
+      document.getElementById("cd-edit-id").value = "";
+      document.getElementById("cd-change-reason").value = "";
+      loadCashDenominations();
+      __release();
+    } catch (e) {
+      setMsg(e.message || "Error", true);
+      __release();
+    }
+  };
+
+  window.editCD = async function (id) {
+    try {
+      const list = await window.UI.api("/cash-denominations");
+      const cd = (list || []).find(x => x.id === id);
+      if (!cd) { setMsg("Denomination row not found", true); return; }
+      document.getElementById("cd-edit-id").value = cd.id;
+      document.getElementById("cd-date").value = String(cd.date).slice(0, 10);
+      document.getElementById("cd-denom").value = cd.denomination;
+      document.getElementById("cd-count").value = cd.count;
+      document.getElementById("cd-collection").value = cd.collection_id || "";
+      document.getElementById("cd-notes").value = cd.notes || "";
+      document.getElementById("cd-change-reason").value = "";
+      updateAmount();
+      document.getElementById("cd-msg").textContent = "";
+      document.getElementById("cd-form").style.display = "block";
+      document.getElementById("cd-date").focus();
+    } catch (e) { setMsg(e.message || "Could not load denomination row", true); }
+  };
+
+  window.archiveCD = async function (id) {
+    if (!confirm("Archive this denomination row?")) return;
+    try {
+      const reason = prompt("Change reason (why archiving):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      const res = await fetch("/cash-denominations/" + id + "?reason=" + encodeURIComponent(reason), { method: "DELETE" });
+      if (!res.ok) throw new Error(window.UI.formatError(await res.json().catch(() => ({})), "Failed"));
+      setMsg("Denomination row archived.", false);
+      loadCashDenominations();
+    } catch (e) { setMsg(e.message || "Archive failed.", true); }
+  };
+
+  window.restoreCD = async function (id) {
+    if (!confirm("Restore this denomination row?")) return;
+    try {
+      const reason = prompt("Change reason (why restoring):", "");
+      if (reason == null) return;
+      if (reason.length < 5) { setMsg("Change reason must be at least 5 characters.", true); return; }
+      const res = await fetch("/cash-denominations/" + id + "/restore?reason=" + encodeURIComponent(reason), { method: "POST" });
+      if (!res.ok) throw new Error(window.UI.formatError(await res.json().catch(() => ({})), "Failed"));
+      setMsg("Denomination row restored.", false);
+      loadCashDenominations();
+    } catch (e) { setMsg(e.message || "Restore failed.", true); }
+  };
+
+  window.exportCD = function () {
+    const showArchived = document.getElementById("cd-show-archived").checked;
+    const q = (document.getElementById("cd-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cd-from").value;
+    const to = document.getElementById("cd-to").value;
+    let list = allCD.filter(cd => {
+      if (!showArchived && cd.is_archived) return false;
+      if (!window.UI.inDateRange(cd.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cd => [cd.notes, cd.collection_id, cd.denomination, cd.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) { setMsg("No data to export.", true); return; }
+    const rows = list.map(cd => ({
+      Date: cd.date ? cd.date.slice(0,10) : "",
+      Denomination: "₹" + cd.denomination,
+      Count: cd.count,
+      Amount: cd.amount,
+      Collection: cd.collection_id ? ("Coll-" + cd.collection_id) : "—",
+      Notes: cd.notes || "—",
+    }));
+    const csv = [
+      Object.keys(rows[0]).join(","),
+      ...rows.map(r => Object.values(r).map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
+    ].join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    if (window.UI.downloadBlob) {
+      window.UI.downloadBlob(blob, `cash_denominations_${new Date().toISOString().slice(0,10)}.csv`);
+    } else {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cash_denominations_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
+    setMsg("Cash denominations exported to CSV.", false);
+  };
+
+  window.printCD = function () {
+    const showArchived = document.getElementById("cd-show-archived").checked;
+    const q = (document.getElementById("cd-search").value || "").trim().toLowerCase();
+    const from = document.getElementById("cd-from").value;
+    const to = document.getElementById("cd-to").value;
+    let list = allCD.filter(cd => {
+      if (!showArchived && cd.is_archived) return false;
+      if (!window.UI.inDateRange(cd.date, from, to)) return false;
+      return true;
+    });
+    if (q) {
+      list = list.filter(cd => [cd.notes, cd.collection_id, cd.denomination, cd.amount]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    }
+    if (!list.length) { setMsg("No data to print.", true); return; }
+    let grandTotal = 0;
+    let rowsHtml = "";
+    list.forEach(cd => {
+      grandTotal += parseFloat(cd.amount) || 0;
+      rowsHtml += `<tr>
+        <td>${window.UI.dateWithTime(cd.date, cd.created_at)}</td>
+        <td style="text-align:right;">₹${cd.denomination}</td>
+        <td style="text-align:right;">${cd.count}</td>
+        <td style="text-align:right;">${window.UI.money(cd.amount)}</td>
+        <td>${cd.collection_id ? ("Coll-" + cd.collection_id) : "—"}</td>
+        <td>${esc(cd.notes || "—")}</td>
+        <td>${cd.is_archived ? "Archived" : "Active"}</td>
+      </tr>`;
+    });
+    rowsHtml += `<tr style="font-weight:600; background:#f4f6f8;"><td colspan="3">Grand Total</td><td style="text-align:right;" colspan="4">${window.UI.money(grandTotal)}</td></tr>`;
+    const printContent = document.createElement("div");
+    printContent.style.display = "none";
+    printContent.id = "cd-print-content";
+    printContent.innerHTML = `<!DOCTYPE html><html><head><title>Cash Denominations Report</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
+      h2 { text-align: center; }
+      table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+      th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+      th { background: #0e7c74; color: white; }
+      td:nth-child(2), td:nth-child(3), td:nth-child(4) { text-align: right; }
+      .grand-total { background:#f4f6f8; font-weight:600; }
+    </style></head><body>
+    <h2>Cash Denominations Report</h2>
+    <p>Generated: ${new Date().toLocaleString()}</p>
+    <table>
+      <thead><tr><th>Date</th><th>₹ Denom</th><th>Count</th><th>Amount (₹)</th><th>Collection</th><th>Notes</th><th>Status</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    </body></html>`;
+    document.body.appendChild(printContent);
+    const printFrame = document.createElement("iframe");
+    printFrame.style.display = "none";
+    printFrame.src = "about:blank";
+    document.body.appendChild(printFrame);
+    const pfDoc = printFrame.contentDocument || printFrame.contentWindow.document;
+    pfDoc.open();
+    pfDoc.write(printContent.innerHTML);
+    pfDoc.close();
+    printFrame.contentWindow.focus();
+    printFrame.contentWindow.print();
+    setTimeout(() => {
+      document.body.removeChild(printFrame);
+      document.body.removeChild(printContent);
+    }, 1000);
+    setMsg("Cash denominations report printed.", false);
+  };
+
+  window.loadCashDenominations = loadCashDenominations;
+  window.filterCD = filterCD;
+
+  restoreCDFilters();
+  if (window.UI.applySearchDeepLink) window.UI.applySearchDeepLink("cd-search");
+  loadCollections();
+  loadCashDenominations();
+})();
+</script>
+
+<style>
+  .money-input { text-align: right; }
+  .row-archived { opacity: 0.6; }
+</style>

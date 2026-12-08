@@ -8,6 +8,7 @@ from backend.app.models.backup import (
     SavedReport,
 )
 from backend.app.models.cash_collection import CashCollection
+from backend.app.models.cash_denomination import CashDenomination
 from backend.app.models.customer import CashMovement, Customer, Supplier
 from backend.app.models.employee import (
     Attendance,
@@ -73,6 +74,7 @@ __all__ = [
     "DashboardPreference",
     "Customer",
     "Supplier",
+    "CashDenomination",
     "CashMovement",
     "RawMaterial",
     "RawMaterialCategory",

@@ -262,6 +262,8 @@
     document.getElementById("pe-ded-date").value = today.toISOString().slice(0, 10);
     document.getElementById("pe-lv-from").value = today.toISOString().slice(0, 10);
     document.getElementById("pe-lv-to").value = today.toISOString().slice(0, 10);
+    document.getElementById("pe-ot-date").value = today.toISOString().slice(0, 10);
+    document.getElementById("pe-alw-from").value = today.toISOString().slice(0, 10);
 
     // NOTE: the first load happens at the END of this block, not here.
     // loadRegister and friends are `window.x = function` assignments, and an
@@ -520,6 +522,8 @@
           body: { employee_id: id, start_date: from, end_date: to, leave_type: document.getElementById("pe-lv-type").value },
         });
         setMsg("pe-msg", "Leave requested, waiting for approval.");
+        document.getElementById("pe-lv-from").value = today.toISOString().slice(0, 10);
+        document.getElementById("pe-lv-to").value = today.toISOString().slice(0, 10);
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not request the leave", true); }
     };
@@ -545,6 +549,7 @@
         });
         document.getElementById("pe-ot-hours").value = "";
         document.getElementById("pe-ot-rate").value = "";
+        document.getElementById("pe-ot-date").value = today.toISOString().slice(0, 10);
         setMsg("pe-msg", "Overtime recorded.");
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not record overtime", true); }
@@ -570,8 +575,8 @@
           },
         });
         document.getElementById("pe-alw-amt").value = "";
-        document.getElementById("pe-alw-from").value = "";
-        document.getElementById("pe-alw-to").value = "";
+        document.getElementById("pe-alw-from").value = today.toISOString().slice(0, 10);
+        document.getElementById("pe-alw-to").value = today.toISOString().slice(0, 10);
         document.getElementById("pe-alw-notes").value = "";
         setMsg("pe-msg", "Allowance added.");
         await loadEmployeePayroll();

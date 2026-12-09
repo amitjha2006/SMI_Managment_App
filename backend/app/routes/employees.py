@@ -236,6 +236,98 @@ def record_attendance(payload: dict, request: Request, db: Session = Depends(get
     return {"status": "recorded", "id": att.id}
 
 
+@router.post("/employees/{employee_id}/attendance/bulk")
+def record_bulk_attendance(
+    employee_id: int,
+    payload: dict,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Mark attendance for multiple days at once.
+
+    Payload: { dates: ["2026-09-01", "2026-09-02", ...], status: "present", check_in, check_out }
+    Days already marked are updated (status/hours), not duplicated.
+    """
+    dates = (payload or {}).get("dates") or []
+    status = (payload or {}).get("status")
+    check_in = (payload or {}).get("check_in") or None
+    check_out = (payload or {}).get("check_out") or None
+    if not dates or not status:
+        raise HTTPException(status_code=400, detail="dates and status required")
+
+    marked = 0
+    updated = 0
+    for date_str in dates:
+        d = datetime.fromisoformat(date_str).date()
+        existing = db.query(Attendance).filter(
+            Attendance.employee_id == employee_id,
+            Attendance.date == d,
+        ).first()
+        hours = _hours_between(check_in, check_out)
+        if existing:
+            existing.status = status
+            existing.check_in = check_in
+            existing.check_out = check_out
+            existing.hours_worked = hours
+            updated += 1
+        else:
+            att = Attendance(
+                employee_id=employee_id,
+                date=d,
+                status=status,
+                check_in=check_in,
+                check_out=check_out,
+                hours_worked=hours,
+            )
+            db.add(att)
+            marked += 1
+    db.commit()
+    return {"status": "recorded", "marked": marked, "updated": updated}
+
+
+@router.put("/employees/{employee_id}/attendance/{attendance_id}")
+def edit_attendance(
+    employee_id: int,
+    attendance_id: int,
+    payload: dict,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Edit one attendance day. Change reason required (affects pay)."""
+    att = db.query(Attendance).filter(
+        Attendance.id == attendance_id,
+        Attendance.employee_id == employee_id,
+    ).first()
+    if not att:
+        raise HTTPException(status_code=404, detail="Attendance record not found")
+
+    reason = _change_reason(request, payload)
+
+    old_values = {
+        "status": att.status,
+        "check_in": att.check_in,
+        "check_out": att.check_out,
+        "hours_worked": att.hours_worked,
+    }
+
+    if "status" in payload:
+        att.status = payload["status"]
+    if "check_in" in payload:
+        att.check_in = payload["check_in"] or None
+    if "check_out" in payload:
+        att.check_out = payload["check_out"] or None
+    att.hours_worked = _hours_between(att.check_in, att.check_out)
+
+    _audit(
+        db, request, "employees", "attendance_edit", record=att, record_type="attendance",
+        old_values=old_values,
+        new_values={"status": att.status, "check_in": att.check_in, "check_out": att.check_out, "hours_worked": att.hours_worked},
+        notes=reason,
+    )
+    db.commit()
+    return {"status": "updated", "id": att.id}
+
+
 # Leaves
 @router.get("/leaves")
 def list_leaves(
@@ -818,7 +910,12 @@ def _statutory_total(emp, gross: float, period_start, period_end, db: Session) -
 
 def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: Session) -> dict:
     """Compute one employee's payroll line for a period. Arithmetic via
-    backend/app/services/payroll.py so net is always computed, never typed."""
+    backend/app/services/payroll.py so net is always computed, never typed.
+
+    Pay is prorated by days worked: basic x days_worked / total_days_in_month.
+    A daily worker who works 20 days in a 30-day month on a 5,000 salary gets
+    5,000 / 30 x 20 = 3,333.33. Holidays count as paid days worked.
+    """
     basic = float(emp.salary or 0)
 
     # Allowances effective at any point in the period.
@@ -829,7 +926,7 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
     ).all()
     total_allowances = sum(float(a.amount or 0) for a in emp_allowances)
 
-    # Overtime worked in the period: hours × rate = amount.
+    # Overtime worked in the period: hours x rate = amount.
     emp_overtime = db.query(Overtime).filter(
         Overtime.employee_id == emp.id,
         Overtime.date >= period_start,
@@ -847,18 +944,23 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
     total_deductions = sum(float(d.amount or 0) for d in emp_deductions)
     deduction_count = len(emp_deductions)
 
-    # LOP: absent days / working days × basic.
-    working_days = _working_days_in_period(period_start, period_end, db)
-    absent_count = db.query(Attendance).filter(
+    # Days worked: present + holiday (paid days) in the period.
+    days_worked = db.query(Attendance).filter(
         Attendance.employee_id == emp.id,
         Attendance.date >= period_start,
         Attendance.date <= period_end,
-        Attendance.status == "absent",
+        Attendance.status.in_(["present", "holiday"]),
     ).count()
-    lop_amount = round((absent_count / working_days) * basic, 2) if working_days > 0 else 0
 
-    # Statutory deductions (PF/ESI/PT/TDS).
-    gross = basic + total_overtime + total_allowances
+    # Total calendar days in the month (the divisor).
+    total_days_in_month = (period_end - period_start).days + 1
+
+    # Prorated basic: basic x days_worked / total_days_in_month.
+    prorated_basic = round(basic * days_worked / total_days_in_month, 2) if total_days_in_month > 0 else basic
+    lop_amount = round(basic - prorated_basic, 2)
+
+    # Statutory deductions (PF/ESI/PT/TDS) on prorated gross.
+    gross = prorated_basic + total_overtime + total_allowances
     statutory_total = _statutory_total(emp, gross, period_start, period_end, db)
     total_deductions += statutory_total
 
@@ -869,10 +971,10 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
     ).all()
     total_advances_outstanding = sum(float(a.outstanding or 0) for a in emp_advances)
 
-    # Formula: basic + overtime + allowances - deductions - LOP, then cap
-    # advance recovery so net never goes below zero.
-    computed = _pay.compute_net(basic + total_overtime, total_allowances, total_deductions)
-    net_before_recovery = float(computed["net_pay"]) - lop_amount
+    # Formula: prorated_basic + overtime + allowances - deductions - statutory,
+    # then cap advance recovery so net never goes below zero.
+    computed = _pay.compute_net(prorated_basic + total_overtime, total_allowances, total_deductions)
+    net_before_recovery = float(computed["net_pay"])
     recovery = _pay.plan_recovery(total_advances_outstanding, max(net_before_recovery, 0))
     advance_recovered = float(recovery["advance_recovered"])
     net_pay = net_before_recovery - advance_recovered
@@ -886,6 +988,7 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
     marked = len(att_rows)
     present = sum(1 for a in att_rows if a.status == "present")
     absent = sum(1 for a in att_rows if a.status == "absent")
+    holiday = sum(1 for a in att_rows if a.status == "holiday")
 
     # Already-paid check.
     already_paid = db.query(SalaryPayment).filter(
@@ -901,6 +1004,9 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
         "designation": emp.designation,
         "department": emp.department,
         "basic": basic,
+        "prorated_basic": prorated_basic,
+        "days_worked": days_worked,
+        "total_days_in_month": total_days_in_month,
         "allowances": total_allowances,
         "overtime": total_overtime,
         "lop": lop_amount,
@@ -916,6 +1022,8 @@ def _payroll_line_for_employee(emp, period_start, period_end, period_month, db: 
             "marked_days": marked,
             "present": present,
             "absent": absent,
+            "holiday": holiday,
+            "days_worked": days_worked,
         },
         "already_paid": bool(already_paid),
         "paid_net": float(already_paid.net_pay or 0) if already_paid else 0,

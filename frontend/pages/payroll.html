@@ -81,7 +81,10 @@
       <div>
         <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Attendance</h4>
         <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-          <input type="date" id="pe-att-date" style="padding:5px 8px;" />
+          <label style="font-size:11px;">From</label>
+          <input type="date" id="pe-att-from" style="padding:5px 8px;" />
+          <label style="font-size:11px;">To</label>
+          <input type="date" id="pe-att-to" style="padding:5px 8px;" />
           <input type="time" id="pe-att-checkin" style="padding:5px 8px;" placeholder="Check-in" />
           <input type="time" id="pe-att-checkout" style="padding:5px 8px;" placeholder="Check-out" />
           <select id="pe-att-status" style="padding:5px 8px;">
@@ -92,7 +95,25 @@
             <option value="holiday">Holiday</option>
             <option value="weekly_off">Weekly off</option>
           </select>
-          <button class="btn btn-sm btn-primary" data-approve onclick="markAttendance()">Mark</button>
+          <button class="btn btn-sm btn-primary" data-approve onclick="markAttendance()">Mark range</button>
+          <div id="pe-att-edit" style="display:none; margin-top:8px; padding:8px; background:#f9fafb; border:1px solid var(--color-border); border-radius:6px;">
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
+              <label style="font-size:11px; white-space:nowrap;">Edit:</label>
+              <input type="date" id="pe-att-edit-date" style="padding:5px 8px;" readonly />
+              <select id="pe-att-edit-status" style="padding:5px 8px;">
+                <option value="present">Present</option>
+                <option value="half_day">Half day</option>
+                <option value="absent">Absent</option>
+                <option value="on_leave">On leave</option>
+                <option value="holiday">Holiday</option>
+                <option value="weekly_off">Weekly off</option>
+              </select>
+              <input type="text" id="pe-att-edit-reason" placeholder="Reason (5+ chars)" style="padding:5px 8px;" />
+              <button class="btn btn-sm btn-primary" data-approve onclick="saveAttendanceEdit()">Save</button>
+              <button class="btn btn-sm btn-secondary" onclick="cancelAttendanceEdit()">Cancel</button>
+            </div>
+            <input type="hidden" id="pe-att-edit-id" />
+          </div>
         </div>
         <div class="table-wrap" style="max-height:220px; overflow:auto;">
           <table><thead><tr><th>Date</th><th>Status</th><th>Hours</th></tr></thead>
@@ -391,9 +412,10 @@
           window.UI.api(`/employees/${id}/allowances`),
         ]);
         document.getElementById("pe-att-rows").innerHTML = att.length
-          ? att.map(a => `<tr><td>${window.UI.fmtDay(a.date)}</td>
-              <td>${esc(a.status)}</td><td class="num">${num(a.hours_worked, 2)}</td></tr>`).join("")
-          : `<tr><td colspan="3" style="color:var(--color-text-muted);">Nothing marked for ${esc(p)}.</td></tr>`;
+          ? (window.attEditMap = {}, att.map(a => { window.attEditMap[a.id] = a; return `<tr><td>${window.UI.fmtDay(a.date)}</td>
+              <td>${esc(a.status)}</td><td class="num">${num(a.hours_worked, 2)}</td>
+              <td><button class="btn btn-sm btn-secondary" onclick="startAttendanceEdit(${a.id})">Edit</button></td></tr>`; }).join("")
+          : `<tr><td colspan="4" style="color:var(--color-text-muted);">Nothing marked for ${esc(p)}.</td></tr>`;
         const totalOutstanding = adv.reduce((sum, a) => sum + (a.outstanding || 0), 0);
         document.getElementById("pe-adv-rows").innerHTML = adv.length
           ? adv.map(a => `<tr><td>${window.UI.fmtDay(a.given_date)}</td>
@@ -450,23 +472,66 @@
 
     window.markAttendance = async function () {
       const id = document.getElementById("pe-emp").value;
-      const date = document.getElementById("pe-att-date").value;
-      if (!id || !date) { setMsg("pe-msg", "Pick an employee and a date.", true); return; }
+      const from = document.getElementById("pe-att-from").value;
+      const to = document.getElementById("pe-att-to").value;
+      if (!id || !from || !to) { setMsg("pe-msg", "Pick an employee and a date range.", true); return; }
       try {
-        const r = await window.UI.api(`/employees/${id}/attendance`, {
+        const dates = [];
+        let d = new Date(from);
+        const end = new Date(to);
+        while (d <= end) {
+          dates.push(d.toISOString().slice(0, 10));
+          d.setDate(d.getDate() + 1);
+        }
+        const r = await window.UI.api(`/employees/${id}/attendance/bulk`, {
           method: "POST",
           body: {
-            date,
+            dates,
             status: document.getElementById("pe-att-status").value,
             check_in: document.getElementById("pe-att-checkin").value || null,
             check_out: document.getElementById("pe-att-checkout").value || null,
           },
         });
-        setMsg("pe-msg", r.created ? "Marked." : "Updated that day.");
+        setMsg("pe-msg", `Marked ${r.marked} day(s), updated ${r.updated} day(s).`);
         document.getElementById("pe-att-checkin").value = "";
         document.getElementById("pe-att-checkout").value = "";
         await loadEmployeePayroll();
       } catch (e) { setMsg("pe-msg", e.message || "Could not mark attendance", true); }
+    };
+
+    window.attEditMap = {};
+
+    window.startAttendanceEdit = function (attId) {
+      const a = window.attEditMap[attId];
+      if (!a) { setMsg("pe-msg", "Attendance record not found.", true); return; }
+      document.getElementById("pe-att-edit-id").value = a.id;
+      document.getElementById("pe-att-edit-date").value = String(a.date || "").slice(0, 10);
+      document.getElementById("pe-att-edit-status").value = a.status || "present";
+      document.getElementById("pe-att-edit-reason").value = "";
+      document.getElementById("pe-att-edit").style.display = "block";
+    };
+
+    window.cancelAttendanceEdit = function () {
+      document.getElementById("pe-att-edit").style.display = "none";
+      document.getElementById("pe-att-edit-id").value = "";
+    };
+
+    window.saveAttendanceEdit = async function () {
+      const id = document.getElementById("pe-emp").value;
+      const attId = document.getElementById("pe-att-edit-id").value;
+      const status = document.getElementById("pe-att-edit-status").value;
+      const reason = document.getElementById("pe-att-edit-reason").value;
+      if (!id || !attId) { setMsg("pe-msg", "No attendance selected.", true); return; }
+      if (!reason || reason.length < 5) { setMsg("pe-msg", "Reason must be at least 5 characters.", true); return; }
+      try {
+        await window.UI.api(`/employees/${id}/attendance/${attId}`, {
+          method: "PUT",
+          body: { status, reason },
+        });
+        setMsg("pe-msg", "Attendance updated.");
+        document.getElementById("pe-att-edit").style.display = "none";
+        await loadEmployeePayroll();
+      } catch (e) { setMsg("pe-msg", e.message || "Could not update attendance", true); }
     };
 
     window.addAdvance = async function () {

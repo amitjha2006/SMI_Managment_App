@@ -651,9 +651,14 @@
     };
 
     window.archivePayment = async function (id) {
+      const reason = prompt("Reason for archiving this salary payment (required, 5+ chars):");
+      if (!reason || reason.trim().length < 5) {
+        window.UI.notify("A reason of at least 5 characters is required.", "error");
+        return;
+      }
       if (!confirm("Archive this salary payment? It stays in the register but is hidden.")) return;
       try {
-        await window.UI.api(`/payroll/payments/${id}`, { method: "DELETE" });
+        await window.UI.api(`/payroll/payments/${id}?reason=${encodeURIComponent(reason.trim())}`, { method: "DELETE" });
         await loadRegister();
       } catch (e) {
         window.UI.notify(e.message || "Could not archive", "error");

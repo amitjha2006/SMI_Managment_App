@@ -330,9 +330,14 @@
   };
 
   window.deleteExpense = async function (id) {
+    const reason = prompt("Reason for archiving this expense (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     if (!confirm("Archive this expense? It stays in expense totals for the audit trail.")) return;
     try {
-      const res = await fetch("/expenses/" + id, { method: "DELETE" });
+      const res = await fetch("/expenses/" + id + "?reason=" + encodeURIComponent(reason.trim()), { method: "DELETE" });
       if (!res.ok) throw new Error("Failed");
       window.UI.notify("Expense archived.", "success");
       loadExpenses();
@@ -342,8 +347,13 @@
   };
 
   window.restoreExpense = async function (id) {
+    const reason = prompt("Reason for restoring this expense (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     try {
-      const res = await fetch("/expenses/" + id + "/restore", { method: "POST" });
+      const res = await fetch("/expenses/" + id + "/restore?reason=" + encodeURIComponent(reason.trim()), { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
       window.UI.notify(

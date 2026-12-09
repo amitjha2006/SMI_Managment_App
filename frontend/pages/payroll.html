@@ -304,8 +304,9 @@
       try {
         const list = await window.UI.api("/employees");
         const sel = document.getElementById("pe-emp");
-        sel.innerHTML = window.UI.sortByName(list).map(e =>
+        sel.innerHTML = '<option value="" selected>Select employee</option>' + window.UI.sortByName(list).map(e =>
           `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+        sel.value = "";
         if (window.UI.quickSelect) window.UI.quickSelect(sel, "Type employee name…");
         if (list.length) loadEmployeePayroll();
       } catch (e) {

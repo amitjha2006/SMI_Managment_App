@@ -731,12 +731,18 @@
   };
 
   window.deleteInvoice = async function (id) {
+    const reason = prompt("Reason for archiving this purchase invoice (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      document.getElementById("inv-msg").textContent = "A reason of at least 5 characters is required.";
+      document.getElementById("inv-msg").style.color = "var(--color-danger)";
+      return;
+    }
     if (!confirm("Archive this purchase invoice?\n\nIt will be hidden from this list but the stock it added and the amount owed stay in the totals for the audit trail.")) return;
     const msg = document.getElementById("inv-msg");
     try {
       // UI.api carries the auth token; a bare fetch does not and the server
       // answers 401, so archiving used to fail silently every time.
-      await window.UI.api("/purchase-invoices/" + id, { method: "DELETE" });
+      await window.UI.api("/purchase-invoices/" + id + "?reason=" + encodeURIComponent(reason.trim()), { method: "DELETE" });
       msg.textContent = "Purchase invoice archived. Stock and payable retained.";
       msg.style.color = "var(--color-success)";
       loadInvoices();

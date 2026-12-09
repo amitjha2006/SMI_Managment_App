@@ -43,6 +43,9 @@
         <div class="form-group"><label>Payee</label><input id="exp-payee" list="exp-payee-list" placeholder="Type new, or pick from history" autocomplete="off" /><datalist id="exp-payee-list"></datalist></div>
         <div class="form-group"><label>Notes</label><input id="exp-notes" /></div>
       </div>
+      <div id="exp-reason-row" style="display:none; margin-top:8px;">
+        <div class="form-group"><label>Change reason (required when editing)</label><input id="exp-change-reason" placeholder="Why is this expense being changed?" /></div>
+      </div>
       <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
         <button type="submit" class="btn btn-primary" id="exp-save-final">Save as Final</button>
         <button type="submit" class="btn btn-secondary" id="exp-save-draft">Save as Draft</button>
@@ -238,6 +241,7 @@
     document.getElementById("exp-date").valueAsDate = new Date();
     document.getElementById("exp-msg").textContent = "";
     document.getElementById("exp-form").style.display = "block";
+    document.getElementById("exp-reason-row").style.display = "none";
     document.getElementById("exp-desc").focus();
     // Reload so a category created since the page loaded shows up; the list
     // rebuild preserves whatever is currently picked.
@@ -265,6 +269,16 @@
     const pickedCat = document.getElementById("exp-cat").value;
     const editId = document.getElementById("exp-edit-id").value;
     const saveMode = document.getElementById("exp-save-mode").value || "final";
+    const changeReason = document.getElementById("exp-change-reason").value.trim();
+
+    // Change reason required when editing (money endpoint)
+    if (editId && changeReason.length < 5) {
+      document.getElementById("exp-msg").textContent = "Change reason (5+ chars) is required when editing.";
+      document.getElementById("exp-msg").style.color = "var(--color-danger)";
+      __release();
+      return;
+    }
+
     const payload = {
       category_id: newCat || !pickedCat ? null : parseInt(pickedCat),
       category_name: newCat || null,
@@ -276,6 +290,8 @@
       notes: document.getElementById("exp-notes").value,
       status: saveMode,
     };
+    if (editId) payload.reason = changeReason;
+
     try {
       const url = editId ? "/expenses/" + editId : "/expenses";
       const method = editId ? "PUT" : "POST";
@@ -311,15 +327,22 @@
     document.getElementById("exp-mode").value = exp.payment_mode || "cash";
     document.getElementById("exp-payee").value = exp.payee || "";
     document.getElementById("exp-notes").value = exp.notes || "";
+    document.getElementById("exp-reason-row").style.display = "block";
+    document.getElementById("exp-change-reason").value = "";
     document.getElementById("exp-msg").textContent = "";
     document.getElementById("exp-form").style.display = "block";
     document.getElementById("exp-desc").focus();
   };
 
   window.finalizeExpense = async function (id) {
+    const reason = prompt("Reason for finalizing this expense (required, 5+ chars):");
+    if (!reason || reason.trim().length < 5) {
+      window.UI.notify("A reason of at least 5 characters is required.", "error");
+      return;
+    }
     if (!confirm("Finalize this draft expense? It will appear in regular expense views.")) return;
     try {
-      const res = await fetch("/expenses/" + id + "/finalize", { method: "POST" });
+      const res = await fetch("/expenses/" + id + "/finalize?reason=" + encodeURIComponent(reason.trim()), { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
       window.UI.notify("Expense finalized.", "success");

@@ -108,7 +108,7 @@
                 <option value="holiday">Holiday</option>
                 <option value="weekly_off">Weekly off</option>
               </select>
-              <input type="text" id="pe-att-edit-reason" placeholder="Reason (5+ chars)" style="padding:5px 8px;" />
+              <input type="text" id="pe-att-edit-reason" placeholder="Reason (5+ chars)" style="padding:5px 8px; border:2px solid var(--color-border); border-radius:4px; background:#fff; color:var(--color-text);" />
               <button class="btn btn-sm btn-primary" data-approve onclick="saveAttendanceEdit()">Save</button>
               <button class="btn btn-sm btn-secondary" onclick="cancelAttendanceEdit()">Cancel</button>
             </div>
@@ -530,7 +530,14 @@
       const status = document.getElementById("pe-att-edit-status").value;
       const reason = document.getElementById("pe-att-edit-reason").value;
       if (!id || !attId) { setMsg("pe-msg", "No attendance selected.", true); return; }
-      if (!reason || reason.length < 5) { setMsg("pe-msg", "Reason must be at least 5 characters.", true); return; }
+      if (!reason || reason.length < 5) {
+        const reasonInput = document.getElementById("pe-att-edit-reason");
+        reasonInput.style.borderColor = "var(--color-danger)";
+        reasonInput.focus();
+        alert("Reason is required (at least 5 characters). Please explain why this attendance record is being changed.");
+        setMsg("pe-msg", "Reason must be at least 5 characters.", true);
+        return;
+      }
       try {
         await window.UI.api(`/employees/${id}/attendance/${attId}`, {
           method: "PUT",

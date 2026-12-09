@@ -22,6 +22,7 @@
         <div class="form-group"><label>Date</label><input id="cd-date" type="date" required style="padding:6px 10px;" /></div>
         <div class="form-group" style="min-width:140px; margin:0;"><label>Payer / Receiver</label><input id="cd-payer" placeholder="Payer or receiver name (optional)" style="padding:6px 10px;" /></div>
         <div class="form-group" style="min-width:140px; margin:0;"><label title="Link these denomination rows to an existing Cash Collection for traceability (optional). The collection's total is shown next to it so you can compare." style="cursor:help;">Collection</label><select id="cd-collection" style="padding:6px 10px;" onchange="updateCollectionTotal()"><option value="">— none (standalone) —</option></select><span id="cd-collection-total" style="font-size:11px; color:var(--color-text-muted); margin-left:6px;"></span></div>
+        <div class="form-group" style="min-width:110px; margin:0; display:flex; align-items:flex-end;"><label>Entry #</label><input id="cd-entry-seq" type="number" step="1" min="1" value="1" style="width:70px; padding:6px 8px;" /></div>
       </div>
       <!-- Toggle for extra denominations ₹1000/₹2000 -->
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
@@ -174,14 +175,16 @@
     }
   }
 
-  // Pivot: one row per date, denominations as columns (like Google Sheet)
+  // Pivot: one row per (date, sequence), denominations as columns (like Google Sheet)
   function pivotCD(list) {
     const byDate = {};
     (list || []).forEach(cd => {
-      const key = cd.date ? String(cd.date).slice(0, 10) : "";
+      const seq = parseInt(cd.sequence || "1", 10);
+      const key = (cd.date ? String(cd.date).slice(0, 10) : "") + "|" + seq;
       if (!byDate[key]) {
         byDate[key] = {
-          date: key,
+          date: cd.date ? String(cd.date).slice(0, 10) : "",
+          sequence: seq,
           d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, d5: 0, d1000: 0, d2000: 0,
           o500: 0, o200: 0, o100: 0, o50: 0, o20: 0, o10: 0, o5: 0,
           total: 0, ids: [], archived: !!cd.is_archived
@@ -228,6 +231,7 @@
     let html = `<table class="table-wrap" style="width:100%; border-collapse:collapse; margin-top:8px;">
       <thead><tr>
         <th onclick="sortCD('date')" style="cursor:pointer; text-align:left;">Date <span id="sort-icon-date" style="font-size:10px; color:var(--color-text-muted);"></span></th>
+        <th onclick="sortCD('sequence')" style="cursor:pointer; text-align:right;" title="Sort by Entry #">Entry # <span id="sort-icon-sequence" style="font-size:10px; color:var(--color-text-muted);"></span></th>
         ${DENOM_COLS.map(d => `<th onclick="sortCD('d${d}')" style="cursor:pointer; text-align:right;" title="Sort by ₹${d}">₹${d} <span id="sort-icon-d${d}" style="font-size:10px; color:var(--color-text-muted);"></span></th>`).join("")}
         <th onclick="sortCD('online')" style="cursor:pointer; text-align:right;" title="Sort by Online">Online (₹) <span id="sort-icon-online" style="font-size:10px; color:var(--color-text-muted);"></span></th>
         <th onclick="sortCD('total')" style="cursor:pointer; text-align:right;" title="Sort by Total">Total (₹) <span id="sort-icon-total" style="font-size:10px; color:var(--color-text-muted);"></span></th>
@@ -254,6 +258,7 @@
       grandTotal += parseFloat(r.total) || 0;
       html += `<tr class="${cls}">
         <td>${r.date}</td>
+        <td style="text-align:right;">${r.sequence}</td>
         ${denomCells}
         <td style="text-align:right;font-weight:600;">${window.UI.money(onlineTotal)}</td>
         <td style="text-align:right;font-weight:600;">${window.UI.money(r.total)}</td>
@@ -267,6 +272,7 @@
     const onlineGrandTotal = DENOM_COLS.reduce((s, d) => s + (colTotals["o" + d] || 0), 0);
     html += `<tr style="font-weight:700; background:#e8f4ea; border-top:2px solid #0e7c74;">
         <td style="text-align:left;">Column Totals</td>
+        <td style="text-align:right;">—</td>
         ${totalCells}
         <td style="text-align:right;">₹${window.UI.money(onlineGrandTotal)}</td>
         <td style="text-align:right;">₹${window.UI.money(grandTotal)}</td>
@@ -349,6 +355,7 @@
     list.sort(function(a, b) {
       let av, bv;
       if (sortKey === "date") { av = String(a.date || "").slice(0, 10); bv = String(b.date || "").slice(0, 10); }
+      else if (sortKey === "sequence") { av = parseInt(a.sequence || "1", 10); bv = parseInt(b.sequence || "1", 10); }
       else if (sortKey === "total") { av = parseFloat(a.amount) || 0; bv = parseFloat(b.amount) || 0; }
       else { av = String(a[sortKey] || "").toLowerCase(); bv = String(b[sortKey] || "").toLowerCase(); }
       if (sortDir === "desc") {
@@ -413,6 +420,11 @@
     document.getElementById("cd-msg").textContent = "";
     document.getElementById("cd-edit-id").value = "";
     document.getElementById("cd-change-reason").value = "";
+    // Default sequence: next entry number for the selected date
+    const selDate = document.getElementById("cd-date").value;
+    const sameDate = allCD.filter(d => String(d.date).slice(0, 10) === selDate);
+    const maxSeq = Math.max(0, ...sameDate.map(d => parseInt(d.sequence || "1", 10)));
+    document.getElementById("cd-entry-seq").value = maxSeq + 1;
     updateCDAmounts();
     updateCollectionTotal();
     document.getElementById("cd-form").style.display = "block";
@@ -473,6 +485,7 @@
     const payer_name = document.getElementById("cd-payer").value.trim();
     const reasonInput = document.getElementById("cd-change-reason").value.trim();
     const reasonGuard = document.getElementById("cd-change-reason-guard").checked;
+    const sequence = parseInt(document.getElementById("cd-entry-seq").value) || 1;
 
     if (!date) {
       document.getElementById("cd-msg").textContent = "Date is required.";
@@ -490,7 +503,7 @@
       const rowOnline = !onlineAssigned && onlineAmt > 0 ? onlineAmt : 0;
       if (rowOnline > 0) onlineAssigned = true;
       if (count > 0 || rowOnline > 0) anyNonZero = true;
-      rows.push({ denomination: d, count: count, online_amount: rowOnline });
+      rows.push({ denomination: d, count: count, online_amount: rowOnline, sequence: sequence });
     });
     if (!anyNonZero) {
       document.getElementById("cd-msg").textContent = "Enter at least one non-zero count or online amount.";
@@ -528,9 +541,10 @@
       const list = await window.UI.api("/cash-denominations");
       const cd = (list || []).find(x => x.id === id);
       if (!cd) { setMsg("Denomination row not found", true); return; }
-      // Find all rows for this date and edit them together
+      // Find all rows for this date+sequence and edit them together
       const dateKey = String(cd.date).slice(0, 10);
-      const ids = (list || []).filter(x => String(x.date).slice(0, 10) === dateKey).map(x => x.id);
+      const seq = parseInt(cd.sequence || "1", 10);
+      const ids = (list || []).filter(x => String(x.date).slice(0, 10) === dateKey && parseInt(x.sequence || "1", 10) === seq).map(x => x.id);
       window.editCDDate(dateKey, ids.join(","));
     } catch (e) { setMsg(e.message || "Could not load denomination row", true); }
   };
@@ -569,6 +583,7 @@
       if (!rows.length) { setMsg("Denomination rows not found", true); return; }
       document.getElementById("cd-edit-id").value = rows[rows.length - 1].id;
       document.getElementById("cd-date").value = date;
+      document.getElementById("cd-entry-seq").value = rows[0].sequence || 1;
       // Populate per-denomination counts
       DENOMS.forEach(d => {
         const row = rows.find(cd => cd.denomination === d);
@@ -586,7 +601,7 @@
       document.getElementById("cd-msg").textContent = "";
       document.getElementById("cd-form").style.display = "block";
       document.getElementById("cd-date").focus();
-      setMsg("Editing " + rows.length + " row(s) for " + date + ". Save to update all denominations for this date.", false);
+      setMsg("Editing Entry #" + (rows[0].sequence || 1) + " for " + date + " (" + rows.length + " row(s)). Save to update all denominations for this entry.", false);
     } catch (e) { setMsg(e.message || "Could not load denomination rows", true); }
   };
 

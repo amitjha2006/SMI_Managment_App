@@ -17,6 +17,7 @@ class CashDenomination(Base):
     notes = Column(String(200), nullable=True)
     payer_name = Column(String(100), nullable=True)  # payer / receiver name for this denomination entry
     online_amount = Column(Numeric(15, 2), default=0, nullable=False)  # online payment amount for this date
+    sequence = Column(Integer, nullable=False, default=1)  # entry number for the same date
     created_at = Column(DateTime(timezone=True), default=_ist_wall)
     updated_at = Column(DateTime(timezone=True), default=_ist_wall, onupdate=_ist_wall)
     is_archived = Column(Boolean, default=False, nullable=False)

@@ -44,7 +44,7 @@ def list_cash_denominations(
         q = q.filter(CashDenomination.date >= datetime.fromisoformat(from_date))
     if to_date:
         q = q.filter(CashDenomination.date <= datetime.fromisoformat(to_date))
-    rows = q.order_by(CashDenomination.date.desc(), CashDenomination.denomination.desc(), CashDenomination.id.desc()).all()
+    rows = q.order_by(CashDenomination.date.desc(), CashDenomination.sequence.desc(), CashDenomination.id.desc()).all()
     # amount is server-computed: count × denomination
     for r in rows:
         r.amount = _amount_for(r.denomination, r.count)
@@ -117,6 +117,8 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
         count = entry.get("count") if isinstance(entry, dict) else None
         entry_online = entry.get("online_amount") if isinstance(entry, dict) else None
         online_amount = entry_online if entry_online is not None else 0
+        entry_sequence = entry.get("sequence") if isinstance(entry, dict) else None
+        sequence = entry_sequence if entry_sequence is not None else 1
         if denomination not in _VALID_DENOMINATIONS:
             raise HTTPException(status_code=400, detail="denomination must be one of 500/200/100/50/20/10/5")
         if count is None or count < 0:
@@ -141,6 +143,7 @@ def create_cash_denominations_bulk(payload: dict, request: Request, db: Session 
             notes=notes,
             payer_name=payer_name,
             online_amount=online_amount,
+            sequence=sequence,
         )
         db.add(row)
         created.append(row)

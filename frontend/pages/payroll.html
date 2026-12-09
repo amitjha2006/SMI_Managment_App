@@ -305,7 +305,10 @@
           `<option value="${e.id}">${esc(e.name)}</option>`).join("");
         if (window.UI.quickSelect) window.UI.quickSelect(sel, "Type employee name…");
         if (list.length) loadEmployeePayroll();
-      } catch (e) { /* the list is not the point of the page */ }
+      } catch (e) {
+        setMsg("pay-msg", "Could not load employees: " + e.message, true);
+        document.getElementById("pe-emp").innerHTML = '<option value="">No employees available</option>';
+      }
     }
 
     // --- the monthly run ---

@@ -170,7 +170,7 @@
     }
   }
 
-  // Pivot: one row per (date, sequence), denominations as columns (like Google Sheet)
+    // Pivot: one row per (date, sequence), denominations as columns (like Google Sheet)
   function pivotCD(list) {
     const byDate = {};
     (list || []).forEach(cd => {
@@ -182,8 +182,14 @@
           sequence: seq,
           d500: 0, d200: 0, d100: 0, d50: 0, d20: 0, d10: 0, d5: 0, d1000: 0, d2000: 0,
           o500: 0, o200: 0, o100: 0, o50: 0, o20: 0, o10: 0, o5: 0,
-          total: 0, ids: [], archived: !!cd.is_archived
+          total: 0, ids: [], archived: !!cd.is_archived,
+          created_at: cd.created_at || null
         };
+      } else {
+        // Keep earliest created_at for the entry
+        if (cd.created_at && (!byDate[key].created_at || cd.created_at < byDate[key].created_at)) {
+          byDate[key].created_at = cd.created_at;
+        }
       }
       const col = "d" + cd.denomination;
       const ocol = "o" + cd.denomination;
@@ -227,6 +233,7 @@
       <thead><tr>
         <th onclick="sortCD('date')" style="cursor:pointer; text-align:left;">Date <span id="sort-icon-date" style="font-size:10px; color:var(--color-text-muted);"></span></th>
         <th onclick="sortCD('sequence')" style="cursor:pointer; text-align:right;" title="Sort by Entry #">Entry # <span id="sort-icon-sequence" style="font-size:10px; color:var(--color-text-muted);"></span></th>
+        <th onclick="sortCD('created_at')" style="cursor:pointer; text-align:right;" title="Sort by Created">Created <span id="sort-icon-created_at" style="font-size:10px; color:var(--color-text-muted);"></span></th>
         ${DENOM_COLS.map(d => `<th onclick="sortCD('d${d}')" style="cursor:pointer; text-align:right;" title="Sort by ₹${d}">₹${d} <span id="sort-icon-d${d}" style="font-size:10px; color:var(--color-text-muted);"></span></th>`).join("")}
         <th onclick="sortCD('online')" style="cursor:pointer; text-align:right;" title="Sort by Online">Online (₹) <span id="sort-icon-online" style="font-size:10px; color:var(--color-text-muted);"></span></th>
         <th onclick="sortCD('total')" style="cursor:pointer; text-align:right;" title="Sort by Total">Total (₹) <span id="sort-icon-total" style="font-size:10px; color:var(--color-text-muted);"></span></th>
@@ -254,6 +261,7 @@
       html += `<tr class="${cls}">
         <td>${r.date}</td>
         <td style="text-align:right;">${r.sequence}</td>
+        <td style="text-align:right;">${r.created_at ? window.UI.dateWithTime(r.created_at, r.created_at) : "—"}</td>
         ${denomCells}
         <td style="text-align:right;font-weight:600;">${window.UI.money(onlineTotal)}</td>
         <td style="text-align:right;font-weight:600;">${window.UI.money(r.total)}</td>
@@ -267,6 +275,7 @@
     const onlineGrandTotal = DENOM_COLS.reduce((s, d) => s + (colTotals["o" + d] || 0), 0);
     html += `<tr style="font-weight:700; background:#e8f4ea; border-top:2px solid #0e7c74;">
         <td style="text-align:left;">Column Totals</td>
+        <td style="text-align:right;">—</td>
         <td style="text-align:right;">—</td>
         ${totalCells}
         <td style="text-align:right;">₹${window.UI.money(onlineGrandTotal)}</td>
@@ -351,6 +360,7 @@
       let av, bv;
       if (sortKey === "date") { av = String(a.date || "").slice(0, 10); bv = String(b.date || "").slice(0, 10); }
       else if (sortKey === "sequence") { av = parseInt(a.sequence || "1", 10); bv = parseInt(b.sequence || "1", 10); }
+      else if (sortKey === "created_at") { av = String(a.created_at || ""); bv = String(b.created_at || ""); }
       else if (sortKey === "total") { av = parseFloat(a.amount) || 0; bv = parseFloat(b.amount) || 0; }
       else { av = String(a[sortKey] || "").toLowerCase(); bv = String(b[sortKey] || "").toLowerCase(); }
       if (sortDir === "desc") {

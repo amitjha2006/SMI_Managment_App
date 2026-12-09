@@ -108,18 +108,41 @@
   // Daily entry: auto-compute amounts for all denominations
   function updateCDAmounts() {
     let grandTotal = 0;
-    DENOMS.forEach(d => {
-      const count = parseInt(document.getElementById("cd-d-" + d).value) || 0;
-      const amt = d * count;
-      document.getElementById("cd-amt-" + d).value = amt.toFixed(2);
-      document.getElementById("cd-d-amt-" + d).textContent = "₹" + amt;
-      grandTotal += amt;
-    });
-    // Add single online amount at bottom
-    const onlineAmt = parseFloat(document.getElementById("cd-online-amt").value) || 0;
-    document.getElementById("cd-online-amt-display").textContent = "₹" + onlineAmt.toFixed(2);
-    grandTotal += onlineAmt;
-    document.getElementById("cd-total").value = grandTotal.toFixed(2);
+    const editId = document.getElementById("cd-edit-id").value;
+
+    if (editId) {
+      // Editing: sum across ALL entries for this date
+      const select = document.getElementById("cd-entry-select");
+      const seqs = [...select.options].map(o => parseInt(o.value));
+
+      DENOMS.forEach(d => {
+        seqs.forEach(seq => {
+          const cnt = parseInt(document.getElementById("cd-edit-d-" + seq + "-" + d).value) || 0;
+          grandTotal += d * cnt;
+        });
+      });
+
+      seqs.forEach(seq => {
+        const onl = parseFloat(document.getElementById("cd-edit-online-" + seq).value) || 0;
+        grandTotal += onl;
+      });
+
+      document.getElementById("cd-total").value = grandTotal.toFixed(2);
+    } else {
+      // Creating new: read from cd-d-* inputs as before
+      DENOMS.forEach(d => {
+        const count = parseInt(document.getElementById("cd-d-" + d).value) || 0;
+        const amt = d * count;
+        document.getElementById("cd-amt-" + d).value = amt.toFixed(2);
+        document.getElementById("cd-d-amt-" + d).textContent = "₹" + amt;
+        grandTotal += amt;
+      });
+      // Add single online amount at bottom
+      const onlineAmt = parseFloat(document.getElementById("cd-online-amt").value) || 0;
+      document.getElementById("cd-online-amt-display").textContent = "₹" + onlineAmt.toFixed(2);
+      grandTotal += onlineAmt;
+      document.getElementById("cd-total").value = grandTotal.toFixed(2);
+    }
   }
 
   function toggleCDForm() {
@@ -611,7 +634,7 @@
           const row = entryRows.find(cd => cd.denomination === d);
           const count = row ? row.count : 0;
           const amt = count * d;
-          return `<div class="form-group" style="min-width:110px; margin:0;"><label style="font-size:11px;">₹${d} count</label><input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" /><span style="font-size:10px; color:var(--color-text-muted);">₹${amt.toFixed(2)}</span></div>`;
+          return `<div class="form-group" style="min-width:110px; margin:0;"><label style="font-size:11px;">₹${d} count</label><input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" oninput="updateCDAmounts()" /><span style="font-size:10px; color:var(--color-text-muted);">₹${amt.toFixed(2)}</span></div>`;
         }).join('');
         return `
           <div style="border:1px solid var(--color-border); border-radius:6px; padding:12px; margin-bottom:12px; background:#f9fafb;">
@@ -620,7 +643,7 @@
               <span style="font-size:13px; color:var(--color-text-muted);">Total: ₹${window.UI.money(entryTotal)}</span>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">${denomHtml}</div>
-            <div style="margin-top:8px;"><label style="font-size:12px;">Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:4px 6px;" /></div>
+            <div style="margin-top:8px;"><label style="font-size:12px;">Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:4px 6px;" oninput="updateCDAmounts()" /></div>
           </div>`;
       }).join('');
       

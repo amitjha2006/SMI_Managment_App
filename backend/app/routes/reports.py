@@ -27,6 +27,9 @@ from backend.app.models import (
     SalaryPayment,
     Supplier,
     SupplierPayment,
+    SalesReturn,
+    ReturnStatus,
+    SalesReturnItem,
     FinishedProductStockMovement,
 )
 from backend.app.schemas import SavedReportSchema
@@ -1124,6 +1127,7 @@ def custom_report_fields():
     """
     return {
         "sales": ["date", "challan", "customer", "product", "packaging", "quantity", "weight_kg", "amount"],
+        "returns": ["date", "challan", "customer", "product", "packaging", "qty_returned", "weight_returned", "amount_returned", "status"],
         "purchases": ["date", "invoice", "supplier", "material", "quantity", "amount", "paid", "outstanding"],
         "expenses": ["date", "category", "description", "amount", "payee"],
         "production": ["date", "number", "product", "packaging", "target_kg", "actual_kg", "status"],
@@ -1176,6 +1180,41 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
                 "weight_kg": float(it.weight or 0),
                 "amount": float(it.amount or 0),
                 "created_at": ch.created_at.isoformat() if ch.created_at else None,
+            })
+
+    elif src == "returns":
+        full_columns = [
+            "date", "challan", "customer", "product", "packaging",
+            "qty_returned", "weight_returned", "amount_returned", "status",
+        ]
+        q = (
+            db.query(SalesReturn, SalesReturnItem)
+            .join(SalesReturnItem, SalesReturnItem.sales_return_id == SalesReturn.id)
+            .join(SalesChallan, SalesChallan.id == SalesReturn.challan_id)
+            .filter(SalesReturn.is_archived == False)  # noqa: E712
+            .filter(SalesReturn.status == ReturnStatus.CONFIRMED)
+        )
+        if fdate:
+            q = q.filter(SalesReturn.return_date >= fdate)
+        if tdate:
+            q = q.filter(SalesReturn.return_date <= tdate)
+        if entity_field == "product" and entity_value:
+            q = q.join(Product, Product.id == SalesReturnItem.product_id).filter(
+                Product.name == entity_value
+            )
+        for ret, it in q.order_by(SalesReturn.return_date.desc(), SalesReturn.id.desc()).all():
+            ch = ret.challan
+            rows.append({
+                "date": ret.return_date.isoformat() if ret.return_date else None,
+                "challan": ch.challan_number if ch else None,
+                "customer": ch.customer.name if ch and ch.customer else None,
+                "product": it.product_name or (it.product.name if it.product else None),
+                "packaging": it.size_name or (it.packaging_size.size_name if it.packaging_size else None),
+                "qty_returned": float(it.quantity or 0),
+                "weight_returned": float(it.weight or 0),
+                "amount_returned": float(it.amount or 0),
+                "status": ret.status.value if ret.status else None,
+                "created_at": ret.created_at.isoformat() if ret.created_at else None,
             })
 
     elif src == "dues":
@@ -1352,6 +1391,8 @@ def _custom_report_rows(src, wanted, entity_field, entity_value, fdate, tdate, d
     amount_total = 0.0
     if "amount" in columns:
         amount_total = round(sum(float(r.get("amount") or 0) for r in rows), 2)
+    elif "amount_returned" in columns:
+        amount_total = round(sum(float(r.get("amount_returned") or 0) for r in rows), 2)
     return columns, rows, amount_total
 
 

@@ -39,6 +39,7 @@ class ChallanStatus(str, enum.Enum):
     DRAFT = "draft"
     CONFIRMED = "confirmed"
     PARTIALLY_PAID = "partially_paid"
+    PARTIALLY_RETURNED = "partially_returned"
     PAID = "paid"
     CLOSED = "closed"
     DISPATCHED = "dispatched"
@@ -814,6 +815,60 @@ class CustomerPaymentSchema(CustomerPaymentBase):
     is_archived: bool = False
     archived_at: datetime | None = None
     archived_by: int | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Sales return schemas
+class SalesReturnItemBase(BaseModel):
+    product_id: int = Field(..., ge=1)
+    packaging_size_id: int | None = Field(None)
+    quantity: Decimal = Field(..., ge=0)  # packets returned
+    weight: Decimal = Field(..., ge=0)  # kg returned
+    rate_per_kg: Decimal = Field(..., ge=0)
+    product_name: str | None = Field(None)
+    size_name: str | None = Field(None)
+    hsn_code: str | None = Field(None, max_length=12)
+
+
+class SalesReturnItemCreate(SalesReturnItemBase):
+    pass
+
+
+class SalesReturnItemSchema(SalesReturnItemBase):
+    id: int
+    sales_return_id: int
+    amount: Decimal  # weight × rate, ₹ credit — computed server-side
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SalesReturnBase(BaseModel):
+    challan_id: int = Field(..., ge=1)
+    return_date: datetime
+    reason: str | None = Field(None)
+    # qty_returned/weight_returned/amount_returned are computed from items on
+    # create/confirm; kept on the model as persisted totals.
+
+
+class SalesReturnCreate(SalesReturnBase):
+    items: list[SalesReturnItemCreate]
+
+
+class SalesReturnSchema(SalesReturnBase):
+    id: int
+    status: str
+    challan_number: str | None = None
+    customer_name: str | None = None
+    qty_returned: Decimal = Field(..., ge=0)
+    weight_returned: Decimal = Field(..., ge=0)
+    amount_returned: Decimal = Field(..., ge=0)
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    is_archived: bool = False
+    archived_at: datetime | None = None
+    archived_by: int | None = None
+    items: list[SalesReturnItemSchema] = []
 
     model_config = ConfigDict(from_attributes=True)
 

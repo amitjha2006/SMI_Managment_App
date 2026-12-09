@@ -6,10 +6,8 @@ and included here in dependency order (static paths before parameterized ones).
 """
 import io
 import json
-import json as _json
 import random
 import re
-import re as _re
 import shutil
 import smtplib
 import sqlite3
@@ -22,7 +20,6 @@ from collections import Counter, defaultdict
 from contextlib import asynccontextmanager, suppress
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
-from decimal import Decimal as _D
 from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
@@ -30,7 +27,6 @@ from email.mime.text import MIMEText
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
-from pathlib import Path as _Path
 
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware

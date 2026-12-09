@@ -48,6 +48,7 @@
     <div class="form-group"><label>Data</label>
       <select id="cr-source" onchange="renderColumnPicker()">
         <option value="sales">Sales (challan items)</option>
+        <option value="returns">Packet Returns</option>
         <option value="purchases">Purchases (purchase-invoice items)</option>
         <option value="expenses">Expenses</option>
         <option value="payments_in">Payments Received</option>
@@ -315,17 +316,17 @@
         if (c === "date" || c === "payment_date" || c === "invoice_date" || c === "challan_date" || c === "date") {
           return { key: c, label: crLabel(c), render: (v, r) => window.UI.dateWithTime(v, r.created_at) };
         }
-        if (c === "amount" || c === "paid" || c === "outstanding") {
+        if (c === "amount" || c === "paid" || c === "outstanding" || c === "amount_returned") {
           return { key: c, label: crLabel(c), render: (v) => "₹ " + (parseFloat(v || 0)).toFixed(2) };
         }
-        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight") {
-          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(2) + " kg" };
+        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight" || c === "weight_returned") {
+          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(3) + " kg" };
         }
         return { key: c, label: crLabel(c) };
       });
       window.UI.renderTable(box, d.rows, colDefs, { sortValue: { date: reportDateKey, invoice: r => window.UI.docNumKey(r.invoice) } });
       count.textContent = `${d.count} rows` +
-        (d.columns.includes("amount") ? ` · Total: ₹ ${(Math.round(d.amount_total * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "");
+        (d.columns.includes("amount") || d.columns.includes("amount_returned") ? ` · Total: ₹ ${(Math.round(d.amount_total * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "");
     } catch (e) {
       box.innerHTML = `<p style="color:var(--color-danger);">Failed: ${escCr(e.message || e)}</p>`;
       count.textContent = "";
@@ -364,6 +365,9 @@
   const SYS_REPORTS = {
     sales_product: { title: "Sales by Product", source: "sales",
       columns: ["date", "challan", "customer", "product", "packaging", "quantity", "weight_kg", "amount"],
+      entity: { field: "product", label: "Product", list: "products" } },
+    packet_returns: { title: "Packet Returns", source: "returns",
+      columns: ["date", "challan", "customer", "product", "packaging", "qty_returned", "weight_returned", "amount_returned", "status"],
       entity: { field: "product", label: "Product", list: "products" } },
     customer_dues: { title: "Customer Dues", source: "dues",
       columns: ["customer", "company", "contact", "outstanding", "due_count", "since", "challan_details"],
@@ -460,17 +464,17 @@
         if (c === "date" || c === "payment_date" || c === "invoice_date" || c === "challan_date" || c === "date") {
           return { key: c, label: crLabel(c), render: (v, r) => window.UI.dateWithTime(v, r.created_at) };
         }
-        if (c === "amount" || c === "paid" || c === "outstanding") {
+        if (c === "amount" || c === "paid" || c === "outstanding" || c === "amount_returned") {
           return { key: c, label: crLabel(c), render: (v) => "₹ " + (parseFloat(v || 0)).toFixed(2) };
         }
-        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight") {
-          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(2) + " kg" };
+        if (c === "target_kg" || c === "gross_weight" || c === "packets_weight" || c === "weight_returned") {
+          return { key: c, label: crLabel(c), render: (v) => (parseFloat(v || 0)).toFixed(3) + " kg" };
         }
         return { key: c, label: crLabel(c) };
       });
       window.UI.renderTable(box, d.rows, colDefs, { sortValue: { date: reportDateKey, invoice: r => window.UI.docNumKey(r.invoice) } });
       const bits = [`${d.count} rows`];
-      if (d.columns.includes("amount") && d.amount_total) {
+      if (d.columns.includes("amount") || d.columns.includes("amount_returned")) {
         bits.push(`Total: ₹ ${(Math.round(d.amount_total * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
       }
       if (d.columns.includes("outstanding")) {

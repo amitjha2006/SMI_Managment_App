@@ -620,6 +620,10 @@ body { display: flex; min-height: 100vh; }
   background: var(--color-accent-soft); color: var(--color-accent);
   border: 1px solid rgba(245, 158, 11, 0.2);
 }
+.badge-partially_returned {
+  background: var(--color-accent-soft); color: var(--color-accent);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
 .badge-paid {
   background: var(--color-success-soft); color: var(--color-success);
   border: 1px solid rgba(5, 150, 105, 0.2);
@@ -669,6 +673,7 @@ body { display: flex; min-height: 100vh; }
 [data-theme="dark"] .badge-cancelled { background: #7f1d1d; color: #fca5a5; border-color: #f87171; }
 [data-theme="dark"] .badge-archived { background: #64748b; color: #e2e8f0; }
 [data-theme="dark"] .badge-partially_paid { background: #78350f; color: #fcd34d; border-color: #fbbf24; }
+[data-theme="dark"] .badge-partially_returned { background: #78350f; color: #fcd34d; border-color: #fbbf24; }
 [data-theme="dark"] .badge-paid { background: #064e3b; color: #6ee7b7; border-color: #34d399; }
 [data-theme="dark"] .badge-closed { background: #064e3b; color: #6ee7b7; border-color: #34d399; }
 [data-theme="dark"] .badge-pending { background: #075985; color: #bae6fd; border-color: #38bdf8; }

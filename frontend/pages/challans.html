@@ -228,6 +228,44 @@
   </div>
 </div>
 
+<!-- Return packets modal: enter qty against a challan, creates/confirms a sales return -->
+<div id="ret-return-overlay" class="modal-overlay" style="display:none;">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Return packets" style="max-width:560px;">
+    <div class="modal-head">
+      <h3 id="ret-title">Return Packets — <span id="ret-challan-no"></span></h3>
+      <button class="modal-close" type="button" aria-label="Close" onclick="closeReturnForm()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="ret-info" style="font-size:13px; color:var(--color-text-muted); margin-bottom:12px;"></p>
+      <form onsubmit="saveReturn(event)" id="ret-form">
+        <input type="hidden" id="ret-challan-id" />
+        <div class="form-group"><label>Return Date</label><input id="ret-date" type="date" required /></div>
+        <div class="form-group"><label>Reason</label><input id="ret-reason" type="text" placeholder="e.g. wrong size, damaged" style="width:100%;" /></div>
+        <div style="margin-top:10px; overflow:auto; max-height:260px; border:1px solid var(--color-border); border-radius:6px;">
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="background:var(--color-surface-alt);">
+                <th style="text-align:left;padding:6px 8px;">Product</th>
+                <th style="text-align:left;padding:6px 8px;">Size</th>
+                <th style="text-align:right;padding:6px 8px;">Challan Qty</th>
+                <th style="text-align:right;padding:6px 8px;">Return Qty</th>
+                <th style="text-align:right;padding:6px 8px;">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="ret-items-body"></tbody>
+          </table>
+        </div>
+        <p id="ret-credit" style="font-size:13px; color:var(--color-success); margin-top:8px;"></p>
+      </form>
+      <div id="ret-msg" style="font-size:13px; margin-top:10px; color: var(--color-text-muted);"></div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
+      <button type="button" class="btn btn-danger-outline" onclick="closeReturnForm()">Cancel</button>
+      <button type="submit" form="ret-form" class="btn btn-primary">Confirm Return</button>
+    </div>
+  </div>
+</div>
+
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
     <h3 style="margin:0;">Challan List</h3>
@@ -247,6 +285,7 @@
       <option value="draft">Draft</option>
       <option value="confirmed">Confirmed</option>
       <option value="partially_paid">Partially paid</option>
+      <option value="partially_returned">Partially returned</option>
       <option value="paid">Paid</option>
       <option value="closed">Closed</option>
     </select>
@@ -363,6 +402,7 @@
       if (s === "delivered") return '<span class="badge badge-delivered">Delivered</span>';
       if (s === "cancelled") return '<span class="badge badge-cancelled">Cancelled</span>';
       if (s === "partially_paid") return '<span class="badge badge-partially_paid">Partially Paid</span>';
+      if (s === "partially_returned") return '<span class="badge badge-partially_returned">Partially Returned</span>';
       if (s === "paid") return '<span class="badge badge-paid">Paid</span>';
       if (s === "closed") return '<span class="badge badge-closed">Closed</span>';
       return '<span class="badge badge-draft">' + s + '</span>';
@@ -1081,9 +1121,26 @@
       }
       let itemsHtml = "<p>No items.</p>";
       if (d.items && d.items.length) {
-        itemsHtml = "<table><thead><tr><th>Product</th><th>Pack Size</th><th>Qty</th><th>Weight</th><th>Rate</th><th>Amount</th></tr></thead><tbody>" +
+        itemsHtml = "<table class=\"table-wrap\"><thead><tr><th>Product</th><th>Pack Size</th><th>Qty</th><th>Weight</th><th>Rate</th><th>Amount</th></tr></thead><tbody>" +
           d.items.map(it => `<tr><td>${esc(it.product_name || "—")}</td><td>${esc(it.size_name || "—")}</td><td class="num">${fmtNum(it.quantity, 0)} pkts</td><td class="num">${fmtNum(it.weight, 3)} kg</td><td class="num">${fmtNum(it.rate_per_kg, 2)}/kg</td><td class="num">${fmtNum(it.amount, 2)}</td></tr>`).join("") +
           "</tbody></table>";
+      }
+      let retHtml = "";
+      if (d.returns && d.returns.length) {
+        const retRows = d.returns.map(r => {
+          const lines = (r.items || []).map(ri => {
+            const qty = fmtNum((parseFloat(ri.quantity || 0)), 0);
+            const weight = fmtNum((parseFloat(ri.weight || 0)), 3);
+            const amount = window.UI.money((parseFloat(ri.amount || 0)));
+            return `<tr class="num"><td>${esc(ri.product_name || "—")}</td><td>${esc(ri.size_name || "—")}</td><td class="num">${qty} pkts</td><td class="num">${weight} kg</td><td class="num">${amount}</td></tr>`;
+          }).join("");
+          return `<div style="margin-bottom:10px; border:1px solid var(--color-border); border-radius:6px; padding:8px 10px; background:#fef3c7;">
+            <div style="font-size:13px; font-weight:600; margin-bottom:4px;">↩ Return #${r.id} — ${window.UI.dateWithTime(r.return_date, r.created_at)} · ${esc(r.reason || "—")}</div>
+            <table class="table-wrap" style="font-size:12px; width:100%; border-collapse:collapse; table-layout:fixed;"><colgroup><col style="width:28%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th style="text-align:left;">Product</th><th style="text-align:left;">Pack Size</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Weight</th><th style="text-align:right;">Amount</th></tr></thead><tbody>${lines}</tbody></table>
+            <div style="margin-top:6px; font-size:13px; font-weight:600; text-align:right;">Credit: ${window.UI.money(parseFloat(r.amount_returned || 0))}</div>
+          </div>`;
+        }).join("");
+        retHtml = "<h4 style='font-size:14px; margin:12px 0 6px;'>Packet Returns</h4>" + retRows;
       }
       let payHtml = "";
       try {
@@ -1107,8 +1164,9 @@
         "<strong>Total</strong><span>" + window.UI.money(d.total_price) + "</span>" +
         "<strong>Paid</strong><span>" + window.UI.money(d.paid_amount) + "</span>" +
         "<strong>Weight</strong><span>" + fmtW2(d.total_weight) + " kg</span>" +
-        "<strong>Due</strong><span>" + window.UI.money(d.outstanding_amount) + "</span>" +
-        "</div><div class='table-wrap'>" + itemsHtml + "</div>" + payHtml;
+        "<strong>Returned</strong><span>" + (d.returned_qty ? fmtNum(d.returned_qty, 0) : "0") + " pkts</span>" +
+        "<strong>Balance Due</strong><span>" + window.UI.money(d.outstanding_amount) + "</span>" +
+        "</div><div class='table-wrap'>" + itemsHtml + "</div>" + retHtml + payHtml;
       card.style.display = "block";
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       // Global-search direct open: land on the exact receipt row.
@@ -1169,6 +1227,17 @@
     }
     if (st === "closed") html += `<span class="badge badge-closed">Closed</span> <button class="btn btn-sm btn-restore" data-approve onclick="reopenChallan(${d.id})" title="Reopen this challan (undo the close)">Reopen</button>`;
     html += ` <button class="btn btn-sm btn-export" onclick="printChallan(${d.id})" title="Print an A4 delivery challan">Print Challan</button>`;
+    // Return packets: only for non-archived challans that are confirmed or later
+    // and still have outstanding balance (packets can only be returned if delivered/unpaid).
+    const out = parseFloat(d.outstanding_amount || 0);
+    if (!d.is_archived && ["confirmed","partially_paid","paid","dispatched","delivered"].includes(st) && out > 0) {
+      const returned = parseFloat(d.returned_qty || 0);
+      const totalQty = parseFloat(d.total_qty || 0);
+      html += ` <button class="btn btn-sm btn-return" data-approve onclick="openReturnForm(${d.id}, ${totalQty}, ${out})" title="Record a packet return against this challan">Return Packets…</button>`;
+      if (returned > 0) {
+        html += ` <span class="badge badge-return" title="Returned">↩ ${returned} / ${totalQty} packets returned</span>`;
+      }
+    }
     // A sales invoice is a separate tax document raised FROM this challan.
     // Which of the two buttons to show depends on whether one already exists,
     // so ask the server rather than guessing from the status. A challan that
@@ -2019,5 +2088,128 @@
   if (window.location.hash.includes("receive=1") && !isChallanEntry()) {
     firstChallansLoad.then(() => { try { window.openReceivePaymentPicker(); } catch (e) {} });
   }
+
+  /* ---------- Sales Return flow ---------- */
+  window.openReturnForm = async function (challanId, totalQty, outstanding) {
+    const overlay = document.getElementById("ret-return-overlay");
+    if (!overlay) return;
+    overlay.style.display = "flex";
+    document.getElementById("ret-challan-no").textContent = "#" + challanId;
+    document.getElementById("ret-info").textContent =
+      "Total packets: " + totalQty + "  ·  Balance due: ₹" + (outstanding || 0).toFixed(2) +
+      "  ·  Max return: " + totalQty + " packets";
+    document.getElementById("ret-date").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("ret-reason").value = "";
+    document.getElementById("ret-credit").textContent = "";
+    document.getElementById("ret-msg").textContent = "";
+    document.getElementById("ret-challan-id").value = challanId;
+    document.getElementById("ret-form").dataset.challanId = challanId;
+    document.getElementById("ret-form").dataset.totalQty = totalQty;
+    document.getElementById("ret-form").dataset.outstanding = outstanding;
+
+    // Fetch challan items to build per-product return lines
+    try {
+      const d = await window.UI.api("/challans/" + challanId);
+      const items = (d.items || []).map(it => ({
+        product_id: it.product_id,
+        packaging_size_id: it.packaging_size_id,
+        product_name: it.product_name || "Product",
+        size_name: it.size_name || "",
+        challan_qty: parseFloat(it.quantity || 0),
+        rate_per_kg: parseFloat(it.rate_per_kg || 0),
+        weight: parseFloat(it.weight || 0),
+        amount: parseFloat(it.amount || 0),
+      }));
+      const body = document.getElementById("ret-items-body");
+      body.innerHTML = items.map(it => {
+        const perPktRate = (it.weight && it.weight > 0) ? it.rate_per_kg * (it.weight / it.challan_qty) : 0;
+        return `<tr>
+          <td style="padding:6px 8px;">${esc(it.product_name)}</td>
+          <td style="padding:6px 8px;">${esc(it.size_name)}</td>
+          <td style="text-align:right;padding:6px 8px;">${it.challan_qty.toFixed(0)}</td>
+          <td style="text-align:right;padding:6px 8px;"><input type="number" step="1" min="0" max="${it.challan_qty}" value="0" data-pid="${it.product_id}" data-psid="${it.packaging_size_id}" data-cqty="${it.challan_qty}" data-rate="${it.rate_per_kg}" data-weight="${it.weight}" oninput="calcRetLine(this)" style="width:80px;" /></td>
+          <td style="text-align:right;padding:6px 8px;" class="ret-line-amt" data-pid="${it.product_id}">₹0.00</td>
+        </tr>`;
+      }).join("");
+      calcRetTotal();
+    } catch (e) {
+      document.getElementById("ret-msg").textContent = "Could not load challan items: " + (e.message || e);
+    }
+  };
+
+  window.calcRetLine = function (input) {
+    const row = input.closest("tr");
+    if (!row) return;
+    const qty = parseFloat(input.value) || 0;
+    const rate = parseFloat(input.dataset.rate || "0");
+    const weight = parseFloat(input.dataset.weight || "0") * (qty / parseFloat(input.dataset.cqty || "1"));
+    const amt = weight * rate;
+    const amtCell = row.querySelector(".ret-line-amt[data-pid='" + input.dataset.pid + "']");
+    if (amtCell) amtCell.textContent = "₹" + amt.toFixed(2);
+    calcRetTotal();
+  };
+
+  window.calcRetTotal = function () {
+    let totalAmt = 0;
+    document.querySelectorAll(".ret-line-amt").forEach(el => {
+      const t = el.textContent.replace("₹", "").replace(/,/g, "");
+      totalAmt += parseFloat(t) || 0;
+    });
+    document.getElementById("ret-credit").textContent = "Credit to customer: ₹" + totalAmt.toFixed(2);
+  };
+
+  window.closeReturnForm = function () {
+    document.getElementById("ret-return-overlay").style.display = "none";
+  };
+
+  window.saveReturn = async function (e) {
+    e.preventDefault();
+    const form = document.getElementById("ret-form");
+    const challanId = parseInt(form.dataset.challanId || "0");
+    const date = document.getElementById("ret-date").value;
+    const reason = document.getElementById("ret-reason").value || "";
+    const msgEl = document.getElementById("ret-msg");
+    const creditEl = document.getElementById("ret-credit");
+    if (!challanId || !date) { msgEl.textContent = "Fill date."; return; }
+
+    // Build per-product items from the table inputs
+    const items = [];
+    let totalQty = 0;
+    document.querySelectorAll("#ret-items-body input[type=number]").forEach(input => {
+      const qty = parseFloat(input.value) || 0;
+      if (qty <= 0) return;
+      const perKgRate = parseFloat(input.dataset.rate || "0");
+      const weight = parseFloat(input.dataset.weight || "0") * (qty / parseFloat(input.dataset.cqty || "1"));
+      const amount = weight * perKgRate;
+      items.push({
+        product_id: parseInt(input.dataset.pid || "0"),
+        packaging_size_id: input.dataset.psid ? parseInt(input.dataset.psid) : null,
+        quantity: qty,
+        weight: weight,
+        rate_per_kg: perKgRate,
+        amount: amount
+      });
+      totalQty += qty;
+    });
+    if (items.length === 0) { msgEl.textContent = "Enter return qty for at least one product."; return; }
+    try {
+      const data = await window.UI.api("/sales-returns", {
+        method: "POST",
+        body: { challan_id: challanId, return_date: date, reason: reason, items: items }
+      });
+      const amt = parseFloat(data.amount_returned || 0);
+      creditEl.textContent = "Credit to customer: ₹" + amt.toFixed(2) +
+        "  ·  New outstanding: ₹" + (parseFloat(form.dataset.outstanding || 0) - amt).toFixed(2);
+      // Now confirm the return (reverse stock + reduce receivable)
+      const conf = await window.UI.api("/sales-returns/" + data.id + "/confirm", { method: "POST" });
+      closeReturnForm();
+      // Refresh the challan list/detail so returned qty and net outstanding show
+      if (typeof loadChallans === "function") loadChallans();
+      if (typeof viewChallan === "function") viewChallan(challanId);
+      window.UI.notify && window.UI.notify("Return confirmed: " + totalQty + " packets reversed, receivable reduced.", "success", 5000);
+    } catch (err) {
+      msgEl.textContent = err.message || "Return failed.";
+    }
+  };
 })();
 </script>

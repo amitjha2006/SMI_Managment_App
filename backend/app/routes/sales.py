@@ -21,10 +21,13 @@ from backend.app.models import (
     PurchaseInvoice,
     RawMaterial,
     RawMaterialStockMovement,
+    ReturnStatus,
     SalesChallan,
     SalesChallanItem,
     SalesInvoice,
     SalesInvoiceItem,
+    SalesReturn,
+    SalesReturnItem,
     Supplier,
     SupplierPayment,
 )
@@ -35,6 +38,10 @@ from backend.app.schemas import (
     ChallanStatus,
     SalesInvoiceSchema,
     CustomerPaymentSchema,
+    SalesReturnCreate,
+    SalesReturnSchema,
+    SalesReturnItemCreate,
+    SalesReturnItemSchema,
 )
 from backend.app.core.shared import (
     _audit,
@@ -51,7 +58,7 @@ from backend.app.services import challan_snapshot as _snap
 from backend.app.services import gst
 from backend.app.services.amount_in_words import amount_in_words
 from backend.app.services.pdf_export import render_invoice_pdf
-from backend.app.services.stock_posting import challan_stock_posted, post_challan_sales_movements
+from backend.app.services.stock_posting import challan_stock_posted, post_challan_sales_movements, post_challan_return_movements, return_stock_posted
 
 router = APIRouter()
 
@@ -118,7 +125,19 @@ def list_challans(request: Request = None, include_archived: bool = False, db: S
                 from datetime import datetime
                 query = query.filter(SalesChallan.challan_date >= login_at.date())
     result = []
+    # Query confirmed returns explicitly (lazy loading c.returns can return
+    # empty after other DB operations in the same request). Group by challan_id.
+    confirmed_returns = {}
+    for r in db.query(SalesReturn).filter(
+        SalesReturn.status == ReturnStatus.CONFIRMED,
+    ).all():
+        confirmed_returns.setdefault(r.challan_id, D("0"))
+        confirmed_returns[r.challan_id] += _ch_dec(r.qty_returned)
     for c in query.all():
+        total_qty = D("0")
+        for it in c.items:
+            total_qty += _ch_dec(it.quantity)
+        returned_qty = confirmed_returns.get(c.id, D("0"))
         result.append(_ChallanRow(
             id=c.id,
             challan_number=c.challan_number,
@@ -130,6 +149,8 @@ def list_challans(request: Request = None, include_archived: bool = False, db: S
             paid_amount=float(c.paid_amount or 0),
             outstanding_amount=float(c.outstanding_amount or 0),
             total_weight=float(c.total_weight or 0),
+            total_qty=float(total_qty),
+            returned_qty=float(returned_qty),
             dispatched_at=c.dispatched_at.isoformat() if c.dispatched_at else None,
             delivered_at=c.delivered_at.isoformat() if c.delivered_at else None,
             items=[],
@@ -157,6 +178,14 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         .order_by(SalesChallanItem.id)
         .all()
     )
+    # Query returns explicitly — lazy loading on c.returns can return empty
+    # after other DB operations in the same request. Confirmed returns only.
+    returns = (
+        db.query(SalesReturn)
+        .filter(SalesReturn.challan_id == c.id)
+        .order_by(SalesReturn.id.desc())
+        .all()
+    )
     # Fetch selected footer template body if set (per-challan footer override)
     footer_body = ""
     if c.footer_id:
@@ -179,6 +208,8 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
         "total_price": float(c.total_price or 0),
         "paid_amount": float(c.paid_amount or 0),
         "outstanding_amount": float(c.outstanding_amount or 0),
+        "total_qty": float(sum((_ch_dec(it.quantity) for it in items_data), D("0"))),
+        "returned_qty": float(sum((_ch_dec(r.qty_returned) for r in returns if r.status == ReturnStatus.CONFIRMED), D("0"))),
         "notes": c.notes,
         "dispatched_at": c.dispatched_at.isoformat() if c.dispatched_at else None,
         "delivered_at": c.delivered_at.isoformat() if c.delivered_at else None,
@@ -215,6 +246,32 @@ def get_challan(challan_id: int, db: Session = Depends(get_db)):
                 "hsn_code": it.hsn_code or "",
             }
             for it in items_data
+        ],
+        # Return entries against this challan — newest first, confirmed only
+        "returns": [
+            {
+                "id": r.id,
+                "return_date": r.return_date.isoformat() if r.return_date else None,
+                "qty_returned": float(r.qty_returned or 0),
+                "weight_returned": float(r.weight_returned or 0),
+                "amount_returned": float(r.amount_returned or 0),
+                "reason": r.reason or "",
+                "status": r.status.value,
+                "items": [
+                    {
+                        "product_id": ri.product_id,
+                        "product_name": ri.product_name or "",
+                        "size_name": ri.size_name or "",
+                        "quantity": float(ri.quantity or 0),
+                        "weight": float(ri.weight or 0),
+                        "rate_per_kg": float(ri.rate_per_kg or 0),
+                        "amount": float(ri.amount or 0),
+                    }
+                    for ri in (r.items or [])
+                ],
+            }
+            for r in returns
+            if r.status == ReturnStatus.CONFIRMED
         ],
         "total_in_words": amount_in_words(c.total_price or 0),
     }
@@ -390,7 +447,6 @@ def _ch_dec(value):
         return Decimal("0")
 
 
-def _ch_dec(value):
     from decimal import Decimal
     if value is None or value == "":
         return Decimal("0")
@@ -818,10 +874,14 @@ def reopen_challan(challan_id: int, request: Request, db: Session = Depends(get_
     old_status = c.status
     # create_customer_payment reduces outstanding_amount but never sets paid_amount,
     # so infer the pre-close status from outstanding_amount + payment presence.
+    has_returns = db.query(SalesReturn).filter(
+        SalesReturn.challan_id == c.id,
+        SalesReturn.status == ReturnStatus.CONFIRMED,
+    ).first()
     if c.outstanding_amount and c.outstanding_amount == c.total_price:
         new_status = ChallanStatus.CONFIRMED
     elif c.outstanding_amount and c.outstanding_amount > 0:
-        new_status = ChallanStatus.PARTIALLY_PAID
+        new_status = ChallanStatus.PARTIALLY_RETURNED if has_returns else ChallanStatus.PARTIALLY_PAID
     elif c.total_price and c.total_price > 0:
         # outstanding_amount == 0 with a positive total: fully paid via payments,
         # or a draft closed directly. Payments distinguish the two.
@@ -1163,7 +1223,12 @@ def create_customer_payment(payload: dict, request: Request, db: Session = Depen
     if ch.outstanding_amount == D("0"):
         ch.status = ChallanStatus.PAID
     elif ch.outstanding_amount < ch.total_price:
-        ch.status = ChallanStatus.PARTIALLY_PAID
+        # If confirmed returns exist on this challan, status reflects returns not payments.
+        has_returns = db.query(SalesReturn).filter(
+            SalesReturn.challan_id == ch.id,
+            SalesReturn.status == ReturnStatus.CONFIRMED,
+        ).first()
+        ch.status = ChallanStatus.PARTIALLY_RETURNED if has_returns else ChallanStatus.PARTIALLY_PAID
     
     _audit(db, request, "sales", "payment_create", record=pay, record_type="customer_payment",
            new_values={"challan_id": ch.id, "amount": float(amount)})
@@ -1199,7 +1264,11 @@ def update_payment(payment_id: int, payload: dict, request: Request, db: Session
         if ch.outstanding_amount == D("0"):
             ch.status = ChallanStatus.PAID
         elif ch.outstanding_amount < ch.total_price:
-            ch.status = ChallanStatus.PARTIALLY_PAID
+            has_returns = db.query(SalesReturn).filter(
+                SalesReturn.challan_id == ch.id,
+                SalesReturn.status == ReturnStatus.CONFIRMED,
+            ).first()
+            ch.status = ChallanStatus.PARTIALLY_RETURNED if has_returns else ChallanStatus.PARTIALLY_PAID
         else:
             ch.status = ChallanStatus.CONFIRMED
     _audit(db, request, "sales", "update", record=pay, record_type="customer_payment",
@@ -1231,7 +1300,11 @@ def delete_payment(payment_id: int, request: Request, db: Session = Depends(get_
         if ch.outstanding_amount == D("0"):
             ch.status = ChallanStatus.PAID
         elif ch.outstanding_amount < ch.total_price:
-            ch.status = ChallanStatus.PARTIALLY_PAID
+            has_returns = db.query(SalesReturn).filter(
+                SalesReturn.challan_id == ch.id,
+                SalesReturn.status == ReturnStatus.CONFIRMED,
+            ).first()
+            ch.status = ChallanStatus.PARTIALLY_RETURNED if has_returns else ChallanStatus.PARTIALLY_PAID
         else:
             ch.status = ChallanStatus.CONFIRMED
         db.add(ch)
@@ -1265,12 +1338,321 @@ def restore_customer_payment(payment_id: int, request: Request, db: Session = De
         if ch.outstanding_amount == D("0"):
             ch.status = ChallanStatus.PAID
         elif ch.outstanding_amount < ch.total_price:
-            ch.status = ChallanStatus.PARTIALLY_PAID
+            has_returns = db.query(SalesReturn).filter(
+                SalesReturn.challan_id == ch.id,
+                SalesReturn.status == ReturnStatus.CONFIRMED,
+            ).first()
+            ch.status = ChallanStatus.PARTIALLY_RETURNED if has_returns else ChallanStatus.PARTIALLY_PAID
         else:
             ch.status = ChallanStatus.CONFIRMED
         db.add(ch)
     db.commit()
     return {"status": "restored", "id": payment_id}
+
+
+# ---------- Sales Returns ----------
+@router.post("/sales-returns", response_model=SalesReturnSchema)
+def create_sales_return(payload: SalesReturnCreate, request: Request, db: Session = Depends(get_db)):
+    """Create a packet return draft against a confirmed challan.
+
+    Accepts per-product line items (which challan items are being returned and
+    how many packets of each). Totals (qty/weight/amount) are computed from the
+    items. The original challan is never modified — only a return row is created.
+    """
+    ch = db.query(SalesChallan).filter(SalesChallan.id == payload.challan_id).first()
+    if not ch:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    if ch.status == ChallanStatus.DRAFT:
+        raise HTTPException(status_code=409, detail="Can only return against a confirmed-or-later challan")
+    if ch.is_archived:
+        raise HTTPException(status_code=409, detail="Challan is archived")
+
+    items = payload.items or []
+    if not items:
+        raise HTTPException(status_code=400, detail="At least one return item is required")
+
+    # Build a lookup of challan items by (product_id, packaging_size_id)
+    challan_items = { (it.product_id, it.packaging_size_id): it for it in ch.items }
+
+    # Subtract already-confirmed return qty per item so total returned never
+    # exceeds challan qty across multiple returns.
+    already_returned = {}
+    for r in db.query(SalesReturn).filter(
+        SalesReturn.challan_id == ch.id,
+        SalesReturn.status == ReturnStatus.CONFIRMED,
+    ).all():
+        for it in r.items:
+            key = (it.product_id, it.packaging_size_id)
+            already_returned[key] = already_returned.get(key, D("0")) + _ch_dec(it.quantity)
+
+    total_qty = D("0")
+    total_weight = D("0")
+    total_amount = D("0")
+    return_items = []
+    for ri in items:
+        key = (ri.product_id, ri.packaging_size_id)
+        ch_it = challan_items.get(key)
+        if not ch_it:
+            raise HTTPException(status_code=400, detail=f"Product {ri.product_id} size {ri.packaging_size_id} not on this challan")
+        ch_qty = _ch_dec(ch_it.quantity) - already_returned.get(key, D("0"))
+        if ch_qty <= D("0"):
+            raise HTTPException(status_code=409, detail=f"Product {ri.product_id} size {ri.packaging_size_id} has no returnable qty left")
+        if _ch_dec(ri.quantity) <= D("0"):
+            raise HTTPException(status_code=400, detail="Return qty must be greater than 0")
+        if _ch_dec(ri.quantity) > ch_qty:
+            raise HTTPException(status_code=400, detail=f"Return qty {ri.quantity} exceeds remaining qty {ch_qty} for product {ri.product_id}")
+        # Use challan's rate_per_kg if not overridden; weight/amount from item
+        rate = _ch_dec(ri.rate_per_kg) if ri.rate_per_kg else _ch_dec(ch_it.rate_per_kg)
+        weight = _ch_dec(ri.weight)
+        amount = weight * rate
+        total_qty += _ch_dec(ri.quantity)
+        total_weight += weight
+        total_amount += amount
+        return_items.append({
+            "product_id": ri.product_id,
+            "packaging_size_id": ri.packaging_size_id,
+            "quantity": _ch_dec(ri.quantity),
+            "weight": weight,
+            "rate_per_kg": rate,
+            "amount": amount,
+            "product_name": ch_it.product_name,
+            "size_name": ch_it.size_name,
+            "hsn_code": ri.hsn_code or ch_it.hsn_code,
+        })
+
+    ret = SalesReturn(
+        challan_id=ch.id,
+        return_date=payload.return_date,
+        qty_returned=total_qty,
+        weight_returned=total_weight,
+        amount_returned=total_amount,
+        status=ReturnStatus.DRAFT,
+        reason=payload.reason,
+        created_by=_current_user(db, request).id if _current_user(db, request) else None,
+    )
+    db.add(ret)
+    db.flush()
+    for it in return_items:
+        db.add(SalesReturnItem(sales_return_id=ret.id, **it))
+    _audit(db, request, "sales", "return_create", record=ret, record_type="sales_return",
+           new_values={"challan_id": ch.id, "qty_returned": float(ret.qty_returned), "amount_returned": float(ret.amount_returned)})
+    db.commit()
+    db.refresh(ret)
+    return _return_dict(ret, db)
+
+
+@router.get("/sales-returns", response_model=list[SalesReturnSchema])
+def list_sales_returns(db: Session = Depends(get_db), include_archived: bool = False):
+    """List sales returns, newest first."""
+    query = db.query(SalesReturn).order_by(SalesReturn.id.desc())
+    if not include_archived:
+        query = query.filter(SalesReturn.is_archived == False)  # noqa: E712
+    return [_return_dict(r, db) for r in query.all()]
+
+
+@router.get("/sales-returns/{return_id}", response_model=SalesReturnSchema)
+def get_sales_return(return_id: int, db: Session = Depends(get_db)):
+    ret = db.query(SalesReturn).filter(SalesReturn.id == return_id).first()
+    if not ret:
+        raise HTTPException(status_code=404, detail="Sales return not found")
+    return _return_dict(ret, db)
+
+
+@router.put("/sales-returns/{return_id}", response_model=SalesReturnSchema)
+def update_sales_return(return_id: int, payload: SalesReturnCreate, request: Request, db: Session = Depends(get_db)):
+    """Edit a draft return (items, date, reason). Confirmed returns cannot be edited."""
+    ret = db.query(SalesReturn).filter(SalesReturn.id == return_id).first()
+    if not ret:
+        raise HTTPException(status_code=404, detail="Sales return not found")
+    _reject_if_archived(ret, "sales return")
+    if ret.status != ReturnStatus.DRAFT:
+        raise HTTPException(status_code=409, detail="Only draft returns can be edited")
+
+    ch = db.query(SalesChallan).filter(SalesChallan.id == ret.challan_id).first()
+    items = payload.items or []
+    if not items:
+        raise HTTPException(status_code=400, detail="At least one return item is required")
+
+    challan_items = { (it.product_id, it.packaging_size_id): it for it in ch.items }
+
+    # Subtract already-confirmed returns from OTHER returns so the edited draft
+    # cannot push total returned above challan qty. This draft's own items are
+    # not confirmed yet, so they don't count in already_returned.
+    already_returned = {}
+    for r in db.query(SalesReturn).filter(
+        SalesReturn.challan_id == ch.id,
+        SalesReturn.status == ReturnStatus.CONFIRMED,
+        SalesReturn.id != ret.id,
+    ).all():
+        for it in r.items:
+            key = (it.product_id, it.packaging_size_id)
+            already_returned[key] = already_returned.get(key, D("0")) + _ch_dec(it.quantity)
+
+    total_qty = D("0")
+    total_weight = D("0")
+    total_amount = D("0")
+    return_items = []
+    for ri in items:
+        key = (ri.product_id, ri.packaging_size_id)
+        ch_it = challan_items.get(key)
+        if not ch_it:
+            raise HTTPException(status_code=400, detail=f"Product {ri.product_id} size {ri.packaging_size_id} not on this challan")
+        ch_qty = _ch_dec(ch_it.quantity) - already_returned.get(key, D("0"))
+        if ch_qty <= D("0"):
+            raise HTTPException(status_code=409, detail=f"Product {ri.product_id} size {ri.packaging_size_id} has no returnable qty left")
+        if _ch_dec(ri.quantity) <= D("0"):
+            raise HTTPException(status_code=400, detail="Return qty must be greater than 0")
+        if _ch_dec(ri.quantity) > ch_qty:
+            raise HTTPException(status_code=400, detail=f"Return qty {ri.quantity} exceeds remaining qty {ch_qty} for product {ri.product_id}")
+        rate = _ch_dec(ri.rate_per_kg) if ri.rate_per_kg else _ch_dec(ch_it.rate_per_kg)
+        weight = _ch_dec(ri.weight)
+        amount = weight * rate
+        total_qty += _ch_dec(ri.quantity)
+        total_weight += weight
+        total_amount += amount
+        return_items.append({
+            "product_id": ri.product_id,
+            "packaging_size_id": ri.packaging_size_id,
+            "quantity": _ch_dec(ri.quantity),
+            "weight": weight,
+            "rate_per_kg": rate,
+            "amount": amount,
+            "product_name": ch_it.product_name,
+            "size_name": ch_it.size_name,
+            "hsn_code": ri.hsn_code or ch_it.hsn_code,
+        })
+
+    # Replace existing return items (draft only)
+    db.query(SalesReturnItem).filter(SalesReturnItem.sales_return_id == ret.id).delete()
+    for it in return_items:
+        db.add(SalesReturnItem(sales_return_id=ret.id, **it))
+
+    ret.return_date = payload.return_date
+    ret.qty_returned = total_qty
+    ret.weight_returned = total_weight
+    ret.amount_returned = total_amount
+    ret.reason = payload.reason
+
+    _audit(db, request, "sales", "return_update", record=ret, record_type="sales_return",
+           new_values={"challan_id": ch.id, "qty_returned": float(ret.qty_returned), "amount_returned": float(ret.amount_returned)})
+    db.commit()
+    db.refresh(ret)
+    return _return_dict(ret, db)
+
+
+@router.post("/sales-returns/{return_id}/confirm", response_model=SalesReturnSchema)
+def confirm_sales_return(return_id: int, request: Request, db: Session = Depends(get_db)):
+    """Confirm a draft return: reverse stock (RETURN movement, stock IN) and
+    reduce customer receivable on the original challan."""
+    ret = db.query(SalesReturn).filter(SalesReturn.id == return_id).first()
+    if not ret:
+        raise HTTPException(status_code=404, detail="Sales return not found")
+    _reject_if_archived(ret, "sales return")
+    if ret.status != ReturnStatus.DRAFT:
+        raise HTTPException(status_code=409, detail="Return already confirmed")
+
+    ch = db.query(SalesChallan).filter(SalesChallan.id == ret.challan_id).first()
+    if not ch:
+        raise HTTPException(status_code=404, detail="Challan not found")
+
+    # Reverse stock: post RETURN movements (stock IN) via the single writer.
+    # Uses the return's own per-product items (exact qty/weight per item),
+    # not proportional distribution across all challan items.
+    post_challan_return_movements(db, ret, ret.items)
+
+    # Reduce customer receivable: outstanding goes down by amount_returned
+    amt = _ch_dec(ret.amount_returned)
+    ch.outstanding_amount = max(D("0"), (ch.outstanding_amount or D("0")) - amt)
+    ch.paid_amount = max(D("0"), (ch.paid_amount or D("0")))  # paid unchanged; credit reduces outstanding
+    if ch.outstanding_amount == D("0"):
+        ch.status = ChallanStatus.PAID
+    elif ch.outstanding_amount < ch.total_price:
+        # A confirmed return reduces outstanding via credit, not payment.
+        # Use PARTIALLY_RETURNED so the challan status reflects that returns exist.
+        ch.status = ChallanStatus.PARTIALLY_RETURNED
+
+    ret.status = ReturnStatus.CONFIRMED
+    _audit(db, request, "sales", "return_confirm", record=ret, record_type="sales_return",
+           new_values={"challan_id": ch.id, "amount_returned": float(ret.amount_returned),
+                       "challan_outstanding_after": float(ch.outstanding_amount)})
+    db.commit()
+    db.refresh(ret)
+    return _return_dict(ret, db)
+
+
+@router.delete("/sales-returns/{return_id}")
+def archive_sales_return(return_id: int, request: Request, db: Session = Depends(get_db)):
+    """Archive a draft return. Confirmed returns cannot be archived (audit)."""
+    ret = db.query(SalesReturn).filter(SalesReturn.id == return_id).first()
+    if not ret:
+        raise HTTPException(status_code=404, detail="Sales return not found")
+    if ret.status != ReturnStatus.DRAFT:
+        raise HTTPException(status_code=409, detail="Only draft returns can be archived")
+    reason = _change_reason(request)
+    if not _archive_record(db, request, ret, "sales", "sales_return"):
+        raise HTTPException(status_code=409, detail="Return already archived")
+    _audit(db, request, "sales", "return_archive", record=ret, record_type="sales_return",
+           old_values={"is_archived": False}, new_values={"is_archived": True}, notes=reason)
+    db.commit()
+    return {"status": "archived", "id": return_id}
+
+
+@router.post("/sales-returns/{return_id}/restore")
+def restore_sales_return(return_id: int, request: Request, db: Session = Depends(get_db)):
+    """Restore an archived draft return."""
+    ret = db.query(SalesReturn).filter(SalesReturn.id == return_id).first()
+    if not ret:
+        raise HTTPException(status_code=404, detail="Sales return not found")
+    reason = _change_reason(request)
+    if not _restore_record(db, request, ret, "sales", "sales_return"):
+        raise HTTPException(status_code=409, detail="Return is not archived")
+    _audit(db, request, "sales", "return_restore", record=ret, record_type="sales_return",
+           old_values={"is_archived": True}, new_values={"is_archived": False}, notes=reason)
+    db.commit()
+    return {"status": "restored", "id": return_id}
+
+
+def _return_dict(ret, db=None):
+    if db is not None:
+        ch = db.query(SalesChallan).filter(SalesChallan.id == ret.challan_id).first()
+        cust = db.query(Customer).filter(Customer.id == ch.customer_id).first() if ch else None
+    else:
+        ch = ret.challan
+        cust = ch.customer if ch else None
+    return {
+        "id": ret.id,
+        "challan_id": ret.challan_id,
+        "challan_number": ch.challan_number if ch else None,
+        "customer_id": ch.customer_id if ch else None,
+        "customer_name": cust.name if cust else None,
+        "return_date": ret.return_date.isoformat() if ret.return_date else None,
+        "qty_returned": float(ret.qty_returned or 0),
+        "weight_returned": float(ret.weight_returned or 0),
+        "amount_returned": float(ret.amount_returned or 0),
+        "status": ret.status.value if ret.status else None,
+        "reason": ret.reason,
+        "created_at": ret.created_at.isoformat() if ret.created_at else None,
+        "updated_at": ret.updated_at.isoformat() if ret.updated_at else None,
+        "is_archived": ret.is_archived,
+        "archived_at": ret.archived_at.isoformat() if ret.archived_at else None,
+        "archived_by": ret.archived_by,
+        "items": [
+            {
+                "id": it.id,
+                "sales_return_id": it.sales_return_id,
+                "product_id": it.product_id,
+                "packaging_size_id": it.packaging_size_id,
+                "product_name": it.product_name or "",
+                "size_name": it.size_name or "",
+                "hsn_code": it.hsn_code or "",
+                "quantity": float(it.quantity or 0),
+                "weight": float(it.weight or 0),
+                "rate_per_kg": float(it.rate_per_kg or 0),
+                "amount": float(it.amount or 0),
+            }
+            for it in (ret.items or [])
+        ],
+    }
 
 
 @router.get("/finished-stock")
@@ -1355,11 +1737,10 @@ def finished_stock_balance(db: Session = Depends(get_db)):
         elif r.movement_type == FinishedProductMovementType.SALES:
             slot["sold_kg"] += q
             slot["out_kg"] += q
-        elif r.movement_type in (
-            FinishedProductMovementType.WASTAGE,
-            FinishedProductMovementType.RETURN,
-        ):
+        elif r.movement_type == FinishedProductMovementType.WASTAGE:
             slot["out_kg"] += q
+        elif r.movement_type == FinishedProductMovementType.RETURN:
+            slot["stock_kg"] += q  # RETURN = stock IN (goods coming back from customer)
 
     out = []
     negative = 0

@@ -57,10 +57,13 @@ from backend.app.models.raw_material import (
 from backend.app.models.sales import (
     ChallanStatus,
     CustomerPayment,
+    ReturnStatus,
     SalesChallan,
     SalesChallanItem,
     SalesInvoice,
     SalesInvoiceItem,
+    SalesReturn,
+    SalesReturnItem,
 )
 from backend.app.models.sequence import DocumentSequence
 from backend.app.models.user import DashboardPreference, Permission, Role, RolePermission, User, UserRole
@@ -102,6 +105,8 @@ __all__ = [
     "CustomerPayment",
     "SalesInvoice",
     "SalesInvoiceItem",
+    "SalesReturn",
+    "SalesReturnItem",
     "ExpenseCategory",
     "Expense",
     "Employee",
@@ -130,4 +135,5 @@ __all__ = [
     "DocumentSequence",
     "HSNCode",
     "ChallanStatus",
+    "ReturnStatus",
 ]

@@ -11,6 +11,7 @@ class ChallanStatus(str, enum.Enum):
     DRAFT = "draft"
     CONFIRMED = "confirmed"
     PARTIALLY_PAID = "partially_paid"
+    PARTIALLY_RETURNED = "partially_returned"
     PAID = "paid"
     CLOSED = "closed"
     DISPATCHED = "dispatched"
@@ -73,6 +74,8 @@ class SalesChallan(Base):
     # sales_invoices.challan_id is UNIQUE - one invoice per challan, enforced
     # by the database rather than by convention.
     invoice = relationship("SalesInvoice", back_populates="challan", uselist=False)
+    # Packet returns against this challan (one or more return rows).
+    returns = relationship("SalesReturn", back_populates="challan", cascade="all, delete-orphan")
 
 
 class SalesChallanItem(Base):
@@ -246,3 +249,67 @@ class CustomerPayment(Base):
     archive_reason = Column(Text, nullable=True)
 
     challan = relationship("SalesChallan", back_populates="payments")
+
+
+class ReturnStatus(str, enum.Enum):
+    DRAFT = "draft"
+    CONFIRMED = "confirmed"
+
+
+class SalesReturn(Base):
+    """A customer packet return against a confirmed sales challan.
+
+    Links to the original challan via challan_id. When confirmed:
+      - Stock is reversed (RETURN movement, stock IN) via stock_posting.py
+      - Customer receivable is reduced (outstanding_amount on the challan)
+    The original challan is never modified or deleted — audit trail intact.
+    """
+
+    __tablename__ = "sales_returns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    challan_id = Column(Integer, ForeignKey("sales_challans.id"), nullable=False, index=True)
+    return_date = Column(DateTime(timezone=True), nullable=False, index=True)  # IST wall
+    qty_returned = Column(Numeric(15, 3), nullable=False)  # packets
+    weight_returned = Column(Numeric(15, 3), nullable=False)  # kg
+    amount_returned = Column(Numeric(15, 2), nullable=False)  # ₹ credit to customer
+    status = Column(SQLEnum(ReturnStatus), default=ReturnStatus.DRAFT, nullable=False)
+    reason = Column(Text, nullable=True)
+    is_archived = Column(Boolean, default=False, nullable=False)
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    archived_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+    updated_at = Column(DateTime(timezone=True), onupdate=_ist_wall)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    challan = relationship("SalesChallan", back_populates="returns")
+    items = relationship("SalesReturnItem", back_populates="sales_return", cascade="all, delete-orphan")
+
+
+class SalesReturnItem(Base):
+    """One product line on a sales return.
+
+    Mirrors the original challan item so each returned packet is traced to its
+    exact product/packaging size. On confirm, stock is reversed per item
+    (exact qty/weight/amount — not proportional) and the challan receivable is
+    reduced by the summed amount.
+    """
+
+    __tablename__ = "sales_return_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sales_return_id = Column(Integer, ForeignKey("sales_returns.id"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    packaging_size_id = Column(Integer, ForeignKey("packaging_sizes.id"), nullable=True)
+    quantity = Column(Numeric(15, 3), nullable=False)  # packets returned
+    weight = Column(Numeric(15, 3), nullable=False)  # kg returned
+    rate_per_kg = Column(Numeric(15, 2), nullable=False)
+    amount = Column(Numeric(15, 2), nullable=False)  # weight × rate, ₹ credit
+    product_name = Column(Text, nullable=True)
+    size_name = Column(Text, nullable=True)
+    hsn_code = Column(String(12), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_ist_wall)
+
+    sales_return = relationship("SalesReturn", back_populates="items")
+    product = relationship("Product")
+    packaging_size = relationship("PackagingSize")

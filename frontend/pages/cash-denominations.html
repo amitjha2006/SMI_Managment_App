@@ -513,8 +513,11 @@
       return;
     }
 
+    const onlineAmt = parseFloat(document.getElementById("cd-online-amt").value) || 0;
+
     const rows = [];
     let anyNonZero = false;
+    let onlineAssigned = false;
     DENOMS.forEach(d => {
       let count, online_amount;
       if (editId) {

@@ -99,11 +99,7 @@ def create_cash_denomination(payload: dict, request: Request, db: Session = Depe
 @router.post("/cash-denominations/bulk", response_model=list[CashDenominationSchema])
 def create_cash_denominations_bulk(payload: dict, request: Request, db: Session = Depends(get_db)):
     """Create multiple denomination rows for one date in a single transaction.
-    Money endpoint: editor claim + change reason required."""
-    reason = _change_reason(request, payload)
-    if not reason:
-        raise HTTPException(status_code=400, detail="change reason required")
-
+    Money endpoint: editor claim required; change reason optional."""
     date_str = (payload or {}).get("date")
     rows = (payload or {}).get("rows")
     collection_id = (payload or {}).get("collection_id")

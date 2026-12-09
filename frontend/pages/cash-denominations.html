@@ -491,14 +491,26 @@
 
     const rows = [];
     let anyNonZero = false;
-    const onlineAmt = parseFloat(document.getElementById("cd-online-amt").value) || 0;
-    let onlineAssigned = false;
     DENOMS.forEach(d => {
-      const count = parseInt(document.getElementById("cd-d-" + d).value) || 0;
-      const rowOnline = !onlineAssigned && onlineAmt > 0 ? onlineAmt : 0;
-      if (rowOnline > 0) onlineAssigned = true;
-      if (count > 0 || rowOnline > 0) anyNonZero = true;
-      rows.push({ denomination: d, count: count, online_amount: rowOnline, sequence: sequence });
+      let count, online_amount;
+      if (editId) {
+        // Editing: read from cd-edit-d-${seq}-${d} inputs for each entry
+        // Build rows from all entries shown in the form
+        const seqs = [...document.getElementById("cd-entry-select").options].map(o => parseInt(o.value));
+        seqs.forEach(seq => {
+          const cnt = parseInt(document.getElementById("cd-edit-d-${seq}-${d}").value) || 0;
+          const onl = parseFloat(document.getElementById("cd-edit-online-${seq}").value) || 0;
+          if (cnt > 0 || onl > 0) anyNonZero = true;
+          rows.push({ denomination: d, count: cnt, online_amount: onl, sequence: seq });
+        });
+      } else {
+        // Creating new: read from cd-d-${d} inputs
+        const cnt = parseInt(document.getElementById("cd-d-" + d).value) || 0;
+        const rowOnline = !onlineAssigned && onlineAmt > 0 ? onlineAmt : 0;
+        if (rowOnline > 0) onlineAssigned = true;
+        if (cnt > 0 || rowOnline > 0) anyNonZero = true;
+        rows.push({ denomination: d, count: cnt, online_amount: rowOnline, sequence: sequence });
+      }
     });
     if (!anyNonZero) {
       document.getElementById("cd-msg").textContent = "Enter at least one non-zero count or online amount.";
@@ -586,66 +598,45 @@
       
       const seqs = Object.keys(bySequence).map(Number).sort((a,b) => a-b);
       
-      // Store entries globally so switchEntry can access them
-      window._editEntries = bySequence;
-      
       document.getElementById("cd-edit-id").value = rows[rows.length - 1].id;
       document.getElementById("cd-date").value = date;
       
-      // Populate entry selector dropdown
-      const select = document.getElementById("cd-entry-select");
-      select.innerHTML = seqs.map(seq => `<option value="${seq}">Entry #${seq} (${bySequence[seq].length} row(s))</option>`).join('');
+      // Show ALL entries as separate sections in the edit form
+      const entriesHtml = seqs.map(seq => {
+        const entryRows = bySequence[seq];
+        const entryTotal = entryRows.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
+        const onlineRow = entryRows.find(cd => cd.online_amount && cd.online_amount > 0);
+        let denomHtml = DENOMS.map(d => {
+          const row = entryRows.find(cd => cd.denomination === d);
+          const count = row ? row.count : 0;
+          const amt = count * d;
+          return `<div class="form-group" style="min-width:110px; margin:0;"><label style="font-size:11px;">₹${d} count</label><input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" /><span style="font-size:10px; color:var(--color-text-muted);">₹${amt.toFixed(2)}</span></div>`;
+        }).join('');
+        return `
+          <div style="border:1px solid var(--color-border); border-radius:6px; padding:12px; margin-bottom:12px; background:#f9fafb;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:8px;">
+              <strong style="font-size:13px;">Entry #${seq}</strong>
+              <span style="font-size:13px; color:var(--color-text-muted);">Total: ₹${window.UI.money(entryTotal)}</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">${denomHtml}</div>
+            <div style="margin-top:8px;"><label style="font-size:12px;">Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:4px 6px;" /></div>
+          </div>`;
+      }).join('');
       
-      // Show first entry by default
-      const firstSeq = seqs[0];
-      document.getElementById("cd-entry-seq").value = firstSeq;
-      select.value = firstSeq;
-      
-      // Populate denominations for first entry
-      const firstRows = bySequence[firstSeq];
-      DENOMS.forEach(d => {
-        const row = firstRows.find(cd => cd.denomination === d);
-        document.getElementById("cd-d-" + d).value = row ? row.count : 0;
-      });
-      
-      const onlineRow = firstRows.find(cd => cd.online_amount && cd.online_amount > 0);
-      document.getElementById("cd-online-amt").value = onlineRow ? onlineRow.online_amount : 0;
-      
-      document.getElementById("cd-collection").value = firstRows[firstRows.length - 1].collection_id || "";
-      document.getElementById("cd-notes").value = firstRows[firstRows.length - 1].notes || "";
-      document.getElementById("cd-payer").value = firstRows[firstRows.length - 1].payer_name || "";
+      document.getElementById("cd-edit-entries").innerHTML = entriesHtml;
+      document.getElementById("cd-date").value = date;
+      document.getElementById("cd-entry-seq").value = seqs[0];
       document.getElementById("cd-change-reason").value = "";
+      document.getElementById("cd-collection").value = rows[rows.length - 1].collection_id || "";
+      document.getElementById("cd-notes").value = rows[rows.length - 1].notes || "";
+      document.getElementById("cd-payer").value = rows[rows.length - 1].payer_name || "";
       updateCDAmounts();
       updateCollectionTotal();
       document.getElementById("cd-msg").textContent = "";
       document.getElementById("cd-form").style.display = "block";
       document.getElementById("cd-date").focus();
-      setMsg("Editing Entry #" + firstSeq + " for " + date + " (" + rows.length + " row(s) across " + seqs.length + " entry/entries).", false);
+      setMsg("Editing " + seqs.length + " entry/entries for " + date + ". Save to update all entries.", false);
     } catch (e) { setMsg(e.message || "Could not load denomination rows", true); }
-  };
-  
-  window.switchEntry = function(seq) {
-    const rows = window._editEntries[seq];
-    if (!rows) return;
-    
-    document.getElementById("cd-entry-seq").value = seq;
-    
-    DENOMS.forEach(d => {
-        const row = rows.find(cd => cd.denomination === d);
-        document.getElementById("cd-d-" + d).value = row ? row.count : 0;
-    });
-    
-    const onlineRow = rows.find(cd => cd.online_amount && cd.online_amount > 0);
-    document.getElementById("cd-online-amt").value = onlineRow ? onlineRow.online_amount : 0;
-    
-    document.getElementById("cd-collection").value = rows[rows.length - 1].collection_id || "";
-    document.getElementById("cd-notes").value = rows[rows.length - 1].notes || "";
-    document.getElementById("cd-payer").value = rows[rows.length - 1].payer_name || "";
-    
-    updateCDAmounts();
-    updateCollectionTotal();
-    
-    setMsg("Editing Entry #" + seq + ".", false);
   };
 
   window.archiveCDDate = async function (idsAttr) {

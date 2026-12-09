@@ -964,6 +964,7 @@ class CashDenominationCreate(CashDenominationBase):
 
 class CashDenominationSchema(CashDenominationBase):
     id: int
+    sequence: int  # entry number for the same date
     amount: Decimal | None = None  # server-computed count × denomination
     created_at: datetime | None = None
     updated_at: datetime | None = None

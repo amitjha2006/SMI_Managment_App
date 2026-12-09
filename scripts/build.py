@@ -97,7 +97,7 @@ def ship_extras(root: Path, dist_path: Path) -> None:
     target = dist_path / APP_NAME
     if not target.is_dir():
         return
-    for extra in ("run-server.bat", "run-app.bat", "run-browser.bat", "HELP.txt"):
+    for extra in ("run-server.bat", "run-app.bat", "run-browser.bat", "stop-server.bat", "HELP.txt"):
         origin = root / extra
         if origin.is_file():
             shutil.copy2(origin, target / extra)
@@ -162,6 +162,17 @@ def main():
 
     # Auto-increment version on every build so each deployment is unique.
     new_version = bump_version(root)
+
+    # Stop any running app before building so files are not locked
+    # (especially _internal\ and data\ next to the exe).
+    try:
+        subprocess.run(
+            ["taskkill", "/F", "/IM", "ShresthMasalaIndustry.exe"],
+            capture_output=True,
+            timeout=15,
+        )
+    except Exception:
+        pass  # ignore if taskkill is not available or no process to kill
 
     # Preserve the live database across rebuilds: dist/ holds the previous
     # run's data/ (database + backups) next to the executable, and wiping it

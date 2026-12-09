@@ -21,14 +21,14 @@
       </div>
       <div id="cd-edit-entries" style="margin-top:12px;"></div>
       <!-- Toggle for extra denominations ₹1000/₹2000 -->
-      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+      <div id="cd-extra-toggle" style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleExtraDenoms()" id="cd-toggle-extra">+ Show ₹1000 / ₹2000 denominations</button>
       </div>
       <div class="denom-grid" style="display:none;" id="cd-extra-count-row">
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹1000 count</label><input id="cd-d-1000" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-1000">₹0</span></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹2000 count</label><input id="cd-d-2000" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-2000">₹0</span></div>
       </div>
-      <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+      <div class="denom-grid" id="cd-count-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 count</label><input id="cd-d-500" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-500">₹0</span></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹200 count</label><input id="cd-d-200" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-200">₹0</span></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹100 count</label><input id="cd-d-100" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-100">₹0</span></div>
@@ -38,7 +38,7 @@
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹5 count</label><input id="cd-d-5" type="number" step="1" min="0" oninput="updateCDAmounts()" style="width:70px; padding:6px 8px;" /><span class="amt-display" id="cd-d-amt-5">₹0</span></div>
         <div class="form-group" style="min-width:160px; margin:0;"><label>Online Amount (₹)</label><input id="cd-online-amt" type="number" step="0.01" min="0" oninput="updateCDAmounts()" style="width:100px; padding:6px 8px;" /><span class="amt-display" id="cd-online-amt-display">₹0</span></div>
       </div>
-      <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <div class="denom-grid" id="cd-amount-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹500 amount</label><input id="cd-amt-500" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹200 amount</label><input id="cd-amt-200" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
         <div class="form-group" style="min-width:110px; margin:0;"><label>₹100 amount</label><input id="cd-amt-100" type="number" step="0.01" min="0" readonly style="width:90px; padding:6px 8px; background:#f4f6f8;" /></div>
@@ -436,6 +436,11 @@
     document.getElementById("cd-entry-seq").value = maxSeq + 1;
     updateCDAmounts();
     updateCollectionTotal();
+    // Show main new-entry denom grids, hide edit entries
+    document.getElementById("cd-count-grid").style.display = "flex";
+    document.getElementById("cd-amount-grid").style.display = "flex";
+    document.getElementById("cd-extra-toggle").style.display = "flex";
+    document.getElementById("cd-edit-entries").innerHTML = "";
     document.getElementById("cd-form").style.display = "block";
     document.getElementById("cd-date").focus();
   };
@@ -655,6 +660,11 @@
       }).join('');
       
       document.getElementById("cd-edit-entries").innerHTML = entriesHtml;
+      // Hide main new-entry denom grids when editing; only show edit entries
+      document.getElementById("cd-count-grid").style.display = "none";
+      document.getElementById("cd-amount-grid").style.display = "none";
+      document.getElementById("cd-extra-toggle").style.display = "none";
+      document.getElementById("cd-extra-count-row").style.display = "none";
       // Populate entry selector dropdown so user can jump between entries
       const select = document.getElementById("cd-entry-select");
       select.innerHTML = seqs.map(seq => `<option value="${seq}" ${seq === seqs[0] ? "selected" : ""}>Entry #${seq}</option>`).join("");

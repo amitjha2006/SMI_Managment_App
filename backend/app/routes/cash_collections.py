@@ -37,11 +37,7 @@ def list_cash_collections(
 
 @router.post("/cash-collections", response_model=CashCollectionSchema)
 def create_cash_collection(payload: dict, request: Request, db: Session = Depends(get_db)):
-    """Create a cash collection. Money endpoint: editor claim + change reason required."""
-    reason = _change_reason(request, payload)
-    if not reason:
-        raise HTTPException(status_code=400, detail="change reason required")
-
+    """Create a cash collection. Money endpoint: editor claim required; change reason optional."""
     date_str = (payload or {}).get("date")
     amount = (payload or {}).get("amount")
     mode = (payload or {}).get("mode")

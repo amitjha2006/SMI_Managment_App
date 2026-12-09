@@ -282,14 +282,18 @@
     const thisMonth = today.getFullYear() + "-" +
       String(today.getMonth() + 1).padStart(2, "0");
 
-    document.getElementById("pay-period").value = thisMonth;
-    document.getElementById("pe-att-date").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-adv-date").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-ded-date").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-lv-from").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-lv-to").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-ot-date").value = today.toISOString().slice(0, 10);
-    document.getElementById("pe-alw-from").value = today.toISOString().slice(0, 10);
+    const el = (id) => document.getElementById(id);
+    const setDate = (id) => { const e = el(id); if (e) e.value = today.toISOString().slice(0, 10); };
+    el("pay-period").value = thisMonth;
+    setDate("pe-att-from");
+    setDate("pe-att-to");
+    setDate("pe-adv-date");
+    setDate("pe-ded-date");
+    setDate("pe-lv-from");
+    setDate("pe-lv-to");
+    setDate("pe-ot-date");
+    setDate("pe-alw-from");
+    setDate("pe-alw-to");
 
     // NOTE: the first load happens at the END of this block, not here.
     // loadRegister and friends are `window.x = function` assignments, and an

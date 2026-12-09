@@ -203,6 +203,9 @@
       <div class="form-group"><label>Transaction Ref</label><input id="pay-ref" /></div>
       <div class="form-group"><label>Notes</label><input id="pay-notes" /></div>
     </div>
+    <div id="pay-change-reason-row" style="display:none; margin-top:8px;">
+      <div class="form-group" style="min-width:0; flex:1;"><label>Change reason (why correcting, min 5 chars)</label><input id="pay-change-reason" type="text" placeholder="e.g. wrong amount entered" style="width:100%;" /></div>
+    </div>
     <div style="display:flex; gap:10px; margin-top:8px;">
       <button type="submit" class="btn btn-primary" id="pay-submit-btn">Save Payment</button>
       <button type="button" class="btn btn-danger-outline" onclick="cancelPayForm()">Cancel</button>
@@ -1859,6 +1862,8 @@
     editingPaymentId = null;
     document.getElementById("pay-card-title").childNodes[0].textContent = "Receive Payment — ";
     document.getElementById("pay-submit-btn").textContent = "Save Payment";
+    document.getElementById("pay-change-reason").value = "";
+    document.getElementById("pay-change-reason-row").style.display = "none";
   }
 
   window.cancelPayForm = function () {
@@ -1983,6 +1988,8 @@
       document.getElementById("pay-mode").value = p.payment_mode || "cash";
       document.getElementById("pay-ref").value = p.transaction_ref || "";
       document.getElementById("pay-notes").value = p.notes || "";
+      document.getElementById("pay-change-reason").value = "";
+      document.getElementById("pay-change-reason-row").style.display = "block";
       msg.textContent = "";
       document.getElementById("challan-pay-card").style.display = "block";
       document.getElementById("challan-pay-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1998,6 +2005,13 @@
     if (!__release) return;
     const msg = document.getElementById("pay-msg");
     if (editingPaymentId != null) {
+      const reason = document.getElementById("pay-change-reason").value.trim();
+      if (reason.length < 5) {
+        msg.textContent = "Change reason is required (at least 5 characters).";
+        msg.style.color = "var(--color-danger)";
+        __release();
+        return;
+      }
       try {
         const res = await fetch("/customer-payments/" + editingPaymentId, { method: "PUT",
           headers: {"Content-Type":"application/json"}, body: JSON.stringify({
@@ -2006,6 +2020,7 @@
             payment_mode: document.getElementById("pay-mode").value,
             transaction_ref: document.getElementById("pay-ref").value,
             notes: document.getElementById("pay-notes").value,
+            reason: reason,
           }) });
         const data = await res.json();
         if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));

@@ -206,19 +206,7 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th onclick="paySort('employee_name')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by employee">Employee${paySortArrow('employee_name')}</th>
-            <th onclick="paySort('period_month')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by period">Period${paySortArrow('period_month')}</th>
-            <th onclick="paySort('payment_date')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by paid on">Paid on${paySortArrow('payment_date')}</th>
-            <th class="num" onclick="paySort('basic_salary')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by basic">Basic${paySortArrow('basic_salary')}</th>
-            <th class="num" onclick="paySort('deductions')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by deductions">Deductions${paySortArrow('deductions')}</th>
-            <th class="num" onclick="paySort('advance_recovered')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by advance recovered">Adv. recovered${paySortArrow('advance_recovered')}</th>
-            <th class="num" onclick="paySort('net_pay')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by net pay">Net pay${paySortArrow('net_pay')}</th>
-            <th onclick="paySort('payment_mode')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by mode">Mode${paySortArrow('payment_mode')}</th>
-            <th style="padding:6px 4px; border:1px solid #ccc;">Print</th>
-          </tr>
-        </thead>
+        <thead id="pay-reg-head"></thead>
         <tbody id="pay-reg-rows"></tbody>
       </table>
     </div>
@@ -247,9 +235,26 @@
 
     const paySortArrow = k => (paySortKey === k ? (paySortDir === 1 ? " ▲" : " ▼") : "");
 
+    const renderRegisterHeader = () => {
+      document.getElementById("pay-reg-head").innerHTML = `
+        <tr>
+          <th onclick="paySort('employee_name')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by employee">Employee${paySortArrow('employee_name')}</th>
+          <th onclick="paySort('period_month')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by period">Period${paySortArrow('period_month')}</th>
+          <th onclick="paySort('payment_date')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by paid on">Paid on${paySortArrow('payment_date')}</th>
+          <th class="num" onclick="paySort('basic_salary')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by basic">Basic${paySortArrow('basic_salary')}</th>
+          <th class="num" onclick="paySort('deductions')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by deductions">Deductions${paySortArrow('deductions')}</th>
+          <th class="num" onclick="paySort('advance_recovered')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by advance recovered">Adv. recovered${paySortArrow('advance_recovered')}</th>
+          <th class="num" onclick="paySort('net_pay')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by net pay">Net pay${paySortArrow('net_pay')}</th>
+          <th onclick="paySort('payment_mode')" style="cursor:pointer; user-select:none; padding:6px 4px; border:1px solid #ccc;" title="Sort by mode">Mode${paySortArrow('payment_mode')}</th>
+          <th style="padding:6px 4px; border:1px solid #ccc;">Print</th>
+        </tr>
+      `;
+    };
+
     window.paySort = function (key) {
       if (paySortKey === key) paySortDir = paySortDir === 1 ? -1 : 1;
       else { paySortKey = key; paySortDir = 1; }
+      renderRegisterHeader();
       loadRegister();
     };
 
@@ -657,6 +662,7 @@
       } catch (e) {
         rows.innerHTML = `<tr><td colspan="9" style="color:var(--color-danger);">${esc(e.message || "Could not load")}</td></tr>`;
       }
+      renderRegisterHeader();
     };
 
     window.archivePayment = async function (id) {

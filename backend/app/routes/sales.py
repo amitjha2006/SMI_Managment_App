@@ -11,6 +11,7 @@ from backend.app.core.database import get_db
 from backend.app.models import (
     Customer,
     CustomerPayment,
+    Employee,
     Expense,
     ExpenseCategory,
     FinishedProductStockMovement,
@@ -1074,6 +1075,10 @@ def search_all(db, q: str = "", include_payments: bool = True, include_expenses:
         "suppliers": [],
         "payments": [],
         "expenses": [],
+        "raw_materials": [],
+        "employees": [],
+        "purchase_invoices": [],
+        "production_entries": [],
     }
     if not q:
         return result
@@ -1174,6 +1179,52 @@ def search_all(db, q: str = "", include_payments: bool = True, include_expenses:
             }
             for e, c in expense_rows
         ]
+
+    # Raw materials — matched by name
+    rm_rows = (
+        db.query(RawMaterial)
+        .filter(RawMaterial.name.ilike(like))
+        .limit(20)
+        .all()
+    )
+    result["raw_materials"] = [
+        {"name": rm.name} for rm in rm_rows
+    ]
+
+    # Employees — matched by name
+    emp_rows = (
+        db.query(Employee)
+        .filter(Employee.name.ilike(like))
+        .limit(20)
+        .all()
+    )
+    result["employees"] = [
+        {"name": e.name} for e in emp_rows
+    ]
+
+    # Purchase invoices — matched by invoice number
+    pi_rows = (
+        db.query(PurchaseInvoice)
+        .filter(PurchaseInvoice.invoice_number.ilike(like))
+        .limit(20)
+        .all()
+    )
+    result["purchase_invoices"] = [
+        {"number": pi.invoice_number, "supplier": pi.supplier.name if pi.supplier else ""}
+        for pi in pi_rows
+    ]
+
+    # Production entries — matched by production number
+    pe_rows = (
+        db.query(ProductionEntry)
+        .filter(ProductionEntry.production_number.ilike(like))
+        .limit(20)
+        .all()
+    )
+    result["production_entries"] = [
+        {"number": pe.production_number, "product": pe.product.name if pe.product else ""}
+        for pe in pe_rows
+    ]
 
     return result
 

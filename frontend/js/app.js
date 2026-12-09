@@ -469,6 +469,26 @@ window.App = (function () {
                 (r.amount ? "₹" + r.amount : ""), (r.category || "")].filter(Boolean).join(" · "),
           go: goLink("expenses", r.description),
         }))],
+        // Raw materials — matched by name
+        ["Raw Materials", (data.raw_materials || []).map(r => ({
+          label: r.name, sub: "",
+          go: goLink("raw-materials", r.name),
+        }))],
+        // Employees — matched by name
+        ["Employees", (data.employees || []).map(r => ({
+          label: r.name, sub: "",
+          go: goLink("employees", r.name),
+        }))],
+        // Purchase invoices — matched by invoice number
+        ["Purchase Invoices", (data.purchase_invoices || []).map(r => ({
+          label: r.number, sub: r.supplier || "",
+          go: goLink("purchase-summary", r.number),
+        }))],
+        // Production entries — matched by production number
+        ["Production", (data.production_entries || []).map(r => ({
+          label: r.number, sub: r.product || "",
+          go: goLink("production", r.number),
+        }))],
       ].filter(([, items]) => items.length);
       if (!groups.length) {
         panel.innerHTML = `<div style="padding:10px 12px; font-size:13px; color:var(--color-text-muted);">No matches.</div>`;

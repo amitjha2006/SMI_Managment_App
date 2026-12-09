@@ -1252,6 +1252,10 @@ def update_payment(payment_id: int, payload: dict, request: Request, db: Session
         pay.payment_mode = payload["payment_mode"]
     if "notes" in payload:
         pay.notes = payload["notes"]
+    if "transaction_ref" in payload:
+        pay.transaction_ref = payload["transaction_ref"]
+    if "payment_date" in payload:
+        pay.payment_date = datetime.fromisoformat(payload["payment_date"]) if isinstance(payload["payment_date"], str) else payload["payment_date"]
     # Recompute challan outstanding/paid from the delta
     ch = db.query(SalesChallan).filter(SalesChallan.id == pay.challan_id).first()
     if ch:
@@ -1275,7 +1279,7 @@ def update_payment(payment_id: int, payload: dict, request: Request, db: Session
            old_values={"amount": float(old_amount)}, new_values={"amount": float(pay.amount)}, notes=reason)
     db.commit()
     db.refresh(pay)
-    return {"amount": float(pay.amount), "id": pay.id, "challan_id": pay.challan_id, "payment_date": pay.payment_date.isoformat() if pay.payment_date else None, "payment_mode": pay.payment_mode}
+    return {"amount": float(pay.amount), "id": pay.id, "challan_id": pay.challan_id, "payment_date": pay.payment_date.isoformat() if pay.payment_date else None, "payment_mode": pay.payment_mode, "transaction_ref": pay.transaction_ref, "notes": pay.notes}
 
 
 @router.delete("/customer-payments/{payment_id}")

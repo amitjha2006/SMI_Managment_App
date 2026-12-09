@@ -460,7 +460,17 @@
     const payer_name = document.getElementById("cd-payer").value.trim();
     const reasonInput = document.getElementById("cd-change-reason").value.trim();
     const reasonGuard = document.getElementById("cd-change-reason-guard").checked;
-    const sequence = parseInt(document.getElementById("cd-entry-seq").value) || 1;
+    const editId = document.getElementById("cd-edit-id").value;
+
+    // Auto-assign sequence: if creating new entry for a date that already has
+    // entries, use maxSeq + 1. If editing, use the user's sequence.
+    let sequence = parseInt(document.getElementById("cd-entry-seq").value) || 1;
+    if (!editId) {
+      const sameDate = allCD.filter(d => String(d.date).slice(0, 10) === date);
+      const maxSeq = Math.max(0, ...sameDate.map(d => parseInt(d.sequence || "1", 10)));
+      sequence = maxSeq + 1;
+      document.getElementById("cd-entry-seq").value = sequence;
+    }
 
     if (!date) {
       document.getElementById("cd-msg").textContent = "Date is required.";

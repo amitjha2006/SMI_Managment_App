@@ -10,11 +10,6 @@
     </div>
   </div>
 
-  <!-- Same-date warning: Cash Collections also has entries for a denomination date -->
-  <div id="cd-same-date-warning" style="display:none; margin-bottom:12px; padding:10px 12px; background:#fff3cd; border:1px solid #ffeeba; border-radius:6px; color:#856404; font-size:13px;">
-    <strong>⚠ Same-date cash entry:</strong> <span id="cd-same-date-msg"></span>
-  </div>
-
   <div id="cd-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
     <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">Daily Entry — All Denominations</h4>
     <form onsubmit="saveCD(event)" id="new-cd-form">
@@ -387,26 +382,6 @@
       allCD = data || [];
       window.filterCD();
       setMsg(allCD.length + " denomination row(s) loaded.");
-      // Same-date warning: warn if Cash Collections also has entries for any
-      // denomination date, to avoid double-counting cash.
-      try {
-        const collData = await window.UI.api("/cash-collections?include_archived=true");
-        const collections = collData || [];
-        const collDates = new Set(collections.map(c => String(c.date).slice(0, 10)));
-        const denomDates = new Set(allCD.map(d => String(d.date).slice(0, 10)));
-        const overlap = [...denomDates].filter(d => collDates.has(d));
-        const warnEl = document.getElementById("cd-same-date-warning");
-        const msgEl = document.getElementById("cd-same-date-msg");
-        if (overlap.length) {
-          warnEl.style.display = "";
-          msgEl.textContent = "You have entries in both Cash Collections and Cash Denominations for " + overlap.join(", ") + ". Make sure you're not double-counting the same cash.";
-        } else {
-          warnEl.style.display = "none";
-          msgEl.textContent = "";
-        }
-      } catch (e) {
-        console.warn("Same-date warning check failed", e);
-      }
     } catch (e) {
       console.error("Cash Denominations", e);
       document.getElementById("cd-table").innerHTML = "<p>Failed to load.</p>";

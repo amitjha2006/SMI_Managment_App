@@ -18,6 +18,7 @@
         <div class="form-group" style="min-width:140px; margin:0;"><label>Payer / Receiver</label><input id="cd-payer" placeholder="Payer or receiver name (optional)" style="padding:6px 10px;" /></div>
         <div class="form-group" style="min-width:140px; margin:0;"><label title="Link these denomination rows to an existing Cash Collection for traceability (optional). The collection's total is shown next to it so you can compare." style="cursor:help;">Collection</label><select id="cd-collection" style="padding:6px 10px;" onchange="updateCollectionTotal()"><option value="">— none (standalone) —</option></select><span id="cd-collection-total" style="font-size:11px; color:var(--color-text-muted); margin-left:6px;"></span></div>
         <div class="form-group" style="min-width:110px; margin:0; display:flex; align-items:flex-end;"><label>Entry #</label><input id="cd-entry-seq" type="number" step="1" min="1" value="1" style="width:70px; padding:6px 8px;" /><select id="cd-entry-select" style="width:150px; padding:6px 8px;" onchange="switchEntry(this.value)"></select></div>
+        <div id="cd-edit-entries" style="margin-top:12px;"></div>
       </div>
       <!-- Toggle for extra denominations ₹1000/₹2000 -->
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">

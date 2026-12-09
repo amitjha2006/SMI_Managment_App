@@ -10,6 +10,11 @@
     </div>
   </div>
 
+  <!-- Same-date warning: Cash Denominations also has entries for a collection date -->
+  <div id="cc-same-date-warning" style="display:none; margin-bottom:12px; padding:10px 12px; background:#fff3cd; border:1px solid #ffeeba; border-radius:6px; color:#856404; font-size:13px;">
+    <strong>⚠ Same-date cash entry:</strong> <span id="cc-same-date-msg"></span>
+  </div>
+
   <div id="cc-form" style="display:none; border-top:1px solid var(--color-border); padding-top:16px; margin-bottom:16px;">
     <h4 style="font-size:14px; font-weight:600; margin-bottom:12px;">New Cash Collection</h4>
     <form onsubmit="saveCC(event)" id="new-cc-form">
@@ -163,6 +168,26 @@
       window.filterCC();
       setMsg(allCC.length + " collection(s) loaded.");
       loadCollectorHistory();
+      // Same-date warning: warn if Cash Denominations also has entries for any
+      // collection date, to avoid double-counting cash.
+      try {
+        const denomData = await window.UI.api("/cash-denominations?include_archived=true");
+        const denominations = denomData || [];
+        const denomDates = new Set(denominations.map(d => String(d.date).slice(0, 10)));
+        const collDates = new Set(allCC.map(c => String(c.date).slice(0, 10)));
+        const overlap = [...collDates].filter(d => denomDates.has(d));
+        const warnEl = document.getElementById("cc-same-date-warning");
+        const msgEl = document.getElementById("cc-same-date-msg");
+        if (overlap.length) {
+          warnEl.style.display = "";
+          msgEl.textContent = "You have entries in both Cash Collections and Cash Denominations for " + overlap.join(", ") + ". Make sure you're not double-counting the same cash.";
+        } else {
+          warnEl.style.display = "none";
+          msgEl.textContent = "";
+        }
+      } catch (e) {
+        console.warn("Same-date warning check failed", e);
+      }
     } catch (e) {
       console.error("Cash Collections", e);
       document.getElementById("cc-table").innerHTML = "<p>Failed to load.</p>";

@@ -634,10 +634,10 @@
           const rowsForDenom = entryRows.filter(cd => cd.denomination === d);
           const count = rowsForDenom.reduce((sum, r) => sum + parseInt(r.count || 0), 0);
           const amt = count * d;
-          return `<div style="display:inline-block; text-align:center; margin-right:8px;">
-            <div style="font-size:11px;">₹${d} COUNT</div>
-            <input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" oninput="updateCDAmounts()" />
-            <span style="font-size:10px; color:var(--color-text-muted);">₹${amt.toFixed(2)}</span>
+          return `<div class="form-group" style="min-width:110px; margin:0;">
+            <label>₹${d} count</label>
+            <input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:6px 8px;" oninput="updateCDAmounts()" />
+            <span class="amt-display" id="cd-edit-d-amt-${seq}-${d}">₹${amt.toFixed(2)}</span>
           </div>`;
         }).join('');
         return `
@@ -646,8 +646,8 @@
               <strong style="font-size:13px;">Entry #${seq}</strong>
               <span style="font-size:13px; color:var(--color-text-muted);">Total: ₹${window.UI.money(entryTotal)}</span>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">${denomHtml}</div>
-            <div style="margin-top:8px;"><label style="font-size:12px;">Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:4px 6px;" oninput="updateCDAmounts()" /></div>
+            <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">${denomHtml}</div>
+            <div class="form-group" style="min-width:160px; margin:0; margin-top:8px;"><label>Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:6px 8px;" oninput="updateCDAmounts()" /><span class="amt-display" id="cd-edit-online-amt-${seq}">₹0</span></div>
           </div>`;
       }).join('');
       

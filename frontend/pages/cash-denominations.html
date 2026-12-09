@@ -634,7 +634,7 @@
           const row = entryRows.find(cd => cd.denomination === d);
           const count = row ? row.count : 0;
           const amt = count * d;
-          return `<div class="form-group" style="min-width:110px; margin:0;"><label style="font-size:11px;">₹${d} count</label><input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" oninput="updateCDAmounts()" /><span style="font-size:10px; color:var(--color-text-muted);">₹${amt.toFixed(2)}</span></div>`;
+          return `<input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:4px 6px;" oninput="updateCDAmounts()" /><label style="font-size:11px; margin-left:4px;">₹${d}</label>`;
         }).join('');
         return `
           <div style="border:1px solid var(--color-border); border-radius:6px; padding:12px; margin-bottom:12px; background:#f9fafb;">

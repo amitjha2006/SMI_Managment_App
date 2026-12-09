@@ -284,7 +284,7 @@
 
     const el = (id) => document.getElementById(id);
     const setDate = (id) => { const e = el(id); if (e) e.value = today.toISOString().slice(0, 10); };
-    el("pay-period").value = thisMonth;
+    const pp = el("pay-period"); if (pp) pp.value = thisMonth;
     setDate("pe-att-from");
     setDate("pe-att-to");
     setDate("pe-adv-date");

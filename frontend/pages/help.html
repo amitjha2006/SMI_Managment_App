@@ -700,6 +700,12 @@
       var fetchFn = (window.UI && window.UI.api)
         ? function () { return window.UI.api("/hsn-codes"); }
         : function () { return fetch("/hsn-codes").then(function (r) { return r.json(); }); };
+      if (!localStorage.getItem("mf_token")) {
+        hsnDone = false;
+        document.getElementById("hsn-ref-products").textContent = "Please log in to view HSN codes.";
+        document.getElementById("hsn-ref-raw").textContent = "Please log in to view HSN codes.";
+        return;
+      }
       fetchFn().then(function (d) {
         hsnTable(document.getElementById("hsn-ref-products"), (d || {}).products);
         hsnTable(document.getElementById("hsn-ref-raw"), (d || {}).raw_materials);

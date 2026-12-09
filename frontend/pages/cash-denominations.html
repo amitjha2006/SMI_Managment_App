@@ -631,8 +631,8 @@
         const entryTotal = entryRows.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
         const onlineRow = entryRows.find(cd => cd.online_amount && cd.online_amount > 0);
         let denomHtml = DENOMS.map(d => {
-          const row = entryRows.find(cd => cd.denomination === d);
-          const count = row ? row.count : 0;
+          const rowsForDenom = entryRows.filter(cd => cd.denomination === d);
+          const count = rowsForDenom.reduce((sum, r) => sum + parseInt(r.count || 0), 0);
           const amt = count * d;
           return `<div style="text-align:center;">
             <div style="font-size:11px;">₹${d} COUNT</div>

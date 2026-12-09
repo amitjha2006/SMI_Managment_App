@@ -247,5 +247,23 @@
       "frontend/pages/employees.html"
     ],
     "test_file": "backend/tests/test_reported_bugs.py"
+  },
+  "BUG-037": {
+    "title": "Challan packet return workflow - stock reversal and receivable reduction",
+    "description": "Added per-product packet returns against confirmed sales challans. New SalesReturn + SalesReturnItem models, 7 API routes (POST/GET/PUT/confirm/archive/restore /sales-returns), stock reversal via post_challan_return_movements() (single writer, RETURN = stock IN), customer receivable reduced by amount_returned on confirm, original challan never modified. Challan status PARTIALLY_RETURNED when confirmed returns exist and outstanding > 0. Challan list shows 'Returned X/Y pkts' badge; detail view shows Packet Returns section. Reports custom source 'returns'. Fixed update_sales_return qty validation (subtracts other confirmed returns) and list_challans (explicit confirmed-return query, not lazy load).",
+    "status": "approved",
+    "approved_commit": "6d53d06",
+    "files": [
+      "backend/app/models/sales.py",
+      "backend/app/models/__init__.py",
+      "backend/app/routes/sales.py",
+      "backend/app/routes/reports.py",
+      "backend/app/services/stock_posting.py",
+      "backend/app/schemas/__init__.py",
+      "frontend/pages/challans.html",
+      "frontend/css/style.css",
+      "frontend/tests/e2e/test_return_flow.py"
+    ],
+    "test_file": "frontend/tests/e2e/test_return_flow.py"
   }
 }

@@ -8,6 +8,7 @@
       <button class="btn btn-secondary btn-sm" type="button" onclick="clearHelpSearch()">Clear</button>
       <button class="btn btn-secondary btn-sm" type="button" onclick="expandAllHelp(true)">Expand all</button>
       <button class="btn btn-secondary btn-sm" type="button" onclick="expandAllHelp(false)">Collapse all</button>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="toggleHindi()" title="Switch help text between English and Hindi (मशीनी अनुवाद)">हिन्दी / English</button>
     </div>
   </div>
   <p style="font-size:12px; color:var(--color-text-muted); margin-bottom:12px;">
@@ -18,7 +19,7 @@
   <div id="help-body">
 
     <details class="help-topic" open>
-      <summary>Getting started — the everyday flow</summary>
+      <summary data-hi="शुरुआत — रोज़ का प्रवाह">Getting started — the everyday flow</summary>
       <div class="help-body">
         <ol>
           <li><strong>Master data first.</strong> Add customers, suppliers, raw materials and products before recording anything.</li>
@@ -31,8 +32,58 @@
       </div>
     </details>
 
+    <details class="help-topic" data-hi="मसाला कारोबार का पूरा प्रवाह (एनिमेटेड)">
+      <summary data-hi="मसाला कारोबार का पूरा प्रवाह (एनिमेटेड)">Complete business flow (animated diagram)</summary>
+      <div class="help-body">
+        <h4 style="font-size:14px; margin-bottom:8px;">How masala moves through the system</h4>
+        <p>Hover over each step below to see what it does. Click any step to jump to its help topic.</p>
+
+        <div class="flow-diagram" style="margin:16px 0; padding:12px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-alt); max-width:100%; overflow-x:auto;">
+          <div class="flow-steps" style="display:flex; gap:8px; align-items:center; flex-wrap:nowrap;">
+            <div class="flow-step" data-hi="स्टॉक खरीदें" title="Stock purchase - buy raw materials from suppliers">
+              <div class="flow-step-label">Master data</div>
+              <div class="flow-step-box" style="background:#e3f2fd;">Customers, suppliers, products, raw materials</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Add master data first — everything else builds on it</div>
+            </div>
+            <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
+            <div class="flow-step" data-hi="खरीद" title="Purchase - buy stock from suppliers">
+              <div class="flow-step-label">Purchase</div>
+              <div class="flow-step-box" style="background:#e8f5e9;">Purchase invoices from suppliers</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Record goods received and what you owe</div>
+            </div>
+            <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
+            <div class="flow-step" data-hi="उत्पादन" title="Production - convert raw material to finished goods">
+              <div class="flow-step-label">Production</div>
+              <div class="flow-step-box" style="background:#fff3e0;">Convert raw material to finished goods</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Production entries create finished stock</div>
+            </div>
+            <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
+            <div class="flow-step" data-hi="बिक्री चलान" title="Sales challan - create delivery challan">
+              <div class="flow-step-label">Sales challan</div>
+              <div class="flow-step-box" style="background:#f3e5f5;">Draft challan → Confirm</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Confirming deducts stock, creates receivable</div>
+            </div>
+            <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
+            <div class="flow-step" data-hi="डिलीवरी और भुगतान" title="Delivery and payment - dispatch, collect money">
+              <div class="flow-step-label">Dispatch &amp; collect</div>
+              <div class="flow-step-box" style="background:#e8f5e9;">Dispatch → Mark delivered → Payment</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Payments reduce customer's outstanding</div>
+            </div>
+            <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
+            <div class="flow-step" data-hi="रिपोर्ट और लेखा परीक्षा" title="Reports and audit - view reports, check history">
+              <div class="flow-step-label">Reports &amp; audit</div>
+              <div class="flow-step-box" style="background:#fff3e0;">Stock analysis, reports, audit trail</div>
+              <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Every change is recorded with who and when</div>
+            </div>
+          </div>
+        </div>
+
+        <p><strong>Tip:</strong> Hover over any box above to see details. Each step name links to its section below.</p>
+      </div>
+    </details>
+
     <details class="help-topic">
-      <summary>Product categories — what they are for</summary>
+      <summary data-hi="उत्पाद श्रेणियाँ — वे किसलिए हैं">Product categories — what they are for</summary>
       <div class="help-body">
         <p>A category is a <strong>label shared by products</strong>, picked from
           a fixed master list (Products → Categories) instead of typed freely,
@@ -54,7 +105,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Payroll</summary>
+      <summary data-hi="वेतनविहित">Payroll</summary>
       <div class="help-body">
         <p>Payroll is on its own page. The monthly run is deliberately
           <strong>two steps</strong>: choose a month, press <em>Preview month</em>,
@@ -101,7 +152,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Challan vs Sales Tax Invoice</summary>
+      <summary data-hi="चलान बनाम बिक्री कर चालान">Challan vs Sales Tax Invoice</summary>
       <div class="help-body">
         <p>These are <strong>two different documents</strong> and the difference matters for tax.</p>
         <table style="width:100%; font-size:13px; margin:8px 0; border-collapse:collapse;">
@@ -170,7 +221,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Archive, Restore and Delete</summary>
+      <summary data-hi="आर्काइव, बहाल करें और हटाएं">Archive, Restore and Delete</summary>
       <div class="help-body">
         <p>There are two ways to remove a record, and they are not interchangeable.</p>
         <h4>Archive — the normal way</h4>
@@ -193,7 +244,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Why am I asked for a reason?</summary>
+      <summary data-hi="कारण क्यों पूछा जा रहा है?">Why am I asked for a reason?</summary>
       <div class="help-body">
         <p>Every <strong>edit</strong>, <strong>archive</strong>, <strong>restore</strong> and <strong>status change</strong> asks for a short note (at least 5 characters) before it is saved. The note is stored in the <strong>audit history</strong> beside who made the change and when, so months later "why was this rate changed?" has a real answer.</p>
         <p>Normal work never asks: creating a challan, invoice, payment or expense needs no note. Imports don't ask either. The question appears only when something already recorded is being changed.</p>
@@ -202,7 +253,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Products and pack sizes (weights)</summary>
+      <summary data-hi="उत्पाद और पैक आकार (वज़न)">Products and pack sizes (weights)</summary>
       <div class="help-body">
         <p>A product is sold in several pack sizes. The <strong>product</strong> is the thing you sell (for example <em>Shresth Chilli Masala</em>); each <strong>pack size</strong> is a weight of it (175g, 200g, 250g, 500g).</p>
         <h4>Adding another weight to an existing product</h4>
@@ -240,7 +291,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Sales challans</summary>
+      <summary data-hi="बिक्री चलान">Sales challans</summary>
       <div class="help-body">
         <ul>
           <li><strong>Draft</strong> — being prepared. No stock or money effect. Safe to delete.</li>
@@ -263,7 +314,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Purchases, suppliers and payments</summary>
+      <summary data-hi="खरीद, आपूर्तिकर्ता और भुगतान">Purchases, suppliers and payments</summary>
       <div class="help-body">
         <ul>
           <li>A <strong>purchase invoice</strong> records goods received and what you owe the supplier.</li>
@@ -277,7 +328,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Production, raw material and finished stock</summary>
+      <summary data-hi="उत्पादन, कच्चा माल और तैयार स्टॉक">Production, raw material and finished stock</summary>
       <div class="help-body">
         <ul>
           <li>A <strong>production entry</strong> turns raw material into finished goods in a chosen pack size.</li>
@@ -304,7 +355,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Expenses</summary>
+      <summary data-hi="खर्च">Expenses</summary>
       <div class="help-body">
         <ul>
           <li>Record expenses against a category (Raw Material, Packaging, Salary &amp; Wages, Transport, Utilities, Maintenance).</li>
@@ -315,7 +366,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Dashboard, Recent Transactions and global search</summary>
+      <summary data-hi="डैशबोर्ड, हाल के लेन-देन और वैश्विक खोज">Dashboard, Recent Transactions and global search</summary>
       <div class="help-body">
         <h4>Recent Transactions</h4>
         <p>The dashboard list shows the newest records first across challans, purchases, payments and expenses. Expense rows show the expense <strong>description</strong> as their reference — that is the expense's name — with the payee beside it.</p>
@@ -326,7 +377,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Reports, filters and the date range</summary>
+      <summary data-hi="रिपोर्ट, फ़िल्टर और दिनांक सीमा">Reports, filters and the date range</summary>
       <div class="help-body">
         <h4>"Current FY only"</h4>
         <p>The financial year runs <strong>1 April to 31 March</strong>. Ticking <strong>Current FY only</strong> sets the From date to the FY start and filters to this year.</p>
@@ -345,7 +396,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Audit history</summary>
+      <summary data-hi="लेखा परीक्षा इतिहास">Audit history</summary>
       <div class="help-body">
         <p>Every create, update, archive, restore, delete, status change, dispatch, delivery, payment, stock movement and rate change is recorded with who did it and when.</p>
         <ul>
@@ -358,7 +409,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Roles and permissions</summary>
+      <summary data-hi="भूमिकाएँ और अनुमतियाँ">Roles and permissions</summary>
       <div class="help-body">
         <table style="width:100%; border-collapse:collapse; font-size:13px;">
           <thead><tr>
@@ -379,7 +430,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Import and Export</summary>
+      <summary data-hi="आयात और निर्यात">Import and Export</summary>
       <div class="help-body">
         <ul>
           <li>Import masters and transactions from Excel. Download a template first so the columns match. Import in dependency order: Customers → Suppliers → Raw Materials → Products → Purchase Invoices → Sales Challans → Customer Payments → Expenses → Employees.</li>
@@ -405,7 +456,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Backup and restore</summary>
+      <summary data-hi="बैकअप और पुनर्स्थापना">Backup and restore</summary>
       <div class="help-body">
         <ul>
           <li><strong>Backup Now + Save As</strong> (Admin only) copies the whole database, then asks where to keep that copy — e.g. a pen drive. The History below always keeps the in-app copy too.</li>
@@ -425,7 +476,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Product categories</summary>
+      <summary data-hi="उत्पाद श्रेणियाँ">Product categories</summary>
       <div class="help-body">
         <p>Every product belongs to one category, and the category comes from a fixed list rather than being typed in. That is what makes the reports add up: free text quietly turns into <em>Dry Masala</em>, <em>dry masala</em> and <em>DRY MASALA</em>, and each one reports as a separate business line.</p>
         <h4>Managing the list</h4>
@@ -447,7 +498,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Settings and sharing</summary>
+      <summary data-hi="सेटिंग्स और साझाकरण">Settings and sharing</summary>
       <div class="help-body">
         <ul>
           <li><strong>Share links</strong> publish a read-only dashboard view without needing a login. Revoke a link to close it.</li>
@@ -462,7 +513,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Editor Mode</summary>
+      <summary data-hi="संपादक मोड">Editor Mode</summary>
       <div class="help-body">
         <p>Editor Mode is a safety switch that must be turned on before <strong>anything</strong> in the system can be changed or removed.</p>
         <h4>It is off when you sign in</h4>
@@ -488,7 +539,7 @@
     </details>
 
     <details class="help-topic">
-      <summary>Troubleshooting</summary>
+      <summary data-hi="समस्या निवारण">Troubleshooting</summary>
       <div class="help-body">
         <h4>"This challan is archived. Restore it before making changes."</h4>
         <p>You are trying to change an archived record. Tick <strong>Show archived</strong>, press <strong>Restore</strong>, then do your change.</p>
@@ -568,6 +619,98 @@
     background: var(--color-accent-soft);
     font-size: 12px;
     color: var(--color-text);
+  }
+
+  /* ---- Animated flow diagram ---- */
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 150px;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .flow-step:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 10;
+  }
+  .flow-step-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .flow-step-box {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+    text-align: center;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+  .flow-step-desc {
+    font-size: 10px;
+    color: var(--color-text-muted);
+    text-align: center;
+    line-height: 1.3;
+  }
+  .flow-arrow {
+    font-size: 16px;
+    font-weight: bold;
+    white-space: nowrap;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+
+  /* ---- Hover tooltip popover ---- */
+  .help-tooltip {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    max-width: 280px;
+    padding: 8px 12px;
+    background: rgba(30, 30, 30, 0.92);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.15s, transform 0.15s;
+    transform: translateY(-8px);
+    display: none;
+  }
+  .help-tooltip.show {
+    opacity: 1;
+    transform: translateY(0);
+    display: block;
+  }
+  .help-tooltip .tip-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .help-tooltip .tip-hint {
+    font-size: 11px;
+    color: #bbb;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* Tooltip trigger styling */
+  [data-tooltip] {
+    position: relative;
+    cursor: help;
+    border-bottom: 1px dotted var(--color-text-muted);
   }
 </style>
 
@@ -656,6 +799,122 @@
       el.open = !!open;
     });
   };
+
+  // ---- Hindi translation toggle ----
+  var hindiOn = false;
+  var HI_MAP = {
+    "Help": "सहायता",
+    "Search": "खोजें",
+    "Clear": "साफ़ करें",
+    "Expand all": "सभी खोलें",
+    "Collapse all": "सभी बंद करें",
+    "हिन्दी / English": "हिन्दी / English",
+    "Please log in to view HSN codes.": "एचएसएन कोड देखने के लिए लॉग इन करें।",
+    "Could not load.": "लोड नहीं हो सका।",
+    "Loading…": "लोड हो रहा है…",
+    "Getting started — the everyday flow": "शुरुआत — रोज़ का प्रवाह",
+    "Product categories — what they are for": "उत्पाद श्रेणियाँ — वे किसलिए हैं",
+    "Payroll": "वेतनविहित",
+    "Challan vs Sales Tax Invoice": "चलान बनाम बिक्री कर चालान",
+    "Archive, Restore and Delete": "आर्काइव, बहाल करें और हटाएं",
+    "Why am I asked for a reason?": "कारण क्यों पूछा जा रहा है?",
+    "Products and pack sizes (weights)": "उत्पाद और पैक आकार (वज़न)",
+    "Sales challans": "बिक्री चलान",
+    "Purchases, suppliers and payments": "खरीद, आपूर्तिकर्ता और भुगतान",
+    "Production, raw material and finished stock": "उत्पादन, कच्चा माल और तैयार स्टॉक",
+    "Expenses": "खर्च",
+    "Dashboard, Recent Transactions and global search": "डैशबोर्ड, हाल के लेन-देन और वैश्विक खोज",
+    "Reports, filters and the date range": "रिपोर्ट, फ़िल्टर और दिनांक सीमा",
+    "Audit history": "लेखा परीक्षा इतिहास",
+    "Roles and permissions": "भूमिकाएँ और अनुमतियाँ",
+    "Import and Export": "आयात और निर्यात",
+    "Backup and restore": "बैकअप और पुनर्स्थापना",
+    "Settings and sharing": "सेटिंग्स और साझाकरण",
+    "Editor Mode": "संपादक मोड",
+    "Troubleshooting": "समस्या निवारण",
+    "Draft": "ड्राफ़्ट",
+    "Confirmed": "पुष्टि",
+    "Reason": "कारण",
+    "Save": "सहेजें",
+    "Cancel": "रद्द करें",
+    "Search employee name…": "कर्मचारी नाम खोजें…",
+  };
+  window.toggleHindi = function () {
+    hindiOn = !hindiOn;
+    var btn = document.querySelector("button[onclick='toggleHindi()']");
+    if (btn) btn.textContent = hindiOn ? "English / हिन्दी" : "हिन्दी / English";
+    document.querySelectorAll("[data-hi]").forEach(function (el) {
+      if (hindiOn) {
+        el._en = el.textContent;
+        el.textContent = el.getAttribute("data-hi") || el._en;
+      } else if (el._en) {
+        el.textContent = el._en;
+        el._en = null;
+      }
+    });
+  };
+
+  // ---- Hover tooltip system ----
+  var tooltipEl = null;
+  var tooltipTimer = null;
+
+  function createTooltip() {
+    if (tooltipEl) return tooltipEl;
+    tooltipEl = document.createElement("div");
+    tooltipEl.className = "help-tooltip";
+    document.body.appendChild(tooltipEl);
+    return tooltipEl;
+  }
+
+  function showTooltip(el, event) {
+    var title = el.getAttribute("data-tooltip");
+    if (!title) return;
+    var tip = createTooltip();
+    tip.innerHTML = '<div class="tip-title">' + title + '</div>';
+    var desc = el.getAttribute("data-tooltip-desc");
+    if (desc) tip.innerHTML += '<div class="tip-hint">' + desc + '</div>';
+    tip.classList.add("show");
+
+    var rect = el.getBoundingClientRect();
+    var x = rect.left + rect.width / 2 - tip.offsetWidth / 2;
+    var y = rect.top - tip.offsetHeight - 10;
+    if (y < 8) y = rect.bottom + 8;
+    if (x < 8) x = 8;
+    if (x + tip.offsetWidth > window.innerWidth - 8) x = window.innerWidth - tip.offsetWidth - 8;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+
+  function hideTooltip() {
+    if (tooltipTimer) { clearTimeout(tooltipTimer); tooltipTimer = null; }
+    if (tooltipEl) { tooltipEl.classList.remove("show"); tooltipEl.style.display = "none"; }
+  }
+
+  document.addEventListener("mouseover", function (e) {
+    var target = e.target;
+    while (target && target !== document.body) {
+      if (target.getAttribute && target.getAttribute("data-tooltip")) {
+        tooltipTimer = setTimeout(function () { showTooltip(target, e); }, 400);
+        return;
+      }
+      target = target.parentElement;
+    }
+    hideTooltip();
+  });
+
+  document.addEventListener("mouseout", function (e) {
+    hideTooltip();
+  });
+
+  document.addEventListener("mousemove", function (e) {
+    if (!tooltipEl || !tooltipEl.classList.contains("show")) return;
+    var x = e.clientX + 12;
+    var y = e.clientY + 12;
+    if (x + tooltipEl.offsetWidth > window.innerWidth - 8) x = window.innerWidth - tooltipEl.offsetWidth - 8;
+    if (y + tooltipEl.offsetHeight > window.innerHeight - 8) y = window.innerHeight - tooltipEl.offsetHeight - 8;
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  });
 
   var input = document.getElementById("help-search");
   if (input) {

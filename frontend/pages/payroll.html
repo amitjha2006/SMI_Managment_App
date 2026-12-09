@@ -417,12 +417,12 @@
           window.UI.api(`/employees/${id}/overtime`),
           window.UI.api(`/employees/${id}/allowances`),
         ]);
+        window.attEditMap = {};
         const attRows = att.length
           ? att.map(a => { window.attEditMap[a.id] = a; return `<tr><td>${window.UI.fmtDay(a.date)}</td>
               <td>${esc(a.status)}</td><td class="num">${num(a.hours_worked, 2)}</td>
               <td><button class="btn btn-sm btn-secondary" onclick="startAttendanceEdit(${a.id})">Edit</button></td></tr>`; }).join("")
           : `<tr><td colspan="4" style="color:var(--color-text-muted);">Nothing marked for ${esc(p)}.</td></tr>`;
-        window.attEditMap = {};
         document.getElementById("pe-att-rows").innerHTML = attRows;
         const totalOutstanding = adv.reduce((sum, a) => sum + (a.outstanding || 0), 0);
         document.getElementById("pe-adv-rows").innerHTML = adv.length

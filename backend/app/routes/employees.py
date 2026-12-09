@@ -196,6 +196,21 @@ def list_attendance(
     return q.order_by(Attendance.date.desc()).all()
 
 
+def _hours_between(ci, co):
+    """Calculate hours between check-in and check-out time strings."""
+    if not ci or not co:
+        return 0
+    try:
+        hi, mi = (int(x) for x in ci.split(":"))
+        ho, mo = (int(x) for x in co.split(":"))
+        minutes = (ho * 60 + mo) - (hi * 60 + mi)
+        if minutes < 0:
+            minutes += 24 * 60  # overnight shift
+        return round(minutes / 60, 2)
+    except (ValueError, AttributeError):
+        return 0
+
+
 @router.post("/attendance")
 def record_attendance(payload: dict, request: Request, db: Session = Depends(get_db)):
     employee_id = (payload or {}).get("employee_id")
@@ -206,19 +221,6 @@ def record_attendance(payload: dict, request: Request, db: Session = Depends(get
     if not employee_id or not date_str or not status:
         raise HTTPException(status_code=400, detail="employee_id, date, status required")
     from datetime import datetime
-
-    def _hours_between(ci, co):
-        if not ci or not co:
-            return 0
-        try:
-            hi, mi = (int(x) for x in ci.split(":"))
-            ho, mo = (int(x) for x in co.split(":"))
-            minutes = (ho * 60 + mo) - (hi * 60 + mi)
-            if minutes < 0:
-                minutes += 24 * 60  # overnight shift
-            return round(minutes / 60, 2)
-        except (ValueError, AttributeError):
-            return 0
 
     att = Attendance(
         employee_id=employee_id,

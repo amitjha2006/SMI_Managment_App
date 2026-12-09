@@ -652,6 +652,9 @@
       }).join('');
       
       document.getElementById("cd-edit-entries").innerHTML = entriesHtml;
+      // Populate entry selector dropdown so user can jump between entries
+      const select = document.getElementById("cd-entry-select");
+      select.innerHTML = seqs.map(seq => `<option value="${seq}" ${seq === seqs[0] ? "selected" : ""}>Entry #${seq}</option>`).join("");
       document.getElementById("cd-date").value = date;
       document.getElementById("cd-entry-seq").value = seqs[0];
       document.getElementById("cd-change-reason").value = "";
@@ -665,6 +668,14 @@
       document.getElementById("cd-date").focus();
       setMsg("Editing " + seqs.length + " entry/entries for " + date + ". Save to update all entries.", false);
     } catch (e) { setMsg(e.message || "Could not load denomination rows", true); }
+  };
+
+  window.switchEntry = function (seq) {
+    const target = document.querySelector(`#cd-edit-d-${seq}-500`);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("cd-entry-seq").value = seq;
+    }
   };
 
   window.archiveCDDate = async function (idsAttr) {

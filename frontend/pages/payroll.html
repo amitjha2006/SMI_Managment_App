@@ -534,8 +534,7 @@
         const reasonInput = document.getElementById("pe-att-edit-reason");
         reasonInput.style.borderColor = "var(--color-danger)";
         reasonInput.focus();
-        alert("Reason is required (at least 5 characters). Please explain why this attendance record is being changed.");
-        setMsg("pe-msg", "Reason must be at least 5 characters.", true);
+        setMsg("pe-msg", "⚠ Reason is required (at least 5 characters). Please explain why this attendance record is being changed.", true);
         return;
       }
       try {

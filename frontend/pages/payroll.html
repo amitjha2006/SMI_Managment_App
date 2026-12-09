@@ -119,6 +119,7 @@
         <h4 style="font-size:13px; font-weight:600; margin-bottom:8px;">Deductions</h4>
         <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <div style="display:flex; align-items:stretch; gap:0;"><span class="rupee-prefix">₹</span><input type="number" id="pe-ded-amt" min="0" step="0.01" placeholder="Amount" class="money-input" style="padding:5px 8px; width:90px;" /></div>
+          <input type="date" id="pe-ded-date" style="padding:5px 8px;" />
           <select id="pe-ded-type" style="padding:5px 8px;">
             <option value="other">Other</option>
             <option value="fine">Fine</option>
@@ -258,6 +259,7 @@
     document.getElementById("pay-period").value = thisMonth;
     document.getElementById("pe-att-date").value = today.toISOString().slice(0, 10);
     document.getElementById("pe-adv-date").value = today.toISOString().slice(0, 10);
+    document.getElementById("pe-ded-date").value = today.toISOString().slice(0, 10);
     document.getElementById("pe-lv-from").value = today.toISOString().slice(0, 10);
     document.getElementById("pe-lv-to").value = today.toISOString().slice(0, 10);
 
@@ -490,7 +492,7 @@
           method: "POST",
           body: {
             employee_id: id,
-            date: document.getElementById("pe-adv-date").value,
+            date: document.getElementById("pe-ded-date").value,
             amount: amt,
             deduction_type: document.getElementById("pe-ded-type").value,
             advance_id: document.getElementById("pe-ded-advance").value || null,
@@ -498,6 +500,8 @@
           },
         });
         document.getElementById("pe-ded-amt").value = "";
+        document.getElementById("pe-ded-date").value = today.toISOString().slice(0, 10);
+        document.getElementById("pe-ded-type").selectedIndex = 0;
         document.getElementById("pe-ded-reason").value = "";
         document.getElementById("pe-ded-advance").selectedIndex = 0;
         setMsg("pe-msg", "Deduction recorded for this month.");

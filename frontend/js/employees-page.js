@@ -23,10 +23,15 @@
     const sorted = (window.UI.sortRows ? window.UI.sortRows(filtered, empSort.key, empSort.dir) : filtered);
     const arrow = k => (window.UI.sortArrow ? window.UI.sortArrow(empSort, k) : "");
     const th = (k, label) => `<th onclick="setEmpSort('${k}')" style="cursor:pointer; user-select:none;" title="Sort by ${label}">${label}${arrow(k)}</th>`;
+    const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+    const disabled = edOff ? " disabled" : "";
+    const editTip = edOff ? "Switch Editor Mode on to edit this employee" : "Edit employee";
+    const delTip = edOff ? "Switch Editor Mode on to archive this employee" : "Archive employee";
+    const restTip = edOff ? "Switch Editor Mode on to restore this employee" : "Restore employee";
     if (!sorted || !sorted.length) {
-      container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Phone</th><th>Type</th><th>Salary</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td colspan='7'>No employees found.</td></tr></tbody></table></div>";
+      container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Phone</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td colspan='6'>No employees found.</td></tr></tbody></table></div>";
     } else {
-      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("designation", "Designation")}${th("department", "Department")}${th("phone", "Phone")}${th("employee_type", "Type")}${th("salary", "Salary")}${th("status", "Status")}<th>Actions</th></tr></thead><tbody>`;
+      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("designation", "Designation")}${th("department", "Department")}${th("phone", "Phone")}${th("employee_type", "Type")}${th("status", "Status")}<th>Actions</th></tr></thead><tbody>`;
       sorted.forEach(e => {
         const archivedCls = e.is_archived ? "row-archived" : "";
         html += `<tr class="${archivedCls}">` +
@@ -36,11 +41,10 @@
           `<td>${esc(e.department || "—")}</td>` +
           `<td>${esc(e.phone || "—")}</td>` +
           `<td>${esc((e.employee_type || "").replace("_", " "))}</td>` +
-          `<td>${window.UI.money(e.salary != null ? e.salary : "0")}</td>` +
           `<td>${esc(e.status || "—")}</td>` +
-          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewEmployee(${e.id})">View</button><button class="btn btn-sm btn-warn" onclick="editEmployee(${e.id})">Edit</button>${e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreEmployee(${e.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">Archive</button>`}</span></td>` +
+          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewEmployee(${e.id})">View</button><button class="btn btn-sm btn-warn" onclick="editEmployee(${e.id})"${disabled} title="${editTip}">Edit</button>${e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreEmployee(${e.id})"${disabled} title="${restTip}">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})"${disabled} title="${delTip}">Archive</button>`}</span></td>` +
           "</tr>";
-        html += `<tr id="emp-detail-${e.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="8">${empDetailGrid(e)}</td></tr>`;
+        html += `<tr id="emp-detail-${e.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="7">${empDetailGrid(e)}</td></tr>`;
       });
       html += "</tbody></table></div>";
       container.innerHTML = html;
@@ -54,7 +58,8 @@
     return "<div style='display:grid; grid-template-columns: 130px 1fr 130px 1fr; gap:4px 12px; padding:8px 0; font-size:13px;'>" +
       row("Employee ID", e.employee_id) + row("Designation", e.designation) +
       row("Department", e.department) + row("Email", e.email) +
-      row("Address", e.address) + "<span style='color:var(--color-text-muted);'>Joined</span><span>" + window.UI.dateWithTime(e.joining_date, e.created_at) + "</span>" +
+      row("Address", e.address) + row("Salary", window.UI.money(e.salary != null ? e.salary : "0")) +
+      row("Joined", window.UI.dateWithTime(e.joining_date, e.created_at)) +
       row("Bank A/c", e.bank_account_no) + row("IFSC", e.ifsc_code) +
       row("PAN", e.pan_no) + row("Aadhaar", e.aadhaar_no) +
       row("Emergency", e.emergency_name) + row("Emg. Contact", e.emergency_contact) +
@@ -229,6 +234,11 @@
   };
 
   window.editEmployee = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this employee.");
+      return;
+    }
     const msg = document.getElementById("emp-msg");
     try {
       const d = await window.UI.api("/employees/" + id);
@@ -248,6 +258,11 @@
   };
 
   window.deleteEmployee = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before archiving this employee.");
+      return;
+    }
     if (!confirm("Archive this employee?")) return;
     const msg = document.getElementById("emp-msg");
     try {
@@ -263,6 +278,11 @@
   };
 
   window.restoreEmployee = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before restoring this employee.");
+      return;
+    }
     if (!confirm("Restore this employee?")) return;
     const msg = document.getElementById("emp-msg");
     try {

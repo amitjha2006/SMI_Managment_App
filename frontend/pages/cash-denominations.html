@@ -231,6 +231,11 @@
 
   function renderCDTable(list) {
     const rows = pivotCD(list || []);
+    const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+    const disabled = edOff ? " disabled" : "";
+    const editTip = edOff ? "Switch Editor Mode on to edit this denomination" : "Edit denomination";
+    const delTip = edOff ? "Switch Editor Mode on to archive this denomination" : "Archive denomination";
+    const restTip = edOff ? "Switch Editor Mode on to restore this denomination" : "Restore denomination";
     // Apply current sort to pivoted rows
     rows.sort(function(a, b) {
       let av, bv;
@@ -268,9 +273,9 @@
       const cls = r.archived ? "row-archived" : "";
       const idsAttr = r.ids.join(",");
       const actions = r.archived
-        ? `<button class="btn btn-sm btn-restore" onclick="restoreCDDate('${idsAttr}')">Restore All</button>`
-        : `<button class="btn btn-sm btn-info" onclick="editCDDate('${esc(r.date)}', '${idsAttr}')">Edit</button>`
-          + ` <button class="btn btn-sm btn-danger" onclick="archiveCDDate('${idsAttr}')">Archive All</button>`;
+        ? `<button class="btn btn-sm btn-restore" onclick="restoreCDDate('${idsAttr}')"${disabled} title="${restTip}">Restore All</button>`
+        : `<button class="btn btn-sm btn-info" onclick="editCDDate('${esc(r.date)}', '${idsAttr}')"${disabled} title="${editTip}">Edit</button>`
+          + ` <button class="btn btn-sm btn-danger" onclick="archiveCDDate('${idsAttr}')"${disabled} title="${delTip}">Archive All</button>`;
       let onlineTotal = 0;
       DENOM_COLS.forEach(d => { onlineTotal += parseFloat(r["o" + d]) || 0; });
       const denomCells = DENOM_COLS.map(d => {
@@ -614,6 +619,11 @@
   };
 
   window.editCDDate = async function (date, idsAttr) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing cash denominations.");
+      return;
+    }
     const ids = idsAttr.split(",").map(Number).filter(Boolean);
     try {
       const list = await window.UI.api("/cash-denominations");
@@ -644,7 +654,7 @@
           const amt = count * d;
           return `<div class="form-group" style="min-width:110px; margin:0;">
             <label>₹${d} count</label>
-            <input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" value="${count}" style="width:70px; padding:6px 8px;" oninput="updateCDAmounts()" />
+            <input id="cd-edit-d-${seq}-${d}" type="number" step="1" min="0" ${count != null && count !== 0 ? `value="${count}"` : ""} placeholder="Count" style="width:70px; padding:6px 8px;" oninput="updateCDAmounts()" />
             <span class="amt-display" id="cd-edit-d-amt-${seq}-${d}">₹${amt.toFixed(2)}</span>
           </div>`;
         }).join('');
@@ -655,7 +665,7 @@
               <span style="font-size:13px; color:var(--color-text-muted);">Total: ₹${window.UI.money(entryTotal)}</span>
             </div>
             <div class="denom-grid" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">${denomHtml}</div>
-            <div class="form-group" style="min-width:160px; margin:0; margin-top:8px;"><label>Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" value="${onlineRow ? onlineRow.online_amount : 0}" style="width:100px; padding:6px 8px;" oninput="updateCDAmounts()" /><span class="amt-display" id="cd-edit-online-amt-${seq}">₹0</span></div>
+            <div class="form-group" style="min-width:160px; margin:0; margin-top:8px;"><label>Online Amount (₹)</label><input id="cd-edit-online-${seq}" type="number" step="0.01" min="0" ${onlineRow && onlineRow.online_amount != null && onlineRow.online_amount !== 0 ? `value="${onlineRow.online_amount}"` : ""} placeholder="Online ₹" style="width:100px; padding:6px 8px;" oninput="updateCDAmounts()" /><span class="amt-display" id="cd-edit-online-amt-${seq}">₹0</span></div>
           </div>`;
       }).join('');
       
@@ -692,6 +702,11 @@
   };
 
   window.archiveCDDate = async function (idsAttr) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before archiving cash denominations.");
+      return;
+    }
     const ids = idsAttr.split(",").map(Number).filter(Boolean);
     if (!confirm("Archive all " + ids.length + " denomination row(s) for this date?")) return;
     try {
@@ -707,6 +722,11 @@
   };
 
   window.restoreCDDate = async function (idsAttr) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before restoring cash denominations.");
+      return;
+    }
     const ids = idsAttr.split(",").map(Number).filter(Boolean);
     if (!confirm("Restore all " + ids.length + " denomination row(s) for this date?")) return;
     try {

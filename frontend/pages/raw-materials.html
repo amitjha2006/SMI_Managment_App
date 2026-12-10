@@ -234,6 +234,8 @@
     // reverts reads as broken, so off-mode boxes render disabled with the
     // reason in the tooltip (toggleRawWatch explains again on click).
     const edOff = document.body.classList.contains("editor-off");
+    const editTip = edOff ? "Switch Editor Mode on to edit this material" : "Edit material";
+    const delTip = edOff ? "Switch Editor Mode on to archive this material" : "Archive material";
     const rows = (list || []).map(r => ({
       material: r.name || r.name,
       category: r.category_name || "—",
@@ -243,7 +245,7 @@
       rate: window.UI.money(r.purchase_rate),
       watch: `<input type="checkbox"${r.watch_stock !== false ? " checked" : ""}${edOff ? " disabled" : ""} onclick="toggleRawWatch(${r.id}, this.checked)" title="${edOff ? "Switch Editor Mode on to change Watch" : "Watch low-stock alerts for this material"}" />`,
       _archived: r.is_active === false,
-      actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editRaw(${r.id})">Edit</button>${r.is_active === false ? ` <button class="btn btn-sm btn-restore" onclick="restoreRaw(${r.id})">Restore</button>` : ` <button class="btn btn-sm btn-danger-outline" onclick="deleteRaw(${r.id})">Archive</button>`}</span>`
+      actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editRaw(${r.id})"${edOff ? " disabled" : ""} title="${editTip}">Edit</button>${r.is_active === false ? ` <button class="btn btn-sm btn-restore" onclick="restoreRaw(${r.id})"${edOff ? " disabled" : ""} title="${edOff ? "Switch Editor Mode on to restore this material" : "Restore material"}">Restore</button>` : ` <button class="btn btn-sm btn-danger-outline" onclick="deleteRaw(${r.id})"${edOff ? " disabled" : ""} title="${delTip}">Archive</button>`}</span>`
     }));
     const container = document.getElementById("raw-table");
     if (container && window.UI.renderTable) {
@@ -412,6 +414,11 @@
   window.createRawMaterial = function () { window.saveRawMaterial(); };
 
   window.editRaw = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this material.");
+      return;
+    }
     const msg = document.getElementById("raw-msg");
     try {
       const d = await window.UI.api("/raw-materials/" + id);

@@ -105,6 +105,10 @@
     if (!container) return;
     const sorted = (window.UI.sortRows ? window.UI.sortRows(list, supSort.key, supSort.dir) : (list || []));
     const arrow = k => (window.UI.sortArrow ? window.UI.sortArrow(supSort, k) : "");
+    const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+    const disabled = edOff ? " disabled" : "";
+    const editTip = edOff ? "Switch Editor Mode on to edit this supplier" : "Edit supplier";
+    const delTip = edOff ? "Switch Editor Mode on to archive this supplier" : "Archive supplier";
     const th = (k, label) => `<th onclick="setSupSort('${k}')" style="cursor:pointer; user-select:none;" title="Sort by ${label}">${label}${arrow(k)}</th>`;
     if (!sorted || !sorted.length) {
       container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Company</th><th>Contact</th><th>GST</th><th>PAN</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody><tr><td colspan='8'>No suppliers found.</td></tr></tbody></table></div>";
@@ -120,7 +124,7 @@
           `<td>${esc(s.gst_no || "—")}</td>` +
           `<td>${esc(s.pan_no || "—")}</td>` +
           `<td>${window.UI.money(bal)}</td>` +
-          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewSupplier(${s.id})">View</button><button class="btn btn-sm btn-warn" onclick="editSupplier(${s.id})">Edit</button>${s.is_active === false ? `<button class="btn btn-sm btn-restore" onclick="restoreSupplier(${s.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="archiveSupplier(${s.id})">Archive</button>`}</span></td>` +
+          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewSupplier(${s.id})">View</button><button class="btn btn-sm btn-warn" onclick="editSupplier(${s.id})"${disabled} title="${editTip}">Edit</button>${s.is_active === false ? `<button class="btn btn-sm btn-restore" onclick="restoreSupplier(${s.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="archiveSupplier(${s.id})"${disabled} title="${delTip}">Archive</button>`}</span></td>` +
           "</tr>";
         html += `<tr id="sup-detail-${s.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="7">${supDetailGrid(s)}</td></tr>`;
       });
@@ -319,6 +323,11 @@
   };
 
   window.editSupplier = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this supplier.");
+      return;
+    }
     const msg = document.getElementById("sup-msg");
     try {
       const d = await window.UI.api("/suppliers/" + id);

@@ -89,7 +89,13 @@
 
   function renderExpenseTable(list) {
     const rows = (list || []).map(e => {
-      const rawDate = e.date; // keep original ISO date before formatting
+      const rawDate = e.date;
+      const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+      const disabled = edOff ? " disabled" : "";
+      const editTip = edOff ? "Switch Editor Mode on to edit this expense" : "Edit expense";
+      const finalizeTip = edOff ? "Switch Editor Mode on to finalize this expense" : "Finalize expense";
+      const archiveTip = edOff ? "Switch Editor Mode on to archive this expense" : "Archive expense";
+      const restoreTip = edOff ? "Switch Editor Mode on to restore this expense" : "Restore expense";
       return {
         _archived: !!e.is_archived,
         id: e.id,
@@ -103,10 +109,10 @@
       status: '<span class="status-' + (e.status || 'final') + '">' + (e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1) + '</span>',
       amount: window.UI.money(e.amount),
       actions: `<span class="row-actions">` + (e.is_archived
-        ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})">Restore</button>`
-        : `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>`
-          + (e.status === "draft" ? ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})">Finalize</button>` : "")
-          + ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`) + `</span>`
+        ? `<button class="btn btn-sm btn-restore"${disabled} title="${restoreTip}" onclick="restoreExpense(${e.id})">Restore</button>`
+        : `<button class="btn btn-sm btn-info"${disabled} title="${editTip}" onclick="editExpense(${e.id})">Edit</button>`
+          + (e.status === "draft" ? ` <button class="btn btn-sm btn-success"${disabled} title="${finalizeTip}" onclick="finalizeExpense(${e.id})">Finalize</button>` : "")
+          + ` <button class="btn btn-sm btn-danger"${disabled} title="${archiveTip}" onclick="deleteExpense(${e.id})">Archive</button>`) + `</span>`
       };
     });
     const container = document.getElementById("exp-table");
@@ -315,6 +321,11 @@
   };
 
   window.editExpense = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this expense.");
+      return;
+    }
     const exp = (allExpenses || []).find(e => e.id === id);
     if (!exp) { window.UI.notify("Expense not found", "error"); return; }
     document.getElementById("exp-edit-id").value = exp.id;
@@ -335,6 +346,11 @@
   };
 
   window.finalizeExpense = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before finalizing this expense.");
+      return;
+    }
     const reason = prompt("Reason for finalizing this expense (required, 5+ chars):");
     if (!reason || reason.trim().length < 5) {
       window.UI.notify("A reason of at least 5 characters is required.", "error");
@@ -353,6 +369,11 @@
   };
 
   window.deleteExpense = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before archiving this expense.");
+      return;
+    }
     const reason = prompt("Reason for archiving this expense (required, 5+ chars):");
     if (!reason || reason.trim().length < 5) {
       window.UI.notify("A reason of at least 5 characters is required.", "error");
@@ -370,6 +391,11 @@
   };
 
   window.restoreExpense = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before restoring this expense.");
+      return;
+    }
     const reason = prompt("Reason for restoring this expense (required, 5+ chars):");
     if (!reason || reason.trim().length < 5) {
       window.UI.notify("A reason of at least 5 characters is required.", "error");
@@ -434,6 +460,10 @@
     const q = (document.getElementById("exp-search").value || "").trim().toLowerCase();
     const from = document.getElementById("exp-from").value;
     const to = document.getElementById("exp-to").value;
+    const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+    const disabled = edOff ? " disabled" : "";
+    const editTip = edOff ? "Switch Editor Mode on to edit this expense" : "Edit expense";
+    const delTip = edOff ? "Switch Editor Mode on to archive this expense" : "Archive expense";
 
     // Filter
     let filtered = list.filter(e => {
@@ -512,8 +542,8 @@
         html += `<td><span class="status-${e.status || 'final'}">${(e.status || 'final').charAt(0).toUpperCase() + (e.status || 'final').slice(1)}</span></td>`;
         html += `<td style="text-align:right;">${window.UI.money(e.amount)}</td>`;
         html += `<td><span class="row-actions">`;
-        html += `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>`;
-        html += e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>`;
+        html += `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})"${disabled} title="${editTip}">Edit</button>`;
+        html += e.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreExpense(${e.id})"${disabled} title="${edOff ? "Switch Editor Mode on to restore this expense" : "Restore expense"}">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})"${disabled} title="${delTip}">Archive</button>`;
         html += `</span></td>`;
         html += `</tr>`;
       });
@@ -686,6 +716,10 @@
   };
 
   window.openDraftsView = function () {
+    const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+    const disabled = edOff ? " disabled" : "";
+    const editTip = edOff ? "Switch Editor Mode on to edit this expense" : "Edit expense";
+    const delTip = edOff ? "Switch Editor Mode on to archive this expense" : "Archive expense";
     const drafts = (allExpenses || []).filter(e => e.status === "draft" && !e.is_archived);
     if (!drafts.length) {
       document.getElementById("exp-table").innerHTML = "<p style='color:var(--color-text-muted);'>No draft expenses.</p>";
@@ -706,9 +740,9 @@
         mode: e.payment_mode || "—",
         amount: window.UI.money(e.amount),
         actions: `<span class="row-actions">` +
-          `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})">Edit</button>` +
-          ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})">Finalize</button>` +
-          ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})">Archive</button>` + `</span>`
+          `<button class="btn btn-sm btn-info" onclick="editExpense(${e.id})"${disabled} title="${editTip}">Edit</button>` +
+          ` <button class="btn btn-sm btn-success" onclick="finalizeExpense(${e.id})"${disabled} title="${edOff ? "Switch Editor Mode on to finalize this expense" : "Finalize expense"}">Finalize</button>` +
+          ` <button class="btn btn-sm btn-danger" onclick="deleteExpense(${e.id})"${disabled} title="${delTip}">Archive</button>` + `</span>`
       }));
       window.UI.renderTable(container, rows, [
         {key:"date",label:"Date"},{key:"period",label:"Period"},{key:"category",label:"Category"},{key:"description",label:"Description"},

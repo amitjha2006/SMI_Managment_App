@@ -77,6 +77,11 @@ function renderHolidays(list) {
                        (h.tithi || "").toLowerCase().includes(holSearch.toLowerCase()) ||
                        (h.festival_vrata || "").toLowerCase().includes(holSearch.toLowerCase()))
     : list;
+  const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+  const disabled = edOff ? " disabled" : "";
+  const editTip = edOff ? "Switch Editor Mode on to edit this holiday" : "Edit holiday";
+  const delTip = edOff ? "Switch Editor Mode on to archive this holiday" : "Archive holiday";
+  const restTip = edOff ? "Switch Editor Mode on to restore this holiday" : "Restore holiday";
   if (holSortKey) {
     filtered.sort((a, b) => {
       let va, vb;
@@ -107,8 +112,8 @@ function renderHolidays(list) {
       <td class="num">${esc(h.muhurat || "-")}</td>
       <td class="num">${esc((holAssignments[h.id] && holAssignments[h.id].employee_name) || "-")}</td>
       <td>
-        <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})">Edit</button>
-        ${h.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreHoliday(${h.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})">Archive</button>`}
+        <button class="btn btn-sm btn-info" onclick="editHoliday(${h.id})"${disabled} title="${editTip}">Edit</button>
+        ${h.is_archived ? `<button class="btn btn-sm btn-restore" onclick="restoreHoliday(${h.id})"${disabled} title="${restTip}">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="deleteHoliday(${h.id})"${disabled} title="${delTip}">Archive</button>`}
         ${holAssignments[h.id] ? `<button class="btn btn-sm btn-danger" onclick="unassignHolidayFromEmployee(${holAssignments[h.id].id})" title="Unassign">Unassign</button>` : ""}
       </td>
     </tr>`;
@@ -135,6 +140,11 @@ window.closeHolForm = function () {
 };
 
 window.editHoliday = async function (id) {
+  if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+    window.UI.infoDialog("Editor Mode is off",
+      "Switch Editor Mode on (header, next to Refresh) before editing this holiday.");
+    return;
+  }
   try {
     const list = await window.UI.api("/holidays");
     const h = (list || []).find(x => x.id === id);
@@ -195,6 +205,11 @@ window.saveHoliday = async function (event) {
 };
 
 window.deleteHoliday = async function (id) {
+  if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+    window.UI.infoDialog("Editor Mode is off",
+      "Switch Editor Mode on (header, next to Refresh) before archiving this holiday.");
+    return;
+  }
   if (!confirm("Archive this holiday?")) return;
   try {
     await window.UI.api("/holidays/" + id, { method: "DELETE" });
@@ -204,6 +219,11 @@ window.deleteHoliday = async function (id) {
 };
 
 window.restoreHoliday = async function (id) {
+  if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+    window.UI.infoDialog("Editor Mode is off",
+      "Switch Editor Mode on (header, next to Refresh) before restoring this holiday.");
+    return;
+  }
   if (!confirm("Restore this holiday?")) return;
   try {
     await window.UI.api("/holidays/" + id + "/restore", { method: "POST" });

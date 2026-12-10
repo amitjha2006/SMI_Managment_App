@@ -91,9 +91,16 @@ no `head`, no `grep -E`; use `;` chaining and `Select-String`.
 - `_change_reason(request, payload=None)` (`backend/app/core/shared.py`) requires
   a change reason ≥ `_CHANGE_NOTE_MIN` (5) chars, read from `payload.reason`
   or the `?reason=` query param. It raises HTTP 400 when missing/short.
-- It is mandatory only on **money endpoints** (customer/supplier payments,
-  payroll, expenses, cash void/restore). Non-money edits (products, customers,
-  employees, production, purchase, raw materials, suppliers) do NOT require it.
+- Mandatory only on **money endpoints**:
+  - customer payments (PUT archive/restore, DELETE archive, PUT update)
+  - supplier payments (PUT archive/restore, DELETE archive, PUT update)
+  - payroll (DELETE archive)
+  - expenses (PUT update, POST finalize, DELETE archive, POST restore)
+  - cash denominations (POST create, DELETE archive, POST restore)
+  - cash collections (DELETE archive, POST restore)
+  - purchase invoices (DELETE archive)
+  - Non-money edits (products, customers, employees, production, purchase,
+    raw materials, suppliers) do NOT require it.
 - Read reason from query param for PUT routes with no body (`?reason=<text>`);
   from payload body when one is sent.
 
@@ -104,6 +111,25 @@ no `head`, no `grep -E`; use `;` chaining and `Select-String`.
 `recent_transactions`, `suggest_hsn_code`, `_production_to_dict`,
 `set_editor_mode`. Tests call route/service functions directly with an explicit
 session, e.g. `main.finished_stock_balance(db)`. No `TestClient`.
+
+## Payroll flow
+
+- Two-step monthly run:
+  1. `GET /payroll/preview` — calculates net pay per employee for the selected
+     month, nothing saved. Frontend: `loadPayrollPreview()`.
+  2. `POST /payroll/run` — creates `SalaryPayment` records, skips already-paid
+     employees, marks deductions applied, reduces advance outstanding, locks
+     the period. Frontend: `runPayroll()`.
+- Net pay formula (enforced by backend, never typed in):
+  `salary + allowances + overtime − LOP − statutory − deductions − advance_recovered`,
+  never below zero.
+- Per-employee panel (`frontend/pages/payroll.html`) records attendance,
+  advances, deductions, leaves, overtime, allowances — each POSTs to its own
+  route (`/employees/{id}/attendance`, `/advances`, `/deductions`, etc.).
+- **Date fields:** every date input initializes to today's date on page load
+  and resets to today's date after save (never to `""`). Applies to
+  attendance, advance, deduction, leave, overtime, allowance forms.
+- `date.desc(), id.desc()` ordering; same date rule applies.
 
 ## Route fixes to know
 

@@ -296,5 +296,20 @@
       "frontend/js/app.js"
     ],
     "test_file": ""
+  },
+  "BUG-041": {
+    "title": "Edit/Archive/Restore buttons active without Editor Mode check on all data pages",
+    "description": "Suppliers, Raw Materials, Employees, Expenses, Cash Denominations and Holidays pages let users open edit/archive/restore forms with Editor Mode OFF (buttons not gated). Server still rejected writes (403) but UI opened edit forms pointlessly. Added edOff/disabled/editTip/delTip to each table renderer and a guard infoDialog at the top of each edit/archive/restore function, matching the Customers/Challans/Backup/Cash Collections/Inventory pattern. Also refreshCurrentPage() after Editor Mode toggle so buttons update immediately. Matches fix ff43c7b.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-041",
+    "files": [
+      "frontend/pages/suppliers.html",
+      "frontend/pages/raw-materials.html",
+      "frontend/js/employees-page.js",
+      "frontend/pages/expenses.html",
+      "frontend/pages/cash-denominations.html",
+      "frontend/js/holidays.js"
+    ],
+    "test_file": ""
   }
 }

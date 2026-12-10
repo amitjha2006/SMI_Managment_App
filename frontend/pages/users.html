@@ -78,19 +78,23 @@
   }
 
   function renderUserTable(list) {
-    const rows = (list || []).map(u => ({
-      username: u.username || "",
-      name: u.full_name || "—",
-      email: u.email || "—",
-      role: String(u.role || "").replace("_", " "),
-      status: u.is_active ? "Active" : "Inactive",
-      actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editUser(${u.id})">Edit</button>` +
+    const rows = (list || []).map(u => {
+      const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+      const disabled = edOff ? " disabled" : "";
+      return {
+        username: u.username || "",
+        name: u.full_name || "—",
+        email: u.email || "—",
+        role: String(u.role || "").replace("_", " "),
+        status: u.is_active ? "Active" : "Inactive",
+        actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editUser(${u.id})"${disabled} title="${edOff ? "Switch Editor Mode on to edit this user" : "Edit user"}">Edit</button>` +
         `<button class="btn btn-sm btn-tool" onclick="resetPassword(${u.id}, '${(u.username || "").replace(/'/g, "\\'")}')">Reset PW</button>` +
         (u.is_active
-          ? `<button class="btn btn-sm btn-danger" onclick="deactivateUser(${u.id}, '${(u.username || "").replace(/'/g, "\\'")}')">Deactivate</button>`
+          ? `<button class="btn btn-sm btn-danger"${disabled} onclick="deactivateUser(${u.id}, '${(u.username || "").replace(/'/g, "\\'")}')">Deactivate</button>`
           : `<button class="btn btn-sm btn-restore" onclick="reactivateUser(${u.id})">Reactivate</button>`) +
         `</span>`
-    }));
+      };
+    });
     const container = document.getElementById("usr-table");
     if (container && window.UI.renderTable) {
       window.UI.renderTable(container, rows, [
@@ -243,7 +247,7 @@
           full_name: document.getElementById("usr-full").value.trim() || null,
           email: document.getElementById("usr-email").value.trim() || null,
           role: document.getElementById("usr-role").value,
-        })});
+        })});  
       } else {
         res = await fetch("/users/" + editingUserId, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify({
           username: document.getElementById("usr-name").value.trim(),
@@ -273,6 +277,11 @@
   };
 
   window.editUser = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this user.");
+      return;
+    }
     const msg = document.getElementById("usr-msg");
     try {
       const users = await window.UI.api("/users");
@@ -315,6 +324,11 @@
   };
 
   window.deactivateUser = async function (id, username) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before deactivating this user.");
+      return;
+    }
     if (!confirm("Deactivate user '" + username + "'? They will not be able to sign in.")) return;
     try {
       const res = await fetch("/users/" + id, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ is_active: false }) });
@@ -326,6 +340,11 @@
   };
 
   window.reactivateUser = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before reactivating this user.");
+      return;
+    }
     try {
       const res = await fetch("/users/" + id, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ is_active: true }) });
       if (!res.ok) throw new Error("Failed");

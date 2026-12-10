@@ -40,37 +40,37 @@
 
         <div class="flow-diagram" style="margin:16px 0; padding:12px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-alt); max-width:100%; overflow-x:auto;">
           <div class="flow-steps" style="display:flex; gap:8px; align-items:center; flex-wrap:nowrap;">
-            <div class="flow-step" data-hi="स्टॉक खरीदें" title="Stock purchase - buy raw materials from suppliers">
+            <div class="flow-step" data-hi="स्टॉक खरीदें" data-tooltip="Master data" data-tooltip-desc="Add customers, suppliers, products and raw materials first — everything else builds on it" onclick="document.getElementById('help-product-categories').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Master data</div>
               <div class="flow-step-box" style="background:#e3f2fd;">Customers, suppliers, products, raw materials</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Add master data first — everything else builds on it</div>
             </div>
             <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
-            <div class="flow-step" data-hi="खरीद" title="Purchase - buy stock from suppliers">
+            <div class="flow-step" data-hi="खरीद" data-tooltip="Purchase" data-tooltip-desc="Record goods received from suppliers and what you owe them" onclick="document.getElementById('help-purchases').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Purchase</div>
               <div class="flow-step-box" style="background:#e8f5e9;">Purchase invoices from suppliers</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Record goods received and what you owe</div>
             </div>
             <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
-            <div class="flow-step" data-hi="उत्पादन" title="Production - convert raw material to finished goods">
+            <div class="flow-step" data-hi="उत्पादन" data-tooltip="Production" data-tooltip-desc="Convert raw material into finished goods in pack sizes" onclick="document.getElementById('help-production').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Production</div>
               <div class="flow-step-box" style="background:#fff3e0;">Convert raw material to finished goods</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Production entries create finished stock</div>
             </div>
             <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
-            <div class="flow-step" data-hi="बिक्री चलान" title="Sales challan - create delivery challan">
+            <div class="flow-step" data-hi="बिक्री चलान" data-tooltip="Sales challan" data-tooltip-desc="Create a draft challan, confirm it to deduct stock and raise customer dues" onclick="document.getElementById('help-challans').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Sales challan</div>
               <div class="flow-step-box" style="background:#f3e5f5;">Draft challan → Confirm</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Confirming deducts stock, creates receivable</div>
             </div>
             <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
-            <div class="flow-step" data-hi="डिलीवरी और भुगतान" title="Delivery and payment - dispatch, collect money">
+            <div class="flow-step" data-hi="डिलीवरी और भुगतान" data-tooltip="Dispatch & collect" data-tooltip-desc="Dispatch goods, mark delivered, and collect customer payments" onclick="document.getElementById('help-challans').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Dispatch &amp; collect</div>
               <div class="flow-step-box" style="background:#e8f5e9;">Dispatch → Mark delivered → Payment</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Payments reduce customer's outstanding</div>
             </div>
             <div class="flow-arrow" style="color:var(--color-text-muted); font-size:14px;">→</div>
-            <div class="flow-step" data-hi="रिपोर्ट और लेखा परीक्षा" title="Reports and audit - view reports, check history">
+            <div class="flow-step" data-hi="रिपोर्ट और लेखा परीक्षा" data-tooltip="Reports & audit" data-tooltip-desc="Stock analysis, reports, audit trail — every change recorded" onclick="document.getElementById('help-audit-history').scrollIntoView({behavior:'smooth'});" style="cursor:pointer;">
               <div class="flow-step-label">Reports &amp; audit</div>
               <div class="flow-step-box" style="background:#fff3e0;">Stock analysis, reports, audit trail</div>
               <div class="flow-step-desc" style="font-size:11px; color:var(--color-text-muted); margin-top:4px;">Every change is recorded with who and when</div>
@@ -82,7 +82,7 @@
       </div>
     </details>
 
-    <details class="help-topic">
+    <details class="help-topic" id="help-product-categories">
       <summary data-hi="उत्पाद श्रेणियाँ — वे किसलिए हैं">Product categories — what they are for</summary>
       <div class="help-body">
         <p>A category is a <strong>label shared by products</strong>, picked from
@@ -290,7 +290,7 @@
       </div>
     </details>
 
-    <details class="help-topic">
+    <details class="help-topic" id="help-challans">
       <summary data-hi="बिक्री चलान">Sales challans</summary>
       <div class="help-body">
         <ul>
@@ -313,7 +313,7 @@
       </div>
     </details>
 
-    <details class="help-topic">
+    <details class="help-topic" id="help-purchases">
       <summary data-hi="खरीद, आपूर्तिकर्ता और भुगतान">Purchases, suppliers and payments</summary>
       <div class="help-body">
         <ul>
@@ -327,7 +327,7 @@
       </div>
     </details>
 
-    <details class="help-topic">
+    <details class="help-topic" id="help-production">
       <summary data-hi="उत्पादन, कच्चा माल और तैयार स्टॉक">Production, raw material and finished stock</summary>
       <div class="help-body">
         <ul>
@@ -395,7 +395,7 @@
       </div>
     </details>
 
-    <details class="help-topic">
+    <details class="help-topic" id="help-audit-history">
       <summary data-hi="लेखा परीक्षा इतिहास">Audit history</summary>
       <div class="help-body">
         <p>Every create, update, archive, restore, delete, status change, dispatch, delivery, payment, stock movement and rate change is recorded with who did it and when.</p>
@@ -632,10 +632,12 @@
     cursor: pointer;
     transition: transform 0.2s, box-shadow 0.2s;
     position: relative;
+    border: 2px solid transparent;
   }
   .flow-step:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border-color: var(--color-primary);
     z-index: 10;
   }
   .flow-step-label {

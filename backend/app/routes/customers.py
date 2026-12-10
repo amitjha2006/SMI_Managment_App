@@ -21,7 +21,22 @@ router = APIRouter()
 
 @router.get("/customers", response_model=list[CustomerSchema])
 def list_customers(db: Session = Depends(get_db)):
-    return db.query(Customer).filter(Customer.is_active == True).order_by(Customer.name).all()  # noqa: E712
+    customers = db.query(Customer).filter(Customer.is_active == True).order_by(Customer.name).all()  # noqa: E712
+    # Outstanding = sum of unpaid challan balances (what customers owe us).
+    # The stored outstanding_balance column is only set via Excel import; compute live
+    # from challan balances so the main table always shows accurate dues.
+    from backend.app.services import challan_snapshot as _snap
+    balances = _snap.all_challan_balances(db)
+    for c in customers:
+        out = 0.0
+        for ch in c.challans:
+            if ch.is_archived or (ch.status and str(ch.status).upper() == "DRAFT"):
+                continue
+            bal = balances.get(ch.id, 0)
+            if bal > 0:
+                out += float(bal)
+        c.outstanding_balance = out
+    return customers
 
 
 @router.post("/customers", response_model=CustomerSchema)

@@ -83,6 +83,9 @@
 
 html, body { height: 100%; }
 body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
   font-family: var(--font-base);
   background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-2) 100%);
   background-attachment: fixed;
@@ -196,7 +199,7 @@ body { display: flex; min-height: 100vh; }
 /* Folded sidebar (desktop only) */
 @media (min-width: 961px) {
   body.sidebar-collapsed .sidebar { width: 64px; }
-  body.sidebar-collapsed .main-wrapper { margin-left: 64px; }
+  body.sidebar-collapsed .main-wrapper { padding-left: 64px; }
   body.sidebar-collapsed .sidebar-brand { justify-content: center; padding: 16px 6px; }
   body.sidebar-collapsed .sidebar-brand > div { display: none; }
   body.sidebar-collapsed .brand-logo { max-width: 52px; height: 34px; }
@@ -223,12 +226,19 @@ body { display: flex; min-height: 100vh; }
 
 /* Main wrapper */
 .main-wrapper {
-  margin-left: 260px;
   flex: 1;
+  min-width: 0;
+  padding-left: 260px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  transition: margin-left var(--duration-normal) var(--ease-standard);
+  transition: padding-left var(--duration-normal) var(--ease-standard);
+}
+
+/* Collapsed sidebar: main wrapper shrinks padding accordingly */
+body.sidebar-collapsed .main-wrapper {
+  padding-left: 64px;
 }
 
 /* Header */
@@ -240,7 +250,7 @@ body { display: flex; min-height: 100vh; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  padding: 0 16px;
   box-shadow: var(--shadow-header);
   position: sticky;
   top: 0;
@@ -259,11 +269,12 @@ body { display: flex; min-height: 100vh; }
 
 /* Main content */
 .main-content {
-  padding: 28px 24px;
-  max-width: 1280px;
-  margin: 0 auto;
+  padding: 20px 16px;
   width: 100%;
   flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 /* Cards */
@@ -511,7 +522,7 @@ body { display: flex; min-height: 100vh; }
 .form-row .form-group { flex: 1; }
 
 /* Tables */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
 .table-wrap table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .table-wrap th, .table-wrap td {
   padding: 11px 14px; text-align: left;
@@ -902,7 +913,7 @@ body.editor-off .card [data-approve]:hover { opacity: 0.4; }
   .dash-row, .inv-snap-row { grid-template-columns: 1fr !important; }
   .sidebar { transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(6, 20, 40, 0.45); }
-  .main-wrapper { margin-left: 0; }
+  .main-wrapper { padding-left: 0; }
   .main-content { padding: 16px; }
   .top-header { padding: 0 16px; }
 }

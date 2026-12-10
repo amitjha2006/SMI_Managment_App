@@ -60,6 +60,7 @@
       oninput="filterSuppliers()"
       style="padding:8px 12px; border:1px solid var(--color-border); border-radius:6px; font-size:14px;" class="search-wide" />
     <button class="btn btn-secondary btn-sm" type="button" onclick="resetSupplierFilters()" title="Clear the search box">↺ Reset</button>
+    <label class="toggle-archived"><input type="checkbox" id="sup-show-archived" onchange="loadSuppliers()"> Show archived</label>
   </div>
   <div id="sup-table"></div>
   <p id="sup-count" style="font-size:12px; color:var(--color-text-muted); margin-top:8px;"></p>
@@ -106,23 +107,22 @@
     const arrow = k => (window.UI.sortArrow ? window.UI.sortArrow(supSort, k) : "");
     const th = (k, label) => `<th onclick="setSupSort('${k}')" style="cursor:pointer; user-select:none;" title="Sort by ${label}">${label}${arrow(k)}</th>`;
     if (!sorted || !sorted.length) {
-      container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Company</th><th>Contact</th><th>GST</th><th>PAN</th><th>Bank Acc</th><th>Opening Bal</th><th>Actions</th></tr></thead><tbody><tr><td colspan='9'>No suppliers found.</td></tr></tbody></table></div>";
+      container.innerHTML = "<div class='table-wrap'><table><thead><tr><th></th><th>Name</th><th>Company</th><th>Contact</th><th>GST</th><th>PAN</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody><tr><td colspan='8'>No suppliers found.</td></tr></tbody></table></div>";
     } else {
-      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("company_name", "Company")}${th("contact_number", "Contact")}${th("gst_no", "GST")}${th("pan_no", "PAN")}${th("account_no", "Bank Acc")}${th("opening_balance", "Opening Bal")}<th>Actions</th></tr></thead><tbody>`;
+      let html = `<div class='table-wrap'><table><thead><tr><th></th>${th("name", "Name")}${th("company_name", "Company")}${th("contact_number", "Contact")}${th("gst_no", "GST")}${th("pan_no", "PAN")}${th("outstanding_balance", "Outstanding")}<th>Actions</th></tr></thead><tbody>`;
       sorted.forEach(s => {
-        const bal = (s.opening_balance != null ? s.opening_balance : (s.outstanding_balance || 0));
-        html += "<tr>" +
+        const bal = s.outstanding_balance || 0;
+        html += "<tr class='" + (s.is_active === false ? "row-archived" : "") + "'>" +
           `<td><button class="btn btn-sm btn-secondary" onclick="toggleSupDetail(${s.id}, this)" title="Show more details">+</button></td>` +
           `<td>${esc(s.name || "")}</td>` +
           `<td>${esc(s.company_name || "—")}</td>` +
           `<td>${esc(s.contact_number || "")}</td>` +
           `<td>${esc(s.gst_no || "—")}</td>` +
           `<td>${esc(s.pan_no || "—")}</td>` +
-          `<td>${esc(s.account_no || "—")}</td>` +
           `<td>${window.UI.money(bal)}</td>` +
-          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewSupplier(${s.id})">View</button><button class="btn btn-sm btn-warn" onclick="editSupplier(${s.id})">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteSupplier(${s.id})">Delete</button></span></td>` +
+          `<td><span class="row-actions"><button class="btn btn-sm btn-info" onclick="viewSupplier(${s.id})">View</button><button class="btn btn-sm btn-warn" onclick="editSupplier(${s.id})">Edit</button>${s.is_active === false ? `<button class="btn btn-sm btn-restore" onclick="restoreSupplier(${s.id})">Restore</button>` : `<button class="btn btn-sm btn-danger" onclick="archiveSupplier(${s.id})">Archive</button>`}</span></td>` +
           "</tr>";
-        html += `<tr id="sup-detail-${s.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="8">${supDetailGrid(s)}</td></tr>`;
+        html += `<tr id="sup-detail-${s.id}" style="display:none; background:#f5f8fc;"><td></td><td colspan="7">${supDetailGrid(s)}</td></tr>`;
       });
       html += "</tbody></table></div>";
       container.innerHTML = html;
@@ -137,21 +137,25 @@
   };
 
   window.filterSuppliers = function () {
+    const showArchived = document.getElementById("sup-show-archived").checked;
     const q = (document.getElementById("sup-search").value || "").trim().toLowerCase();
-    if (!q) { renderSupplierTable(allSuppliers); return; }
-    const filtered = allSuppliers.filter(s => [s.name, s.company_name, s.contact_number, s.email, s.gst_no, s.pan_no, s.address, s.account_no, s.ifsc_code]
-      .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    if (!q) { renderSupplierTable(allSuppliers.filter(s => showArchived || s.is_active !== false)); return; }
+    const filtered = allSuppliers.filter(s => {
+      if (!showArchived && s.is_active === false) return false;
+      return [s.name, s.company_name, s.contact_number, s.email, s.gst_no, s.pan_no, s.address, s.account_no, s.ifsc_code]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q));
+    });
     renderSupplierTable(filtered);
   };
 
   async function loadSuppliers() {
     try {
-      const data = await window.UI.api("/suppliers");
+      const data = await window.UI.api("/suppliers" + (document.getElementById("sup-show-archived").checked ? "?include_archived=true" : ""));
       allSuppliers = data || [];
       renderSupNameSuggestions();
       checkSupDuplicate();
       const q = document.getElementById("sup-search");
-      if (q && q.value) { window.filterSuppliers(); } else { renderSupplierTable(allSuppliers); }
+      if (q && q.value) { window.filterSuppliers(); } else { window.filterSuppliers(); }
     } catch (e) {
       console.error("Suppliers", e);
       document.getElementById("sup-table").innerHTML = "<p>Failed to load.</p>";
@@ -346,6 +350,24 @@
       msg.textContent = "Delete failed.";
       msg.style.color = "var(--color-danger)";
     }
+  };
+
+  window.archiveSupplier = async function (id) {
+    if (!confirm("Archive this supplier? Purchases against it are retained.")) return;
+    try {
+      const res = await fetch("/suppliers/" + id, { method: "DELETE" });
+      if (!res.ok) throw new Error("Archive failed");
+      loadSuppliers();
+    } catch (e) { window.UI.notify(e.message || "Archive failed", "error"); }
+  };
+
+  window.restoreSupplier = async function (id) {
+    if (!confirm("Restore this supplier?")) return;
+    try {
+      const res = await fetch("/suppliers/" + id + "/restore", { method: "POST" });
+      if (!res.ok) throw new Error("Restore failed");
+      loadSuppliers();
+    } catch (e) { window.UI.notify(e.message || "Restore failed", "error"); }
   };
 
   // Alias for the global Refresh button in the top header.

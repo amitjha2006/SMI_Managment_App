@@ -581,6 +581,12 @@
   function renderProductTable(list) {
     const rows = (list || []).map(p => {
       const sizes = activeSizes(p);
+      const edOff = window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn();
+      const disabled = edOff ? " disabled" : "";
+      const editTip = edOff ? "Switch Editor Mode on to edit this product" : "Edit product";
+      const delTip = edOff ? "Switch Editor Mode on to delete this product" : "Delete product";
+      const workflowTip = edOff ? "Switch Editor Mode on to edit workflow" : "Edit production workflow";
+      const openingTip = edOff ? "Switch Editor Mode on to set opening stock" : "Set opening stock";
       // Price varies by pack size, so show each size with its own rate instead
       // of a single number for the whole product.
       const rateList = sizes.length
@@ -600,15 +606,19 @@
           : `<span class="badge badge-warning" title="Tax invoices cannot be created for this product until a GST rate is set. Open Edit and set it.">not set</span>`,
         packaging: sizes.length ? sizes.map(ps => ps.size_name || "—").join(", ") : "—",
         stock: stockText(p.id),
-        actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editProd(${p.id})">Edit</button><button class="btn btn-sm btn-tool" onclick="editProductHelp(${p.id})" title="Free-text help/recipe kept for this product">Help</button><button class="btn btn-sm btn-opening" onclick="addOpening(${p.id})" title="Set opening packets for this product">Opening</button><button class="btn btn-sm btn-workflow" data-approve onclick="editWorkflow(${p.id})" title="Choose which production stages this product goes through">Workflow</button><button class="btn btn-sm btn-danger" onclick="deleteProd(${p.id})">Delete</button></span>`
+        actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editProd(${p.id})"${disabled} title="${editTip}">Edit</button><button class="btn btn-sm btn-tool" onclick="editProductHelp(${p.id})" title="Free-text help/recipe kept for this product">Help</button><button class="btn btn-sm btn-opening" onclick="addOpening(${p.id})"${disabled} title="${openingTip}">Opening</button><button class="btn btn-sm btn-workflow" data-approve onclick="editWorkflow(${p.id})"${disabled} title="${workflowTip}">Workflow</button><button class="btn btn-sm btn-danger" onclick="deleteProd(${p.id})"${disabled} title="${delTip}">Delete</button></span>`
       };
     });
     const container = document.getElementById("prod-table");
     if (container && window.UI.renderTable) {
-        window.UI.renderTable(container, rows, [{key:"name",label:"Product"},{key:"packaging",label:"Packaging"},{key:"category",label:"Category"},{key:"rate",label:"Rate/kg by size"},{key:"gst",label:"GST"},{key:"stock",label:"Stock (packets)"},{key:"actions",label:"Actions"}], { pageSize: 15 });
+        if (rows.length === 0) {
+            container.innerHTML = '<div class="table-wrap" style="padding:24px; text-align:center; color:var(--color-text-muted);"><p style="margin:0;">No products found.</p><p style="font-size:12px; margin-top:8px;">Products are soft-deleted (archived), not removed. Use Edit to restore an archived product, or add a new one with + Add Product.</p></div>';
+        } else {
+            window.UI.renderTable(container, rows, [{key:"name",label:"Product"},{key:"packaging",label:"Packaging"},{key:"category",label:"Category"},{key:"rate",label:"Rate/kg by size"},{key:"gst",label:"GST"},{key:"stock",label:"Stock (packets)"},{key:"actions",label:"Actions"}], { pageSize: 15 });
+        }
     }
     const count = document.getElementById("prod-count");
-    if (count) count.textContent = "Showing " + rows.length + " of " + allProducts.length + " products";
+    if (count) count.textContent = rows.length === 0 ? "No products found" : "Showing " + rows.length + " of " + allProducts.length + " products";
   }
 
   window.resetProductFilters = function () {
@@ -815,12 +825,22 @@
   };
 
   window.addOpening = function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before setting opening stock.");
+      return;
+    }
     const prod = (allProducts || []).find(p => p.id === id);
     if (!prod) { alert("Product not found."); return; }
     openOpeningModal(prod);
   };
 
   window.deleteProd = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before deleting a product.");
+      return;
+    }
     if (!confirm("Delete this product?")) return;
     try {
       // UI.api carries the auth token; a bare fetch does not and the server
@@ -942,6 +962,11 @@
   // Real editor: product fields plus a row per packaging size, because a
   // product's price is per pack size rather than a single number.
   window.editProd = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing this product.");
+      return;
+    }
     const panel = document.getElementById("size-editor");
     const msg = document.getElementById("size-msg");
     if (window.UI && window.UI.resetDraggable) {
@@ -969,11 +994,11 @@
         ? sizes.map(ps => `
           <tr>
             <td><input type="text" id="se-sn-${ps.id}" value="${escAdj(ps.size_name)}" style="width:90px;" /></td>
-            <td><div style="display:flex; align-items:center; gap:4px;"><input type="number" step="0.001" min="0" id="se-sw-${ps.id}" value="${fmtW2(ps.weight_in_kg)}" style="width:70px;" /><span style="font-size:12px; color:var(--color-text-muted); white-space:nowrap;">kg</span></div></td>
-            <td><div style="display:flex; align-items:center; gap:0;"><span class="rupee-prefix">₹</span><input type="number" step="0.01" min="0" id="se-sr-${ps.id}" value="${escAdj(ps.rate_per_kg)}" class="money-input" style="flex:1; min-width:0;" /><span style="font-size:12px; color:var(--color-text-muted); white-space:nowrap;">/kg</span></div></td>
-            <td><input type="number" step="1" min="1" id="se-sp-${ps.id}" value="${escAdj(ps.packets_per_unit == null ? 1 : ps.packets_per_unit)}" style="width:70px;" /></td>
-            <td><input type="number" step="1" min="0" id="se-st-${ps.id}" value="${escAdj(ps.threshold_packets == null ? 0 : ps.threshold_packets)}" style="width:70px;" title="Warn when stock falls to this many packets" /></td>
-            <td><input type="number" step="0.1" min="0" id="se-sw2-${ps.id}" value="${escAdj(fmtPouchG(ps.wrapper_weight_kg))}" style="width:70px;" title="Empty pouch weight in grams, counted as raw-material input on production" /></td>
+            <td><div style="display:flex; align-items:center; gap:4px;"><input type="number" step="0.001" min="0" id="se-sw-${ps.id}" ${ps.weight_in_kg != null && ps.weight_in_kg !== 0 ? `value="${fmtW2(ps.weight_in_kg)}"` : ""} placeholder="Weight kg" style="width:70px;" /><span style="font-size:12px; color:var(--color-text-muted); white-space:nowrap;">kg</span></div></td>
+            <td><div style="display:flex; align-items:center; gap:0;"><span class="rupee-prefix">₹</span><input type="number" step="0.01" min="0" id="se-sr-${ps.id}" ${ps.rate_per_kg != null && ps.rate_per_kg !== 0 ? `value="${escAdj(ps.rate_per_kg)}"` : ""} placeholder="Rate per kg" class="money-input" style="flex:1; min-width:0;" /><span style="font-size:12px; color:var(--color-text-muted); white-space:nowrap;">/kg</span></div></td>
+            <td><input type="number" step="1" min="1" id="se-sp-${ps.id}" ${ps.packets_per_unit != null && ps.packets_per_unit !== 1 ? `value="${escAdj(ps.packets_per_unit)}"` : ""} placeholder="Packets per unit" style="width:70px;" /></td>
+            <td><input type="number" step="1" min="0" id="se-st-${ps.id}" ${ps.threshold_packets != null && ps.threshold_packets !== 0 ? `value="${escAdj(ps.threshold_packets)}"` : ""} placeholder="Threshold pkts" style="width:70px;" title="Warn when stock falls to this many packets" /></td>
+            <td><input type="number" step="0.1" min="0" id="se-sw2-${ps.id}" ${ps.wrapper_weight_kg != null && ps.wrapper_weight_kg !== 0 ? `value="${escAdj(fmtPouchG(ps.wrapper_weight_kg))}"` : ""} placeholder="Pouch weight g" style="width:70px;" title="Empty pouch weight in grams, counted as raw-material input on production" /></td>
 <td><select id="se-wm-${ps.id}" style="min-width:160px;" title="Which raw material (film roll) this size is pouched from">${wrapperOptionsHtml(ps.wrapper_material_id)}</select></td>
             <td><span class="row-actions"><button class="btn btn-sm btn-primary" onclick="saveSize(${ps.id})">Save</button><button class="btn btn-sm btn-danger" onclick="removeSize(${ps.id})">Remove</button><button class="btn btn-sm btn-tool" onclick="sizeRateHistory(${ps.id})" title="Who changed this rate and when">History</button></span></td>
           </tr>`).join("")
@@ -1615,6 +1640,11 @@
   };
 
   window.editWorkflow = async function (id) {
+    if (window.App && window.App.isEditorModeOn && !window.App.isEditorModeOn()) {
+      window.UI.infoDialog("Editor Mode is off",
+        "Switch Editor Mode on (header, next to Refresh) before editing workflow.");
+      return;
+    }
     try {
       const d = await window.UI.api("/products/" + id + "/workflow");
       wfAll = d.available_stages || [];

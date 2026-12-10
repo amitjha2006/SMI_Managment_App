@@ -31,6 +31,9 @@ from backend.app.models import (
     ReturnStatus,
     SalesReturnItem,
     FinishedProductStockMovement,
+    CashCollection,
+    CashDenomination,
+    Employee,
 )
 from backend.app.schemas import SavedReportSchema
 from backend.app.core.shared import (
@@ -1459,7 +1462,7 @@ def export_custom_report(
     import csv
     import io
     output = io.StringIO()
-    writer = csv.DictWriter(output, fieldnames=report_columns)
+    writer = csv.DictWriter(output, fieldnames=report_columns, extrasaction="ignore")
     writer.writeheader()
     writer.writerows(rows)
     return PlainTextResponse(output.getvalue(), media_type="text/csv")
@@ -1796,6 +1799,107 @@ def dues_followup(db: Session = Depends(get_db)):
 
     result.sort(key=lambda r: r["max_age_days"], reverse=True)
     return result
+
+
+# Archived data report: all soft-deleted / archived records across entities.
+@router.get("/reports/archived")
+def reports_archived(
+    db: Session = Depends(get_db),
+):
+    """All archived / inactive records grouped by entity.
+
+    Document entities use is_archived=True; master entities use is_active=False.
+    Returns {by_entity: {...}, totals: {...}} suitable for a single review table
+    and CSV export.
+    """
+    def _fmt(obj, fields):
+        out = {}
+        for f in fields:
+            v = getattr(obj, f, None)
+            if hasattr(v, "isoformat"):
+                v = v.isoformat()
+            out[f] = v
+        return out
+
+    # ---- Document entities (is_archived=True) ----
+    challans = [
+        _fmt(c, ["id", "challan_number", "challan_date", "customer_id", "status", "total_price", "created_at", "archived_at", "archived_by"])
+        for c in db.query(SalesChallan).filter(SalesChallan.is_archived == True).order_by(SalesChallan.id.desc()).all()  # noqa: E712
+    ]
+    purchases = [
+        _fmt(p, ["id", "invoice_number", "invoice_date", "supplier_id", "payment_status", "total_amount", "paid_amount", "outstanding_amount", "created_at", "archived_at", "archived_by"])
+        for p in db.query(PurchaseInvoice).filter(PurchaseInvoice.is_archived == True).order_by(PurchaseInvoice.id.desc()).all()  # noqa: E712
+    ]
+    cust_payments = [
+        _fmt(p, ["id", "challan_id", "payment_date", "amount", "payment_mode", "transaction_ref", "created_at", "archived_at", "archived_by"])
+        for p in db.query(CustomerPayment).filter(CustomerPayment.is_archived == True).order_by(CustomerPayment.id.desc()).all()  # noqa: E712
+    ]
+    sup_payments = [
+        _fmt(p, ["id", "purchase_invoice_id", "payment_date", "amount", "payment_mode", "transaction_ref", "created_at", "archived_at", "archived_by"])
+        for p in db.query(SupplierPayment).filter(SupplierPayment.is_archived == True).order_by(SupplierPayment.id.desc()).all()  # noqa: E712
+    ]
+    expenses = [
+        _fmt(e, ["id", "date", "description", "category_id", "payee", "payment_mode", "amount", "status", "created_at", "archived_at", "archived_by"])
+        for e in db.query(Expense).filter(Expense.is_archived == True).order_by(Expense.id.desc()).all()  # noqa: E712
+    ]
+    production = [
+        _fmt(p, ["id", "production_number", "production_date", "product_id", "target_quantity", "status", "created_at", "archived_at", "archived_by"])
+        for p in db.query(ProductionEntry).filter(ProductionEntry.is_archived == True).order_by(ProductionEntry.id.desc()).all()  # noqa: E712
+    ]
+    returns = [
+        _fmt(r, ["id", "challan_id", "return_date", "status", "created_at", "archived_at", "archived_by"])
+        for r in db.query(SalesReturn).filter(SalesReturn.is_archived == True).order_by(SalesReturn.id.desc()).all()  # noqa: E712
+    ]
+    cash_collections = [
+        _fmt(c, ["id", "date", "amount", "mode", "collector_name", "payer_name", "notes", "created_at", "archived_at", "archived_by"])
+        for c in db.query(CashCollection).filter(CashCollection.is_archived == True).order_by(CashCollection.id.desc()).all()  # noqa: E712
+    ]
+    cash_denoms = [
+        _fmt(c, ["id", "denomination", "count", "online_amount", "date", "created_at", "archived_at", "archived_by"])
+        for c in db.query(CashDenomination).filter(CashDenomination.is_archived == True).order_by(CashDenomination.id.desc()).all()  # noqa: E712
+    ]
+    employees = [
+        _fmt(e, ["id", "name", "role", "salary", "joining_date", "contact_number", "created_at", "archived_at", "archived_by"])
+        for e in db.query(Employee).filter(Employee.is_archived == True).order_by(Employee.id.desc()).all()  # noqa: E712
+    ]
+
+    # ---- Master entities (is_active=False) ----
+    raw_materials = [
+        _fmt(m, ["id", "name", "unit", "current_stock", "threshold_stock", "watch_stock", "is_active"])
+        for m in db.query(RawMaterial).filter(RawMaterial.is_active == False).order_by(RawMaterial.id.desc()).all()  # noqa: E712
+    ]
+    customers = [
+        _fmt(c, ["id", "name", "company_name", "contact_number", "address", "city", "state", "pincode", "gstin", "is_active"])
+        for c in db.query(Customer).filter(Customer.is_active == False).order_by(Customer.id.desc()).all()  # noqa: E712
+    ]
+    suppliers = [
+        _fmt(s, ["id", "name", "contact_person", "contact_number", "address", "city", "state", "pincode", "gstin", "is_active"])
+        for s in db.query(Supplier).filter(Supplier.is_active == False).order_by(Supplier.id.desc()).all()  # noqa: E712
+    ]
+    products = [
+        _fmt(p, ["id", "name", "hsn_code", "unit", "category", "is_active"])
+        for p in db.query(Product).filter(Product.is_active == False).order_by(Product.id.desc()).all()  # noqa: E712
+    ]
+
+    by_entity = {
+        "challans": challans,
+        "purchase_invoices": purchases,
+        "customer_payments": cust_payments,
+        "supplier_payments": sup_payments,
+        "expenses": expenses,
+        "production_entries": production,
+        "sales_returns": returns,
+        "cash_collections": cash_collections,
+        "cash_denominations": cash_denoms,
+        "employees": employees,
+        "raw_materials": raw_materials,
+        "customers": customers,
+        "suppliers": suppliers,
+        "products": products,
+    }
+    totals = {k: len(v) for k, v in by_entity.items()}
+    totals["grand_total"] = sum(totals.values())
+    return {"by_entity": by_entity, "totals": totals}
 
 
 @router.get("/expenses/history")

@@ -20,8 +20,11 @@ router = APIRouter()
 
 
 @router.get("/raw-materials", response_model=list[RawMaterialSchema])
-def list_raw_materials(db: Session = Depends(get_db)):
-    return db.query(RawMaterial).filter(RawMaterial.is_active == True).order_by(RawMaterial.name).all()  # noqa: E712
+def list_raw_materials(db: Session = Depends(get_db), include_archived: bool = False):
+    q = db.query(RawMaterial)
+    if not include_archived:
+        q = q.filter(RawMaterial.is_active == True)  # noqa: E712
+    return q.order_by(RawMaterial.name).all()
 
 
 @router.post("/raw-materials", response_model=RawMaterialSchema)

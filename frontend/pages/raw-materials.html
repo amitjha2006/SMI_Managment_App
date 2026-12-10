@@ -59,6 +59,7 @@
       oninput="filterRaw()"
       style="padding:8px 12px; border:1px solid var(--color-border); border-radius:6px; font-size:14px;" class="search-wide" />
     <button class="btn btn-secondary btn-sm" type="button" onclick="resetRawFilters()" title="Clear the search box">↺ Reset</button>
+    <label class="toggle-archived"><input type="checkbox" id="raw-show-archived" onchange="loadRaw()"> Show archived</label>
   </div>
   <div id="raw-table"></div>
   <p id="raw-count" style="font-size:12px; color:var(--color-text-muted); margin-top:8px;"></p>
@@ -241,11 +242,12 @@
       threshold: fmtQty2(r.threshold_stock),
       rate: window.UI.money(r.purchase_rate),
       watch: `<input type="checkbox"${r.watch_stock !== false ? " checked" : ""}${edOff ? " disabled" : ""} onclick="toggleRawWatch(${r.id}, this.checked)" title="${edOff ? "Switch Editor Mode on to change Watch" : "Watch low-stock alerts for this material"}" />`,
-      actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editRaw(${r.id})">Edit</button> <button class="btn btn-sm btn-danger-outline" onclick="deleteRaw(${r.id})">Remove</button></span>`
+      _archived: r.is_active === false,
+      actions: `<span class="row-actions"><button class="btn btn-sm btn-warn" onclick="editRaw(${r.id})">Edit</button>${r.is_active === false ? ` <button class="btn btn-sm btn-restore" onclick="restoreRaw(${r.id})">Restore</button>` : ` <button class="btn btn-sm btn-danger-outline" onclick="deleteRaw(${r.id})">Archive</button>`}</span>`
     }));
     const container = document.getElementById("raw-table");
     if (container && window.UI.renderTable) {
-      window.UI.renderTable(container, rows, [{key:"material",label:"Material"},{key:"category",label:"Category"},{key:"stock",label:"Stock"},{key:"unit",label:"Unit"},{key:"threshold",label:"Threshold"},{key:"rate",label:"Rate (₹)"},{key:"watch",label:"Watch"},{key:"actions",label:"Actions"}], { pageSize: 15 });
+      window.UI.renderTable(container, rows, [{key:"material",label:"Material"},{key:"category",label:"Category"},{key:"stock",label:"Stock"},{key:"unit",label:"Unit"},{key:"threshold",label:"Threshold"},{key:"rate",label:"Rate (₹)"},{key:"watch",label:"Watch"},{key:"actions",label:"Actions"}], { pageSize: 15, rowClass: (r) => (r._archived ? "row-archived" : "") });
     }
     const count = document.getElementById("raw-count");
     if (count) count.textContent = "Showing " + rows.length + " of " + allRaw.length + " materials";
@@ -257,21 +259,25 @@
   };
 
   window.filterRaw = function () {
+    const showArchived = document.getElementById("raw-show-archived").checked;
     const q = (document.getElementById("raw-search").value || "").trim().toLowerCase();
-    if (!q) { renderRawTable(allRaw); return; }
-    const filtered = allRaw.filter(r => [r.name, r.category_name, r.unit, r.material_id]
-      .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q)));
+    if (!q) { renderRawTable(allRaw.filter(r => showArchived || r.is_active !== false)); return; }
+    const filtered = allRaw.filter(r => {
+      if (!showArchived && r.is_active === false) return false;
+      return [r.name, r.category_name, r.unit, r.material_id]
+        .map(v => String(v == null ? "" : v).toLowerCase()).some(v => v.includes(q));
+    });
     renderRawTable(filtered);
   };
 
   async function loadRaw() {
     try {
-      const data = await window.UI.api("/raw-materials");
+      const data = await window.UI.api("/raw-materials" + (document.getElementById("raw-show-archived").checked ? "?include_archived=true" : ""));
       allRaw = data || [];
       renderRawNameSuggestions();
       checkRawDuplicate();
       const q = document.getElementById("raw-search");
-      if (q && q.value) { window.filterRaw(); } else { renderRawTable(allRaw); }
+      if (q && q.value) { window.filterRaw(); } else { window.filterRaw(); }
     } catch (e) { console.error("Raw", e); document.getElementById("raw-table").innerHTML = "<p>Failed to load.</p>"; }
   }
 
@@ -478,6 +484,15 @@
         msg.style.color = "var(--color-danger)";
       }
     }
+  };
+
+  window.restoreRaw = async function (id) {
+    if (!confirm("Restore this raw material?")) return;
+    try {
+      const res = await fetch("/raw-materials/" + id + "/restore", { method: "POST" });
+      if (!res.ok) throw new Error("Restore failed");
+      loadRaw();
+    } catch (e) { window.UI.notify(e.message || "Restore failed", "error"); }
   };
 
   // Adjustment-reason history: first entry is typed by hand, later

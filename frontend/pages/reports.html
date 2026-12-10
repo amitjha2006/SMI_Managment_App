@@ -24,6 +24,8 @@
       </div>
       <div class="form-group"><label id="sysrep-entity-label">Filter</label><select id="sysrep-entity" style="min-width:200px;"><option value="">All</option></select></div>
       <div class="form-group" style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <div style="flex:1; min-width:180px;"><label style="font-size:12px; display:block; margin-bottom:2px;">Search results</label><input id="sysrep-search" type="search" placeholder="Search results…" oninput="filterReportTable('sysrep-result', this.value)" style="width:100%;" /></div>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sysrep-search').value=''; filterReportTable('sysrep-result','')">↺ Reset</button>
         <button class="btn btn-primary btn-sm" onclick="runSysReport()">Run</button>
         <button class="btn btn-secondary btn-sm" onclick="resetSysReport()">Reset</button>
         <button class="btn btn-export btn-sm" onclick="downloadSysReport('xlsx')">Export Excel</button>
@@ -67,6 +69,8 @@
       </div>
     </div>
     <div class="form-group"><button class="btn btn-primary btn-sm" onclick="runCustomReport()">Run</button></div>
+    <div class="form-group" style="flex:1; min-width:180px;"><label style="font-size:12px; display:block; margin-bottom:2px;">Search results</label><input id="cr-search" type="search" placeholder="Search results…" oninput="filterReportTable('cr-result', this.value)" style="width:100%;" /></div>
+    <div class="form-group"><button class="btn btn-secondary btn-sm" onclick="document.getElementById('cr-search').value=''; filterReportTable('cr-result','')">↺ Reset</button></div>
     <div class="form-group"><button class="btn btn-secondary btn-sm" onclick="resetCustomReportDates()">Reset Dates</button></div>
   </div>
   <div class="no-print" style="margin-top:10px;">
@@ -207,6 +211,18 @@
   }
   window.renderColumnPicker = renderColumnPicker;
 
+  // Client-side search filter for any rendered report table. Hides rows whose
+  // visible text does not contain the search term (case-insensitive). Empty
+  // search shows all rows. Called from sysrep-search, cr-search inputs.
+  window.filterReportTable = function (containerId, search) {
+    const q = (search || "").trim().toLowerCase();
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    box.querySelectorAll("table tbody tr").forEach(tr => {
+      tr.style.display = !q || tr.innerText.toLowerCase().includes(q) ? "" : "none";
+    });
+  };
+
   window.resetCustomReportDates = function () {
     document.getElementById("cr-from").value = "";
     document.getElementById("cr-to").value = "";
@@ -220,6 +236,7 @@
 
   window.resetSysReport = function () {
     sysReportKey = null;
+    document.getElementById("sysrep-search").value = "";
     document.querySelectorAll("#sysrep-btns button").forEach(b => {
       b.classList.remove("btn-primary");
       b.classList.add("btn-secondary");
@@ -301,6 +318,7 @@
     box.innerHTML = "<p style='color:var(--color-text-muted);'>Loading…</p>";
     try {
       const d = await window.UI.api("/reports/custom?" + params.toString());
+      document.getElementById("cr-search").value = "";
       if (!d.rows.length) {
         box.innerHTML = "<p style='color:var(--color-text-muted);'>No rows for this selection.</p>";
         count.textContent = "";
@@ -382,6 +400,9 @@
     production_output: { title: "Production Output", source: "production",
       columns: ["date", "number", "product", "packaging", "packets", "packets_weight", "target_kg", "gross_weight", "status"],
       entity: { field: "product", label: "Product", list: "products" } },
+    archived_data: { title: "Archived Data Report", source: "archived",
+      columns: [], entity: { field: "entity", label: "Entity", list: null },
+      hideDates: true },
   };
   let sysReportKey = null;
   const sysLists = {};
@@ -415,7 +436,8 @@
     document.getElementById("sysrep-entity-label").textContent = preset.entity.label;
     const sel = document.getElementById("sysrep-entity");
     sel.innerHTML = `<option value="">All ${preset.entity.label}s</option>`;
-    (await sysEntityNames(preset.entity.list)).forEach(n => {
+    const names = preset.list ? (await sysEntityNames(preset.list)) : Object.keys(ARCHIVE_LABELS);
+    names.forEach(n => {
       const o = document.createElement("option");
       o.value = n;
       o.textContent = n;
@@ -443,12 +465,21 @@
       document.getElementById("sysrep-count").textContent = "Pick a report above first.";
       return;
     }
+    const preset = SYS_REPORTS[sysReportKey];
     const box = document.getElementById("sysrep-result");
     const count = document.getElementById("sysrep-count");
-    const { preset, params } = sysReportParams();
+    // Archived Data Report uses its own endpoint, not /reports/custom.
+    if (preset.source === "archived") {
+      document.getElementById("sysrep-search").value = "";
+      await window.runArchivedReport(document.getElementById("sysrep-entity").value || null, "sysrep-result");
+      return;
+    }
+    box.innerHTML = "<p style='color:var(--color-text-muted);'>Loading…</p>";
+    const params = sysReportParams().params;
     box.innerHTML = "<p style='color:var(--color-text-muted);'>Loading…</p>";
     try {
       const d = await window.UI.api("/reports/custom?" + params.toString());
+      document.getElementById("sysrep-search").value = "";
       if (!d.rows.length) {
         box.innerHTML = "<p style='color:var(--color-text-muted);'>No rows for this selection.</p>";
         count.textContent = "";
@@ -494,12 +525,143 @@
       document.getElementById("sysrep-count").textContent = "Pick a report above first.";
       return;
     }
+    const preset = SYS_REPORTS[sysReportKey];
+    if (preset.source === "archived") {
+      await window.downloadArchivedReport(fmt);
+      return;
+    }
     fmt = fmt || "xlsx";
-    const { preset, params } = sysReportParams();
+    const params = sysReportParams().params;
     params.set("format", fmt);
     try {
       await window.UI.download("/reports/custom/export?" + params.toString(),
         `system_${sysReportKey}_report.${fmt === "pdf" ? "pdf" : "xlsx"}`);
+    } catch (e) {
+      window.UI.notify(e.message || "Export failed", "error");
+    }
+  };
+
+  // ---- Archived Data Report ----
+  const ARCHIVE_LABELS = {
+    challans: "Challans",
+    purchase_invoices: "Purchase Invoices",
+    customer_payments: "Customer Payments",
+    supplier_payments: "Supplier Payments",
+    expenses: "Expenses",
+    production_entries: "Production Entries",
+    sales_returns: "Sales Returns",
+    cash_collections: "Cash Collections",
+    cash_denominations: "Cash Denominations",
+    employees: "Employees",
+    raw_materials: "Raw Materials",
+    customers: "Customers",
+    suppliers: "Suppliers",
+    products: "Products",
+  };
+
+  window.runArchivedReport = async function (entityFilter, targetId) {
+    const count = document.getElementById(targetId ? targetId.replace("-result","-count") : "archived-count");
+    const box = document.getElementById(targetId || "archived-result");
+    const xlsxBtn = document.getElementById("archived-export-xlsx");
+    const pdfBtn = document.getElementById("archived-export-pdf");
+    if (count) count.textContent = "";
+    if (xlsxBtn) xlsxBtn.style.display = "none";
+    if (pdfBtn) pdfBtn.style.display = "none";
+    try {
+      const d = await window.UI.api("/reports/archived");
+      window._archivedByEntity = d.by_entity || {};
+      const totals = d.totals || {};
+      const searchEl = document.getElementById("archived-search");
+      if (searchEl) searchEl.value = "";
+      renderArchived("", entityFilter, targetId);
+      const byEntity = entityFilter ? { [entityFilter]: (window._archivedByEntity || {})[entityFilter] } : (window._archivedByEntity || {});
+      const grandRows = Object.values(byEntity).reduce((s, rows) => s + (rows || []).length, 0);
+      if (!grandRows) { if (count) count.textContent = ""; return; }
+      if (xlsxBtn) xlsxBtn.style.display = "inline-block";
+      if (pdfBtn) pdfBtn.style.display = "inline-block";
+      const totBits = Object.entries(totals).filter(([k]) => k !== "grand_total").map(([k, v]) => `${ARCHIVE_LABELS[k] || k}: ${v}`).join(" · ");
+      if (count) count.textContent = `Archived data — ${grandRows} total rows · ${totBits} · grand total: ${totals.grand_total || 0}`;
+    } catch (e) {
+      box.innerHTML = `<p style="color:var(--color-danger);">Failed: ${escRep(e.message || e)}</p>`;
+      if (count) count.textContent = "";
+    }
+  };
+
+  window.renderArchived = function (search, entityFilter, targetId) {
+    const box = document.getElementById(targetId || "archived-result");
+    const byEntity = window._archivedByEntity || {};
+    const q = (search || "").trim().toLowerCase();
+    let html = "";
+    let shown = 0;
+    for (const [key, rows] of Object.entries(byEntity)) {
+      if (entityFilter && key !== entityFilter) continue;
+      let list = rows || [];
+      if (q) list = list.filter(r => Object.values(r).some(v => String(v == null ? "" : v).toLowerCase().includes(q)));
+      if (!list.length) continue;
+      shown += list.length;
+      html += `<div style="margin-bottom:16px;"><h3 style="font-size:15px;margin:0 0 6px;">${ARCHIVE_LABELS[key] || key} <span style="font-size:12px;font-weight:normal;color:var(--color-text-muted);">(${list.length})</span></h3>`;
+      const cols = Object.keys(list[0]);
+      html += `<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr>`;
+      for (const c of cols) {
+        html += `<th style="text-align:left;padding:4px 6px;border-bottom:1px solid #ddd;background:#f5f5f5;">${escRep(c)}</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+      for (const r of list) {
+        html += `<tr>`;
+        for (const c of cols) {
+          let v = r[c];
+          if (v == null) v = "";
+          if (typeof v === "string" && v.length > 60) v = v.slice(0, 60) + "…";
+          html += `<td style="padding:3px 6px;border-bottom:1px solid #eee;max-width:200px;white-space:pre-wrap;word-break:break-word;vertical-align:top;">${escRep(v)}</td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table></div>`;
+    }
+    if (!shown) {
+      box.innerHTML = q ? "<p style='color:var(--color-text-muted);'>No archived records match your search.</p>" : "<p style='color:var(--color-text-muted);'>No archived data found.</p>";
+      return;
+    }
+    box.innerHTML = html;
+  };
+
+  window.downloadArchivedReport = async function (fmt) {
+    fmt = fmt || "csv";
+    try {
+      // Build CSV client-side from /reports/archived JSON (no server export endpoint for archived).
+      // CSV opens in Excel, so .xlsx works too. PDF can't be generated client-side without jsPDF;
+      // fall back to CSV for pdf as well (data is still usable).
+      const d = await window.UI.api("/reports/archived");
+      const byEntity = d.by_entity || {};
+      let csv = "entity,";
+      const allCols = new Set();
+      for (const rows of Object.values(byEntity)) {
+        for (const r of rows || []) {
+          for (const k of Object.keys(r)) allCols.add(k);
+        }
+      }
+      const cols = [...allCols];
+      csv += cols.join(",") + "\n";
+      for (const [key, rows] of Object.entries(byEntity)) {
+        for (const r of rows || []) {
+          csv += escRep(key) + ",";
+          csv += cols.map(c => {
+            let v = r[c];
+            if (v == null) v = "";
+            v = String(v);
+            if (v.includes(",") || v.includes('"') || v.includes("\n")) {
+              v = '"' + v.replace(/"/g, '""') + '"';
+            }
+            return v;
+          }).join(",") + "\n";
+        }
+      }
+      const ext = fmt === "xlsx" ? "xlsx" : "csv";
+      const blob = new Blob([csv], { type: "text/csv" });
+      await window.UI.downloadBlob(
+        blob,
+        `archived_data_report_${new Date().toISOString().slice(0, 10)}.${ext}`
+      );
     } catch (e) {
       window.UI.notify(e.message || "Export failed", "error");
     }

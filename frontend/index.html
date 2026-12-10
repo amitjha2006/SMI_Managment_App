@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="page-title">Shresth Masala Industry — Management System</title>
-  <link rel="stylesheet" href="/frontend/css/style.css?v=13" />
+  <link rel="stylesheet" href="/frontend/css/style.css?v=17" />
   <link rel="icon" href="/frontend/assets/favicon.png" type="image/png" />
   <script>
     // Theme before first paint: applying after CSS loads would flash the
@@ -125,12 +125,14 @@
     <header class="top-header" id="top-header">
       <div class="header-left">
         <button class="btn-icon" id="menu-toggle" aria-label="Toggle menu" title="Toggle menu">&#9776;</button>
-        <h1 id="page-title">Dashboard</h1>
+        <h1 id="page-title" style="cursor:pointer;" title="Go to Dashboard" onclick="window.location.hash='#/dashboard'">Dashboard</h1>
         <button class="btn btn-secondary btn-sm" id="refresh-page" type="button"
                 title="Reload this page's data" aria-label="Refresh this page">⟳ Refresh</button>
         <button class="btn btn-sm editor-toggle" id="editor-toggle" type="button"
                 title="Editor Mode must be on before anything can be edited or deleted"
                 aria-pressed="false">🔒 Editor Mode: OFF</button>
+        <button class="btn btn-sm btn-secondary" id="errors-btn" type="button"
+                title="Captured JS / API errors (manual testing aid)" aria-label="View captured errors">⚠ Errors <span id="errors-badge" class="badge" style="display:none;margin-left:4px;font-size:10px;padding:1px 5px;border-radius:3px;"></span></button>
         <button class="btn btn-secondary btn-sm" id="theme-toggle" type="button"
                 title="Switch between light and dark theme" aria-label="Toggle theme"
                 onclick="window.App && window.App.toggleTheme()">🌙 Dark</button>
@@ -162,6 +164,7 @@
   <script src="/frontend/js/components.js?v=20"></script>
   <script src="/frontend/js/auth.js?v=5"></script>
   <script src="/frontend/js/app.js?v=8"></script>
+  <script src="/frontend/js/errors.js?v=1"></script>
   <script>
     // Fetch app environment and update title/badge for test mode
     fetch("/app/env")
@@ -197,6 +200,9 @@
         av.textContent = "v" + data.version;
       }
     }).catch(() => {}); // Silent fail - not critical
+
+    // Start error capture for manual testing
+    window.Errors.install();
   </script>
 </body>
 </html>

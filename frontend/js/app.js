@@ -121,6 +121,11 @@ window.App = (function () {
       const user = window.Auth ? window.Auth.getUser() : null;
       if (res && res.access_token) window.Auth.saveSession(res.access_token, user);
       applyEditorMode(next);
+      // Re-render the current page so Edit/Delete buttons re-evaluate their
+      // disabled state against the new editor mode. Buttons are stamped with
+      // `disabled` at render time, so a toggle alone leaves them stale until
+      // a refresh; this makes the switch take effect immediately.
+      try { refreshCurrentPage(); } catch (e) {}
       if (window.UI) {
         window.UI.notify(
           next ? "Editor Mode ON - editing and deleting are enabled."

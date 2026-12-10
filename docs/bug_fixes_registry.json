@@ -286,5 +286,15 @@
       "frontend/pages/production.html"
     ],
     "test_file": ""
+  },
+  "BUG-040": {
+    "title": "Edit button stays disabled until refresh after switching Editor Mode on",
+    "description": "toggleEditorMode() switched the server-side editor claim and updated the body class but did not re-render the current page. Edit/Delete buttons are stamped with `disabled` at render time based on editor mode, so they stayed disabled until a manual refresh. Added try { refreshCurrentPage(); } catch (e) {} after applyEditorMode(next) so buttons re-evaluate their disabled state immediately. Verified syntax via node --check, deployed to both installed copies, app running HTTP 200.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-040",
+    "files": [
+      "frontend/js/app.js"
+    ],
+    "test_file": ""
   }
 }

@@ -265,5 +265,26 @@
       "frontend/tests/e2e/test_return_flow.py"
     ],
     "test_file": "frontend/tests/e2e/test_return_flow.py"
+  },
+  "BUG-038": {
+    "title": "Users page empty - JS parse error in renderUserTable arrow block",
+    "description": "renderUserTable() arrow block in frontend/pages/users.html missing closing brace caused loadUsers() to never run, showing empty user table / \"Failed to load.\". Backend GET /users returned 7 users fine. One structural fix: add missing } before closing .map(. Verified syntax via node --check, deployed to both installed copies, user screenshot confirmed all 7 users visible.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-038",
+    "files": [
+      "frontend/pages/users.html"
+    ],
+    "test_file": ""
+  },
+  "BUG-039": {
+    "title": "Production page product auto-pick never fires - related_product_id NULL",
+    "description": "All 76 raw materials had NULL related_product_id, so autoPickProductFromMaterial() returned early and never auto-filled the Product field when a raw material was selected. Data backfill via scripts/fix_production_mapping.py (dry-run by default, --apply requires --backup, refuses repo live DB). Applied to deployed DB at D:\\ShresthMasala-Laptop-20261210\\data\\masala_factory.db: 13 materials updated, backup kept. Auto-pick verified live: Turmeric material auto-filled Product to Turmeric Powder.",
+    "status": "approved",
+    "approved_commit": "APPROVED: BUG-039",
+    "files": [
+      "scripts/fix_production_mapping.py",
+      "frontend/pages/production.html"
+    ],
+    "test_file": ""
   }
 }

@@ -1058,18 +1058,24 @@ window.addEventListener("DOMContentLoaded", async () => {
   const gate = window.App.whenAuthReady();
   let released = false;
   const release = () => { if (!released) { released = true; window.App.signalAuthReady(); } };
-  const timer = setTimeout(release, AUTH_GATE_MS);
-  try {
-    if (window.Auth && window.Auth.whenReady) {
-      await Promise.race([window.Auth.whenReady(), gate]);
-    } else {
-      // auth.js absent: nothing will ever signal, so fall straight through.
-      release();
+  // No stored token → nothing to validate → show login immediately.
+  // Only wait (bounded by AUTH_GATE_MS) when a stored token needs checking.
+  if (!window.Auth || !window.Auth.getToken()) {
+    release();
+  } else {
+    const timer = setTimeout(release, AUTH_GATE_MS);
+    try {
+      if (window.Auth && window.Auth.whenReady) {
+        await Promise.race([window.Auth.whenReady(), gate]);
+      } else {
+        // auth.js absent: nothing will ever signal, so fall straight through.
+        release();
+      }
+    } catch (e) {
+      console.warn("auth gate failed, continuing", e);
+    } finally {
+      clearTimeout(timer);
     }
-  } catch (e) {
-    console.warn("auth gate failed, continuing", e);
-  } finally {
-    clearTimeout(timer);
   }
   release();
   window.App.init();

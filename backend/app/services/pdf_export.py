@@ -500,10 +500,7 @@ def render_invoice_pdf(inv: dict) -> bytes:
     cust_name = str(inv.get("cust_company_name") or inv.get("customer_name") or "")
     if inv.get("is_archived"):
         cust_name += " (Archived)"
-    story.append(Paragraph(
-        _esc(cust_name),
-        cust_name,
-    ))
+    story.append(Paragraph(_esc(cust_name), sub))
     for line in (
         inv.get("cust_address"),
         ("GSTIN: " + inv["cust_gst_no"]) if inv.get("cust_gst_no") else "",

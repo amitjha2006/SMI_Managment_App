@@ -35,7 +35,7 @@ and replace everything **except** the `data` folder.
 
 ## 2. Run from source (developers)
 
-Requirements: **Python 3.12+** installed.
+Requirements: **Python 3.10+** installed.
 
 ```powershell
 cd C:\Shresth_Masala_Application

@@ -327,6 +327,8 @@ def create_invoice_from_challan(challan_id: int, request: Request, db: Session =
         sgst=D("0"),
         igst=D("0"),
         grand_total=D("0"),
+        footer_id=ch.footer_id,
+        company_terms=ch.company_terms,
     )
     db.add(inv)
     db.flush()
@@ -949,7 +951,6 @@ def create_sales_invoice(payload: dict, request: Request, db: Session = Depends(
     from backend.app.services.document_sequence import next_invoice_number
     invoice_number = next_invoice_number(db)
     
-    # Calculate totals from challan with GST extraction
     inv = SalesInvoice(
         invoice_number=invoice_number,
         invoice_date=_ist_wall(),
@@ -963,7 +964,6 @@ def create_sales_invoice(payload: dict, request: Request, db: Session = Depends(
         cgst=D("0"),
         sgst=D("0"),
         igst=D("0"),
-        grand_total=D("0"),
     )
     db.add(inv)
     db.flush()
@@ -1056,6 +1056,26 @@ def get_sales_invoice(inv_id: int, db: Session = Depends(get_db)):
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
     return _invoice_to_dict(inv, db)
+
+
+@router.put("/invoices/{inv_id}/company-header")
+def update_invoice_company_header(inv_id: int, payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Edit the invoice's own company header so it can differ from the challan.
+
+    Requires Editor Mode (PUT). Fields mirror the company profile: name,
+    address, GSTIN, phone, email, terms. Blank fields fall back to the live
+    company profile at print time.
+    """
+    inv = db.query(SalesInvoice).filter(SalesInvoice.id == inv_id).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    for field in ("company_name", "company_address", "company_gstin", "company_phone", "company_email", "company_terms"):
+        if field in payload:
+            setattr(inv, field, (payload.get(field) or "").strip() or None)
+    _audit(db, request, "sales", "invoice_header_update", record=inv, record_type="sales_invoice",
+           new_values={f: getattr(inv, f) for f in ("company_name", "company_gstin")})
+    db.commit()
+    return {"status": "updated", "id": inv.id}
 
 
 def search_all(db, q: str = "", include_payments: bool = True, include_expenses: bool = True) -> dict:
@@ -2601,8 +2621,16 @@ def _invoice_to_dict(inv: SalesInvoice, db: Session = None) -> dict:
         "grand_total": float(inv.grand_total or 0),
         "total_in_words": amount_in_words(inv.grand_total or 0),
         "company_terms": inv.company_terms or company.get("terms", ""),
-        "is_archived": bool(inv.is_archived),
+        "footer_body": _invoice_footer_body(db, inv),
     }
+
+
+def _invoice_footer_body(db, inv) -> str:
+    """The chosen print footer's body for this invoice, frozen at creation."""
+    if db is None or not inv.footer_id:
+        return ""
+    f = db.query(PrintFooter).filter(PrintFooter.id == inv.footer_id).first()
+    return f.body or "" if f else ""
 
 
 @router.post("/invoices/{inv_id}/email")
@@ -2630,7 +2658,8 @@ def send_invoice_email(inv_id: int, payload: dict, request: Request, db: Session
         if "@" not in addr or "." not in addr.split("@")[-1]:
             raise HTTPException(status_code=400, detail=f"Bad email address: {addr}")
 
-    pdf_bytes = render_invoice_pdf(_invoice_to_dict(inv, db))
+    inv_dict = _invoice_to_dict(inv, db)
+    pdf_bytes = render_invoice_pdf(inv_dict, logo_path=inv_dict.get("logo_path"))
 
     from backend.app.models import ApplicationSetting
     from email.mime.application import MIMEApplication
@@ -2678,7 +2707,8 @@ def download_invoice_pdf(inv_id: int, db: Session = Depends(get_db)):
     inv = db.query(SalesInvoice).filter(SalesInvoice.id == inv_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    pdf_bytes = render_invoice_pdf(_invoice_to_dict(inv, db))
+    inv_dict = _invoice_to_dict(inv, db)
+    pdf_bytes = render_invoice_pdf(inv_dict, logo_path=inv_dict.get("logo_path"))
     import io
     from fastapi.responses import StreamingResponse
     return StreamingResponse(

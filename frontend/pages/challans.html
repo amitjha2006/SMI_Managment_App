@@ -1339,7 +1339,7 @@
     el.innerHTML = `
       <div class="cp-sheet">
         <div class="cp-head">
-          <img src="/frontend/assets/logo.png?v=4" alt="" />
+          <img src="/settings/company/logo" alt="" />
           ${head}
         </div>
 
@@ -1566,8 +1566,13 @@
 
     const coLines = [
       d.company_address,
+      d.company_manufacturing_unit || "",
       d.company_phone ? "Phone: " + d.company_phone : "",
       d.company_email,
+      d.company_website || "",
+      d.company_gstin ? "GSTIN: " + d.company_gstin : "",
+      d.company_fssai_license ? "FSSAI: " + d.company_fssai_license : "",
+      d.company_msme_udayam ? "MSME: " + d.company_msme_udayam : "",
     ].filter(Boolean).map(l => `<div class="ip-line">${escP(l)}</div>`).join("");
 
     const custName = d.cust_company_name || d.customer_name || "";
@@ -1625,7 +1630,7 @@
     el.innerHTML = `
       <div class="ip-sheet">
         <div class="ip-head">
-          <img src="/frontend/assets/logo.png?v=4" alt="" />
+          <img src="/settings/company/logo" alt="" />
           <div class="ip-co">
             <h1>${escP(d.company_name || "")}</h1>
             ${coLines}
@@ -1688,12 +1693,67 @@
         </div>
 
         ${d.company_terms ? `<div class="ip-terms">${escP(d.company_terms)}</div>` : ""}
+
+        <div style="margin-top:14px; border-top:1px solid #ccc; padding-top:8px;">
+          <button class="btn btn-sm" type="button" onclick="toggleInvHeaderEdit(${invoiceId})">Edit company header</button>
+          <div id="inv-header-edit-${invoiceId}" style="display:none; margin-top:8px;">
+            <div class="form-row" style="gap:8px;">
+              <div class="form-group" style="flex:1;"><label>Company name</label><input id="inh-name-${invoiceId}" value="${escP(d.company_name || "")}" /></div>
+              <div class="form-group" style="flex:1;"><label>Address</label><input id="inh-addr-${invoiceId}" value="${escP(d.company_address || "")}" /></div>
+            </div>
+            <div class="form-row" style="gap:8px; margin-top:6px;">
+              <div class="form-group" style="flex:1;"><label>GSTIN</label><input id="inh-gstin-${invoiceId}" value="${escP(d.company_gstin || "")}" /></div>
+              <div class="form-group" style="flex:1;"><label>Phone</label><input id="inh-phone-${invoiceId}" value="${escP(d.company_phone || "")}" /></div>
+              <div class="form-group" style="flex:1;"><label>Email</label><input id="inh-email-${invoiceId}" value="${escP(d.company_email || "")}" /></div>
+            </div>
+            <div class="form-group" style="margin-top:6px;"><label>Terms &amp; conditions</label><textarea id="inh-terms-${invoiceId}" rows="2">${escP(d.company_terms || "")}</textarea></div>
+            <div style="margin-top:6px;">
+              <button class="btn btn-primary btn-sm" type="button" onclick="saveInvHeader(${invoiceId})">Save header</button>
+              <button class="btn btn-sm" type="button" onclick="toggleInvHeaderEdit(${invoiceId})">Cancel</button>
+              <span id="inv-header-msg-${invoiceId}" style="font-size:12px; color:var(--color-text-muted); margin-left:8px;"></span>
+            </div>
+          </div>
+        </div>
       </div>`;
     // Suppress browser print header showing "Challans" (page title) at top right.
     const prevTitle = document.title;
     document.title = "Tax Invoice";
     printOnly("printing-invoice");
     document.title = prevTitle;
+  };
+
+  window.toggleInvHeaderEdit = function (invoiceId) {
+    const el = document.getElementById("inv-header-edit-" + invoiceId);
+    if (!el) return;
+    el.style.display = el.style.display === "none" ? "" : "none";
+    document.getElementById("inv-header-msg-" + invoiceId).textContent = "";
+  };
+
+  window.saveInvHeader = async function (invoiceId) {
+    const msg = document.getElementById("inv-header-msg-" + invoiceId);
+    const body = {
+      company_name: document.getElementById("inh-name-" + invoiceId).value,
+      company_address: document.getElementById("inh-addr-" + invoiceId).value,
+      company_gstin: document.getElementById("inh-gstin-" + invoiceId).value,
+      company_phone: document.getElementById("inh-phone-" + invoiceId).value,
+      company_email: document.getElementById("inh-email-" + invoiceId).value,
+      company_terms: document.getElementById("inh-terms-" + invoiceId).value,
+    };
+    try {
+      const res = await fetch("/invoices/" + invoiceId + "/company-header", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(window.Auth && window.Auth.authHeaders ? window.Auth.authHeaders() : {}) },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data && data.detail) || "Failed to save header");
+      msg.style.color = "var(--color-success)";
+      msg.textContent = "Header saved. It will differ from the challan header.";
+      toggleInvHeaderEdit(invoiceId);
+    } catch (e) {
+      msg.style.color = "var(--color-danger)";
+      msg.textContent = e.message || "Could not save header";
+    }
   };
 
   window.setChallanStatus = async function (id, status) {

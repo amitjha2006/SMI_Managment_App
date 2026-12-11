@@ -6,7 +6,7 @@ anywhere in this setup:
 
 | What | Free choice | Why |
 |---|---|---|
-| Language | Python 3.12+ (python.org) | open source |
+| Language | Python 3.10+ (python.org) | open source |
 | Database | SQLite (built into Python) | public domain, single file |
 | Server/UI | FastAPI + pywebview/WebView2 | MIT/BSD; WebView2 Runtime is a free Microsoft download |
 | Read the database | DB Browser for SQLite (sqlitebrowser.org) | free, open source |
@@ -28,7 +28,7 @@ anywhere in this setup:
    to the new laptop, e.g. `C:\ShresthMasala-Laptop\`. Keep all files
    together — `run-server.bat` only works inside this folder.
 2. **Install Python.** From https://www.python.org/downloads/ get
-   **Python 3.12 or newer**, and on the first installer screen tick
+   **Python 3.10 or newer**, and on the first installer screen tick
    **“Add python.exe to PATH”**. Verify: open a terminal and run
    `python --version`.
 3. **Install the app's libraries** (one time, needs internet):

@@ -1,8 +1,11 @@
 """Settings, backup, system info routes"""
 import json
-from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
+import shutil
 from datetime import datetime
+from pathlib import Path
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
@@ -23,6 +26,19 @@ from backend.app.core.shared import (
     _send_scheduled_report,
     _set_setting,
 )
+
+_LOGO_DIR = settings.DATA_DIR / "logos"
+_LOGO_DIR.mkdir(parents=True, exist_ok=True)
+_LOGO_NAMES = ("company_logo.png", "company_logo.jpg", "company_logo.jpeg", "company_logo.webp")
+
+
+def _stored_logo_path() -> str | None:
+    """Return a saved logo file next to the database, if any."""
+    for name in _LOGO_NAMES:
+        cand = _LOGO_DIR / name
+        if cand.is_file():
+            return str(cand)
+    return None
 
 router = APIRouter()
 
@@ -180,6 +196,13 @@ def get_company_settings(db: Session = Depends(get_db)):
             value[f"company.{k}"] = individual.value
     # Always return the full field set even when nothing is stored yet.
     # Frontend reads d["company.name"] etc. (company.* keys).
+    for k in ("name", "address", "phone", "email", "gstin", "logo_path", "terms",
+              "website", "fssai_license", "msme_udayam", "estd_year", "manufacturing_unit"):
+        individual = db.query(ApplicationSetting).filter(ApplicationSetting.key == f"company.{k}").first()
+        if individual and individual.value and not value.get(f"company.{k}"):
+            value[f"company.{k}"] = individual.value
+    # Always return the full field set even when nothing is stored yet.
+    # Frontend reads d["company.name"] etc. (company.* keys).
     return {
         "company.name": value.get("company.name", "Shresth Masala Industry"),
         "company.address": value.get("company.address", ""),
@@ -187,6 +210,12 @@ def get_company_settings(db: Session = Depends(get_db)):
         "company.email": value.get("company.email", ""),
         "company.gstin": value.get("company.gstin", ""),
         "company.logo_path": value.get("company.logo_path", ""),
+        "company.logo_url": "/settings/company/logo" if _stored_logo_path() else "",
+        "company.website": value.get("company.website", ""),
+        "company.fssai_license": value.get("company.fssai_license", ""),
+        "company.msme_udayam": value.get("company.msme_udayam", ""),
+        "company.estd_year": value.get("company.estd_year", ""),
+        "company.manufacturing_unit": value.get("company.manufacturing_unit", ""),
         "company.terms": value.get("company.terms", ""),
     }
 
@@ -194,22 +223,67 @@ def get_company_settings(db: Session = Depends(get_db)):
 @router.put("/settings/company")
 def update_company_settings(payload: dict, request: Request, db: Session = Depends(get_db)):
     # Company settings are admin-only by role (rbac_guard), but Editor Mode exempt for GET
+    name = (payload.get("name") or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Company name is required")
+    gstin = (payload.get("gstin") or "").strip().upper()
+    if gstin and len(gstin) != 15:
+        raise HTTPException(status_code=400, detail="GSTIN must be 15 characters")
+    email = (payload.get("email") or "").strip()
+    if email and "@" not in email:
+        raise HTTPException(status_code=400, detail="Enter a valid email address")
     setting = db.query(ApplicationSetting).filter(ApplicationSetting.key == "company").first()
     if not setting:
         setting = ApplicationSetting(key="company", value={})
         db.add(setting)
     setting.value = json.dumps({
-        "company.name": payload.get("company.name", payload.get("name", "Shresth Masala Industry")),
-        "company.address": payload.get("company.address", payload.get("address", "")),
-        "company.gstin": payload.get("company.gstin", payload.get("gstin", "")),
-        "company.phone": payload.get("company.phone", payload.get("phone", "")),
-        "company.email": payload.get("company.email", payload.get("email", "")),
-        "company.terms": payload.get("company.terms", payload.get("terms", "")),
         "logo_path": payload.get("logo_path", ""),
     })
     _audit(db, request, "settings", "company_update", record=setting, record_type="application_setting", new_values=setting.value)
     db.commit()
     return setting.value
+
+
+# Settings - company logo
+@router.get("/settings/company/logo")
+def get_company_logo():
+    """Serve the uploaded company logo, falling back to the bundled asset."""
+    path = _stored_logo_path()
+    if path:
+        return FileResponse(path, media_type="image/png")
+    bundled = Path(__file__).resolve().parents[2] / "frontend" / "assets" / "logo.png"
+    if bundled.is_file():
+        return FileResponse(str(bundled), media_type="image/png")
+    raise HTTPException(status_code=404, detail="No company logo")
+
+
+@router.post("/settings/company/logo")
+def upload_company_logo(file: UploadFile = File(...), request: Request = None, db: Session = Depends(get_db)):
+    """Upload the company logo used on challan and invoice headers."""
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+        ext = ".png"
+    dest = _LOGO_DIR / f"company_logo{ext}"
+    # Remove any previously saved logo with a different extension.
+    for name in _LOGO_NAMES:
+        cand = _LOGO_DIR / name
+        if cand.exists() and cand != dest:
+            cand.unlink()
+    with dest.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+    setting = db.query(ApplicationSetting).filter(ApplicationSetting.key == "company").first()
+    if not setting:
+        setting = ApplicationSetting(key="company", value={})
+        db.add(setting)
+    val = json.loads(setting.value) if (setting.value and isinstance(setting.value, str)) else {}
+    if not isinstance(val, dict):
+        val = {}
+    val["company.logo_path"] = str(dest)
+    setting.value = json.dumps(val)
+    _audit(db, request, "settings", "company_logo_update", record=setting, record_type="application_setting",
+           new_values={"logo_path": str(dest)})
+    db.commit()
+    return {"logo_path": str(dest), "logo_url": "/settings/company/logo"}
 
 
 # Settings - session

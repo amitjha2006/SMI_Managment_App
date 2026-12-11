@@ -5,6 +5,12 @@
   <div id="sys-info" style="font-size:14px; line-height:2;">
     <p style="color:var(--color-text-muted);">Loading…</p>
   </div>
+  <div id="update-alert" style="margin-top:12px; padding:10px 12px; border-radius:6px; display:none;">
+  </div>
+  <div style="margin-top:8px;">
+    <button class="btn btn-secondary btn-sm" onclick="checkForUpdates()">Check for updates</button>
+    <span id="update-checking" style="font-size:12px; color:var(--color-text-muted); margin-left:8px;"></span>
+  </div>
 </div>
 
 <div class="card" id="backup-settings-card">
@@ -97,6 +103,20 @@
       <input id="co-email" placeholder="sales@yourcompany.example" />
     </div>
   </div>
+  <div class="form-row">
+    <div class="form-group" style="min-width:260px;">
+      <label for="co-website">Website</label>
+      <input id="co-website" placeholder="https://www.shresthmasalasmi.com/" />
+    </div>
+    <div class="form-group" style="min-width:200px;">
+      <label for="co-estd">Established</label>
+      <input id="co-estd" placeholder="2021" maxlength="4" />
+    </div>
+    <div class="form-group" style="flex:1;">
+      <label for="co-mfg">Manufacturing unit</label>
+      <input id="co-mfg" placeholder="Bhramarpur, Thana Bihpur, Bhagalpur, Bihar 853201" />
+    </div>
+  </div>
   <div class="form-group" style="max-width:640px;">
     <label for="co-terms">Terms &amp; conditions (print footer)</label>
     <textarea id="co-terms" rows="2" placeholder="Goods once sold will not be taken back. Interest @18% p.a. on overdue amounts."></textarea>
@@ -107,6 +127,24 @@
       copy the customer already holds.
     </small>
     <span id="co-terms-note" style="display:block; font-size:11px; margin-top:4px;"></span>
+  </div>
+  <div class="form-row">
+    <div class="form-group" style="min-width:260px;">
+      <label for="co-fssai">FSSAI License No.</label>
+      <input id="co-fssai" placeholder="10421120000037" />
+    </div>
+    <div class="form-group" style="min-width:220px;">
+      <label for="co-msme">MSME-UDYAM</label>
+      <input id="co-msme" placeholder="BR-07-0003313" />
+    </div>
+  </div>
+  <div class="form-row" style="align-items:flex-end; margin-top:8px;">
+    <div class="form-group" style="margin:0; min-width:260px;">
+      <label for="co-logo">Company logo (challan &amp; invoice header)</label>
+      <input type="file" id="co-logo" accept="image/png,image/jpeg,image/webp" />
+      <div id="co-logo-preview" style="margin-top:6px;"><img id="co-logo-img" src="" alt="logo" style="max-width:120px; max-height:80px; border:1px solid #ccc; display:none;" /></div>
+      <small style="display:block; font-size:11px; color:var(--color-text-muted); margin-top:4px;">PNG/JPG/WebP. Replaces the bundled logo on printed challans and invoices.</small>
+    </div>
   </div>
   <div style="display:flex; gap:8px; align-items:center;">
     <!-- No data-approve: the company profile is configuration, already
@@ -246,6 +284,7 @@ var REP_SECTION_LABELS = [
 ];
 
 (function(){
+  let currentReleaseUrl = "";
   function fmtSize(bytes) {
     bytes = parseInt(bytes) || 0;
     if (bytes < 1024) return bytes + " B";
@@ -266,9 +305,72 @@ var REP_SECTION_LABELS = [
         "<strong>Server</strong><span>" + ok(d.server || "—") + "</span>" +
         "<strong>Offline Mode</strong><span>" + ok(d.offline_mode || "—") + "</span>" +
         "</div>";
+      await checkForUpdates(true);
     } catch (e) {
       console.error("System info", e);
       document.getElementById("sys-info").innerHTML = "<p>Could not load.</p>";
+    }
+  }
+
+  async function checkForUpdates(silent = false) {
+    const el = document.getElementById("update-alert");
+    const checking = document.getElementById("update-checking");
+    if (!silent) { checking.textContent = "Checking…"; el.style.display = "none"; }
+    try {
+      const d = await window.UI.api("/update/check");
+      if (!silent) { checking.textContent = ""; }
+      if (d.update_available) {
+        const notes = (d.release_notes || "").slice(0, 200);
+        currentReleaseUrl = d.release_url || "";
+        const downloadDisabled = document.getElementById("update-downloading")?.textContent === "Downloading…";
+        const hasAsset = !!d.asset_url;
+        el.innerHTML =
+          "<strong style='color:var(--color-danger);'>Update available!</strong> " +
+          "You are on v" + d.current_version + ", latest is v" + d.latest_version + ".<br>" +
+          (notes ? notes + "<br>" : "") +
+          "<a href='" + d.release_url + "' target='_blank' rel='noopener' style='color:var(--color-primary); text-decoration:underline;'>View release notes</a>" +
+          (hasAsset ? " | <a href='" + d.asset_url + "' target='_blank' rel='noopener' style='color:var(--color-primary); text-decoration:underline;'>Direct download</a>" : "") + "<br>" +
+          (hasAsset
+            ? "<button class='btn btn-primary btn-sm' onclick=\"downloadUpdate('" + d.asset_url + "')\" " + (downloadDisabled ? "disabled" : "") + ">Silent install (download + restart)</button> "
+            : "") +
+          "<span id='update-downloading' style='font-size:12px; color:var(--color-text-muted); margin-left:8px;'></span>" +
+          "<button class='btn btn-sm btn-secondary' onclick=\"this.parentElement.style.display='none'\">Dismiss</button>";
+        el.style.borderLeft = "4px solid var(--color-danger)";
+        el.style.background = "#fdecea";
+        el.style.display = "block";
+      } else {
+        el.style.display = "none";
+        if (!silent) window.UI.notify("You are on the latest version (" + d.current_version + ").", "success");
+      }
+    } catch (e) {
+      if (!silent) { checking.textContent = ""; window.UI.notify("Could not check for updates.", "error"); }
+      el.style.display = "none";
+    }
+  }
+
+  async function downloadUpdate(assetUrl) {
+    const el = document.getElementById("update-alert");
+    const status = document.getElementById("update-downloading");
+    if (!assetUrl) { window.UI.notify("No downloadable asset found.", "error"); return; }
+    status.textContent = "Downloading…";
+    try {
+      const res = await window.UI.api("/update/download", { method: "POST" });
+      status.textContent = "";
+      if (res.downloaded) {
+        el.innerHTML =
+          "<strong style='color:var(--color-success);'>Update downloaded v" + res.version + "!</strong><br>" +
+          "Close and reopen the app to install silently.<br>" +
+          "<button class='btn btn-sm btn-secondary' onclick=\"this.parentElement.style.display='none'\">Dismiss</button>";
+        el.style.borderLeft = "4px solid var(--color-success)";
+        el.style.background = "#e9f7e9";
+        el.style.display = "block";
+        window.UI.notify("Update downloaded — restart to install.", "success");
+      }
+    } catch (e) {
+      status.textContent = "";
+      // Fall back to opening the release page directly
+      window.UI.notify("Silent install failed — opening release page instead.", "warning");
+      try { window.open(currentReleaseUrl, "_blank"); } catch (_) {}
     }
   }
 
@@ -281,6 +383,8 @@ var REP_SECTION_LABELS = [
   loadSalesInvoiceSettings();
   loadSessionSettings();
   paintSectionBoxes();
+  window.checkForUpdates = checkForUpdates;
+  window.downloadUpdate = downloadUpdate;
 })();
 
 async function loadSalesInvoiceSettings() {
@@ -328,32 +432,24 @@ async function loadSalesInvoiceSettings() {
 }
 
 async function saveSalesInvoiceSettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("si-msg");
+  const body = {
+    invoice_from_date: document.getElementById("si-from").value,
+    invoice_prefix: document.getElementById("si-prefix").value.trim().toUpperCase(),
+    supply_type: document.getElementById("si-supply").value,
   };
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("si-msg");
-    const body = {
-      invoice_from_date: document.getElementById("si-from").value,
-      invoice_prefix: document.getElementById("si-prefix").value.trim().toUpperCase(),
-      supply_type: document.getElementById("si-supply").value,
-    };
     await window.UI.api("/settings/sales-invoice", { method: "PUT", body });
     msg.style.color = "var(--color-success)";
     msg.textContent = "Saved.";
     loadSalesInvoiceSettings();
+    __release();
   } catch (e) {
-    const msg = document.getElementById("si-msg");
     msg.style.color = "var(--color-danger)";
     msg.textContent = e.message || "Could not save";
-  } finally {
-    release();
+    __release();
   }
 }
 
@@ -376,6 +472,22 @@ async function loadCompanySettings() {
     document.getElementById("co-phone").value = d["company.phone"] || "";
     document.getElementById("co-email").value = d["company.email"] || "";
     document.getElementById("co-terms").value = d["company.terms"] || "";
+    document.getElementById("co-website").value = d["company.website"] || "";
+    document.getElementById("co-estd").value = d["company.estd_year"] || "";
+    document.getElementById("co-mfg").value = d["company.manufacturing_unit"] || "";
+    document.getElementById("co-fssai").value = d["company.fssai_license"] || "";
+    document.getElementById("co-msme").value = d["company.msme_udayam"] || "";
+    const logoUrl = d["company.logo_url"] || "";
+    const img = document.getElementById("co-logo-img");
+    const prev = document.getElementById("co-logo-preview");
+    if (logoUrl) {
+      img.src = logoUrl + "?t=" + Date.now();
+      img.style.display = "";
+      prev.style.display = "";
+    } else {
+      img.style.display = "none";
+      prev.style.display = "none";
+    }
     // Standing reminder of how many existing documents will not pick this up.
     const stale = d.challans_without_own_terms || 0;
     const note = document.getElementById("co-terms-note");
@@ -394,41 +506,61 @@ async function loadCompanySettings() {
 }
 
 async function saveCompanySettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("co-msg");
+  const body = {
+    "company.name": document.getElementById("co-name").value,
+    "company.address": document.getElementById("co-address").value,
+    "company.gstin": document.getElementById("co-gstin").value.trim().toUpperCase(),
+    "company.phone": document.getElementById("co-phone").value,
+    "company.email": document.getElementById("co-email").value,
+    "company.terms": document.getElementById("co-terms").value,
+    "company.website": document.getElementById("co-website").value,
+    "company.estd_year": document.getElementById("co-estd").value,
+    "company.manufacturing_unit": document.getElementById("co-mfg").value,
+    "company.fssai_license": document.getElementById("co-fssai").value,
+    "company.msme_udayam": document.getElementById("co-msme").value,
   };
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("co-msg");
-    const body = {
-      "company.name": document.getElementById("co-name").value,
-      "company.address": document.getElementById("co-address").value,
-      "company.gstin": document.getElementById("co-gstin").value.trim().toUpperCase(),
-      "company.phone": document.getElementById("co-phone").value,
-      "company.email": document.getElementById("co-email").value,
-      "company.terms": document.getElementById("co-terms").value,
-    };
     const d = await window.UI.api("/settings/company", { method: "PUT", body });
+    // Upload the logo file if one was chosen (multipart, bypasses api() so the
+    // Content-Type boundary is set by fetch itself).
+    const file = document.getElementById("co-logo").files[0];
+    if (file) {
+      const fd = new FormData();
+      fd.append("file", file);
+      const ld = await fetch("/settings/company/logo", {
+        method: "POST",
+        headers: window.Auth && window.Auth.authHeaders ? window.Auth.authHeaders() : {},
+        body: fd,
+      }).then(r => r.ok ? r.json() : Promise.reject(new Error("Logo upload failed")));
+      if (ld && ld.logo_url) {
+        const img = document.getElementById("co-logo-img");
+        img.src = ld.logo_url + "?t=" + Date.now();
+        img.style.display = "";
+        document.getElementById("co-logo-preview").style.display = "";
+      }
+    }
     const n = d.backfilled_challans || 0;
     const stale = d.challans_without_own_terms || 0;
-    if (msg) { msg.textContent = "Saved." + (n
+    msg.style.color = "var(--color-success)";
+    msg.textContent = "Saved." + (n
       ? ` ${n} earlier challan${n === 1 ? "" : "s"} filled in with these details.`
-      : " New challans will carry these details."); msg.style.color = "var(--color-success)"; }
+      : " New challans will carry these details.");
+    // Name the boundary explicitly. Without this, printing an older challan
+    // shows no footer and the save looks like it silently failed.
     if (d.terms_now_set && stale) {
-      if (msg) { msg.textContent += ` ${stale} already-issued challan${stale === 1 ? "" : "s"} `
+      msg.textContent += ` ${stale} already-issued challan${stale === 1 ? "" : "s"} `
         + "keep their original footer, so terms will appear only on documents "
-        + "created from now on."; }
+        + "created from now on.";
     }
+    await loadCompanySettings();
+    __release();
   } catch (e) {
-    const msg = document.getElementById("co-msg");
-    if (msg) { msg.textContent = e.message || "Could not save"; msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.style.color = "var(--color-danger)";
+    msg.textContent = e.message || "Could not save";
+    __release();
   }
 }
 
@@ -449,12 +581,12 @@ async function loadFootersSettings() {
     box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Terms text</th><th>Challans</th><th></th></tr></thead><tbody>` +
       rows.map(f =>
         `<tr><td>${escFooter(f.name)}` +
-        (f.is_default ? ` <span class="badge badge-success" title="Company default — used for new challans">default</span>` : f.is_active ? ` <span class="badge badge-info" title="Active — available for selection on challans">active</span>` : "") +
-        (!f.is_active ? ` <span class="badge badge-archived">off</span>` : "") + `</td>` +
+        (f.is_default ? ` <span class="badge badge-success" title="Used when a challan picks Company default">default</span>` : "") +
+        (f.is_active ? "" : ` <span class="badge badge-archived">off</span>`) + `</td>` +
         `<td style="white-space:normal; min-width:220px;">${escFooter(f.body || "—")}</td>` +
         `<td class="num">${f.challan_count || 0}</td>` +
         `<td style="white-space:nowrap;">` +
-        (f.is_active && !f.is_default ? `<button class="btn btn-sm btn-tool" type="button" onclick="setDefaultFooter(${f.id})" title="Use for new challans unless they pick another">Default</button> ` : "") +
+        (f.is_default ? "" : `<button class="btn btn-sm btn-tool" type="button" onclick="setDefaultFooter(${f.id})" title="Use for new challans unless they pick another">Default</button> `) +
         `<button class="btn btn-sm btn-warn" type="button" data-approve onclick="renameFooter(${f.id}, '${escFooter(f.name).replace(/'/g, "\\'")}')">Rename</button> ` +
         `<button class="btn btn-sm btn-restore" type="button" data-approve onclick="toggleFooter(${f.id}, ${f.is_active ? 0 : 1})">${f.is_active ? "Hide" : "Show"}</button> ` +
         `<button class="btn btn-sm btn-danger" type="button" data-approve onclick="deleteFooter(${f.id})">Delete</button>` +
@@ -507,7 +639,7 @@ async function toggleFooter(id, active) {
 
 async function setDefaultFooter(id) {
   try {
-    await window.UI.api("/print-footers/" + id, { method: "PUT", body: { is_active: true } });
+    await window.UI.api("/print-footers/" + id, { method: "PUT", body: { is_default: true } });
     footersMsg("Default footer updated.", false);
     loadFootersSettings();
   } catch (e) { footersMsg(e.message || "Could not set default.", true); }
@@ -541,55 +673,46 @@ async function loadBackupSettings() {
 }
 
 async function saveBackupSettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
-  };
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("set-msg");
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("set-msg");
-    const data = await window.UI.api("/settings/backup", { method: "PUT", body: {
-      enabled: document.getElementById("set-auto-enabled").value === "true",
-      schedule_hour: parseInt(document.getElementById("set-auto-hour").value),
-      retention_days: parseInt(document.getElementById("set-keep").value),
-    }});
-    if (msg) { msg.textContent = `Saved — daily at ${String(data.auto_hour).padStart(2, "0")}:00, keeping last ${data.keep_count}.`; msg.style.color = "var(--color-success)"; }
+    const res = await fetch("/settings/backup", { method: "PUT",
+      headers: {"Content-Type":"application/json"}, body: JSON.stringify({
+        enabled: document.getElementById("set-auto-enabled").value === "true",
+        schedule_hour: parseInt(document.getElementById("set-auto-hour").value),
+        retention_days: parseInt(document.getElementById("set-keep").value),
+      }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    msg.textContent = `Saved — daily at ${String(data.auto_hour).padStart(2, "0")}:00, keeping last ${data.keep_count}.`;
+    __release();
+    msg.style.color = "var(--color-success)";
   } catch (e) {
-    const msg = document.getElementById("set-msg");
-    if (msg) { msg.textContent = (e.message || "Failed to save backup settings."); msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.textContent = (e.message || "Failed");
+    msg.style.color = "var(--color-danger)";
+    __release();
   }
 }
 
 async function saveBackupFolder(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
-  };
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("set-msg");
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("set-msg");
     const data = await window.UI.api("/settings/backup", { method: "PUT",
       body: { folder: document.getElementById("set-folder").value } });
     document.getElementById("set-folder").value = data.folder || "";
-    if (msg) { msg.textContent = data.folder
+    msg.textContent = data.folder
       ? "Backups will be stored in " + data.folder
-      : "Using the default data/backups folder."; msg.style.color = "var(--color-success)"; }
+      : "Using the default data/backups folder.";
+    msg.style.color = "var(--color-success)";
     if (window.App && window.App.refreshBackupStatus) window.App.refreshBackupStatus();
+    __release();
   } catch (e) {
-    const msg = document.getElementById("set-msg");
-    if (msg) { msg.textContent = (e.message || "Failed to save backup folder."); msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.textContent = (e.message || "Failed");
+    msg.style.color = "var(--color-danger)";
+    __release();
   }
 }
 
@@ -612,7 +735,7 @@ async function loadEmailSettings() {
     document.getElementById("rep-hour").value = d.report_hour || 8;
     document.getElementById("rep-frequency").value = d.report_frequency || "daily";
     document.getElementById("rep-weekday").value = d.report_weekday != null ? d.report_weekday : 4;
-    document.getElementById("rep-to").value = d.alert_recipient || "";
+    document.getElementById("rep-to").value = d.report_to || "";
     paintSectionBoxes(d.report_sections || []);
     syncFrequencyVisibility();
   } catch (e) {
@@ -621,17 +744,10 @@ async function loadEmailSettings() {
 }
 
 async function saveEmailSettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
-  };
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("em-msg");
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("em-msg");
     const pw = document.getElementById("em-pass").value;
     const payload = {
       smtp_host: document.getElementById("em-host").value.trim(),
@@ -642,38 +758,33 @@ async function saveEmailSettings(event) {
       alert_recipient: document.getElementById("em-alert-to").value.trim(),
     };
     if (pw) payload.smtp_password = pw;
-    const data = await window.UI.api("/settings/email", { method: "PUT", body: payload });
+    const res = await fetch("/settings/email", { method: "PUT",
+      headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
     document.getElementById("em-pass").value = "";
-    if (msg) { msg.textContent = "Email settings saved."; msg.style.color = "var(--color-success)"; }
+    msg.textContent = "Email settings saved.";
+    msg.style.color = "var(--color-success)";
+    __release();
   } catch (e) {
-    const msg = document.getElementById("em-msg");
-    if (msg) { msg.textContent = (e.message || "Failed to save email settings."); msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.textContent = (e.message || "Failed");
+    msg.style.color = "var(--color-danger)";
+    __release();
   }
 }
 
-async function sendTestEmail(event) {
-  event && event.preventDefault();
+async function sendTestEmail() {
   const msg = document.getElementById("em-msg");
   try {
     msg.textContent = "Sending…";
-    const to_email = document.getElementById("em-alert-to").value.trim();
-    if (!to_email) {
-      msg.textContent = "Please enter a recipient email address.";
-      msg.style.color = "var(--color-danger)";
-      return;
-    }
-    const data = await window.UI.api("/settings/email/test", { method: "POST", body: { to_email } });
-    if (data.status === "sent") {
-      msg.textContent = "Test mail sent to " + data.to;
-      msg.style.color = "var(--color-success)";
-    } else {
-      msg.textContent = "Failed to send test email.";
-      msg.style.color = "var(--color-danger)";
-    }
+    const res = await fetch("/settings/email/test", { method: "POST",
+      headers: {"Content-Type":"application/json"}, body: "{}" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    msg.textContent = "Test mail sent to " + (data.to || []).join(", ");
+    msg.style.color = "var(--color-success)";
   } catch (e) {
-    msg.textContent = (e.message || "Failed to send test email.");
+    msg.textContent = (e.message || "Failed");
     msg.style.color = "var(--color-danger)";
   }
 }
@@ -712,18 +823,12 @@ async function previewReport() {
   const msg = document.getElementById("rep-msg");
   const box = document.getElementById("rep-preview");
   try {
-    const data = await window.UI.api("/settings/email/preview", { method: "POST", body: { sections: selectedSections() } });
-    const sections = selectedSections().join(", ");
-    box.innerHTML = `
-      <div style="background:var(--color-surface, #fff); border:1px solid var(--color-border); border-radius:6px; padding:16px; font-size:13px; line-height:1.5; color:var(--color-text);">
-        <div style="border-bottom:1px solid var(--color-border); padding-bottom:8px; margin-bottom:8px;">
-          <strong style="font-size:14px;">${data.subject}</strong>
-        </div>
-        <div style="color:var(--color-text-muted); font-size:11px; margin-bottom:8px;">To: ${data.to || "—"}</div>
-        <div style="color:var(--color-text-muted); font-size:11px; margin-bottom:8px;">Sections: ${sections}</div>
-        <div style="white-space:pre-wrap; font-family:monospace; font-size:12px; color:var(--color-text);">${data.body}</div>
-      </div>
-    `;
+    const res = await fetch("/settings/email/preview", { method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ sections: selectedSections() }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    box.textContent = data.subject + "\nTo: " + (data.to || "—") + "\n\n" + data.body;
     box.style.display = "block";
   } catch (e) {
     msg.textContent = (e.message || "Failed");
@@ -732,41 +837,40 @@ async function previewReport() {
 }
 
 async function saveReportSettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
-  };
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("rep-msg");
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("rep-msg");
     // The server refuses an empty section list (400), so stop here with a
     // plain message instead of letting the save fail opaquely.
     const secs = selectedSections();
     if (!secs.length) {
-      if (msg) { msg.textContent = "Pick at least one section to include."; msg.style.color = "var(--color-danger)"; }
+      msg.textContent = "Pick at least one section to include.";
+      msg.style.color = "var(--color-danger)";
+      __release();
       return;
     }
-    const data = await window.UI.api("/settings/email", { method: "PUT", body: {
-      report_enabled: document.getElementById("rep-enabled").value === "true",
-      report_hour: parseInt(document.getElementById("rep-hour").value),
-      report_frequency: document.getElementById("rep-frequency").value,
-      report_weekday: parseInt(document.getElementById("rep-weekday").value),
-      "email.report_to": document.getElementById("rep-to").value.trim(),
-      report_sections: secs,
-    }});
+    const res = await fetch("/settings/email", { method: "PUT",
+      headers: {"Content-Type":"application/json"}, body: JSON.stringify({
+        report_enabled: document.getElementById("rep-enabled").value === "true",
+        report_hour: parseInt(document.getElementById("rep-hour").value),
+        report_frequency: document.getElementById("rep-frequency").value,
+        report_weekday: parseInt(document.getElementById("rep-weekday").value),
+        "email.report_to": document.getElementById("rep-to").value.trim(),
+        report_sections: secs,
+      }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
     paintSectionBoxes(data.report_sections);
-    if (msg) { msg.textContent = data.report_frequency === "weekly"
+    msg.textContent = data.report_frequency === "weekly"
       ? `Saved — weekly on ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][data.report_weekday] || ""} at ${String(data.report_hour).padStart(2, "0")}:00.`
-      : `Saved — daily at ${String(data.report_hour).padStart(2, "0")}:00.`; msg.style.color = "var(--color-success)"; }
+      : `Saved — daily at ${String(data.report_hour).padStart(2, "0")}:00.`;
+    msg.style.color = "var(--color-success)";
+    __release();
   } catch (e) {
-    const msg = document.getElementById("rep-msg");
-    if (msg) { msg.textContent = (e.message || "Failed"); msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.textContent = (e.message || "Failed");
+    msg.style.color = "var(--color-danger)";
+    __release();
   }
 }
 
@@ -786,29 +890,23 @@ async function loadSessionSettings() {
 }
 
 async function saveSessionSettings(event) {
-  event && event.preventDefault();
-  const btn = event.target && event.target.closest ? event.target.closest("button") : null;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    if (btn) { btn.disabled = false; if (btn.dataset) delete btn.dataset.saving; }
-  };
+  const __release = window.UI.submitGuard(event);
+  if (!__release) return;
+  const msg = document.getElementById("sess-msg");
   try {
-    if (btn) { btn.disabled = true; if (btn.dataset) btn.dataset.saving = "1"; }
-    const msg = document.getElementById("sess-msg");
     const data = await window.UI.api("/settings/session", { method: "PUT",
       body: { lock_minutes: parseInt(document.getElementById("set-lock-min").value) || 0 } });
     document.getElementById("set-lock-min").value = data.lock_minutes;
-    if (msg) { msg.textContent = data.lock_minutes
+    msg.textContent = data.lock_minutes
       ? `Sessions lock after ${data.lock_minutes} idle minutes.`
-      : "Auto-lock off."; msg.style.color = "var(--color-success)"; }
+      : "Auto-lock off.";
+    msg.style.color = "var(--color-success)";
     if (window.App && window.App.refreshLockSetting) window.App.refreshLockSetting();
+    __release();
   } catch (e) {
-    const msg = document.getElementById("sess-msg");
-    if (msg) { msg.textContent = (e.message || "Failed"); msg.style.color = "var(--color-danger)"; }
-  } finally {
-    release();
+    msg.textContent = (e.message || "Failed");
+    msg.style.color = "var(--color-danger)";
+    __release();
   }
 }
 
@@ -816,16 +914,11 @@ async function sendReportNow() {
   const msg = document.getElementById("rep-msg");
   try {
     msg.textContent = "Sending…";
-    const data = await window.UI.api("/settings/email/send-report", { method: "POST", body: {
-      report_type: document.getElementById("rep-frequency").value
-    }});
-    if (data.status === "sent") {
-      msg.textContent = "Report sent to recipients.";
-      msg.style.color = "var(--color-success)";
-    } else {
-      msg.textContent = "Failed to send report.";
-      msg.style.color = "var(--color-danger)";
-    }
+    const res = await fetch("/settings/email/send-report", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(window.UI.formatError(data, "Failed"));
+    msg.textContent = "Report sent to " + (data.report_to || "recipients") + ".";
+    msg.style.color = "var(--color-success)";
   } catch (e) {
     msg.textContent = (e.message || "Failed");
     msg.style.color = "var(--color-danger)";
@@ -858,7 +951,7 @@ async function loadShares() {
         {key:"link",label:"Link"},{key:"by",label:"Created By"},{key:"at",label:"Created"},{key:"actions",label:"Actions"}
       ], { sortValue: { at: r => r.atKey } });
     }
-    if (!rows.length && container) container.innerHTML = "<p style='font-size:13px;color:var(--color-text-muted);'>No active share links.</p>";
+    if (!rows.length && container) container.innerHTML = "<p style='font-size:13px;color:#5b6b84;'>No active share links.</p>";
   } catch (e) {
     console.error("Shares", e);
   }
@@ -877,7 +970,8 @@ async function copyShareLink(url) {
 async function revokeShare(linkId) {
   if (!confirm("Revoke this share link? It will stop working immediately.")) return;
   try {
-    await window.UI.api("/dashboard/shares/" + encodeURIComponent(linkId), { method: "DELETE" });
+    const res = await fetch("/dashboard/shares/" + encodeURIComponent(linkId), { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed");
     window.UI.notify("Link revoked", "success");
     loadShares();
   } catch (e) {

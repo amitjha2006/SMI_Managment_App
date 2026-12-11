@@ -49,6 +49,12 @@ COMPANY_KEYS = {
     "phone": "company.phone",
     "email": "company.email",
     "terms": "company.terms",
+    "website": "company.website",
+    "fssai_license": "company.fssai_license",
+    "msme_udayam": "company.msme_udayam",
+    "estd_year": "company.estd_year",
+    "manufacturing_unit": "company.manufacturing_unit",
+    "logo_path": "company.logo_path",
 }
 
 # Columns on sales_challans that hold the frozen seller + buyer details, in the

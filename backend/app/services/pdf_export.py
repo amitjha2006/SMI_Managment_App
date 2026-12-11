@@ -82,8 +82,16 @@ def _ensure_devanagari_font() -> str:
     return DEVANAGARI_FONT
 
 
-def _logo_path() -> str | None:
-    """Absolute path of the app logo, frozen (_MEIPASS) or dev layout."""
+def _logo_path(logo_path: str | None = None) -> str | None:
+    """Absolute path of the app logo: explicit path, saved file next to the DB,
+    or the bundled asset."""
+    if logo_path and Path(logo_path).is_file():
+        return logo_path
+    from backend.app.core.config import settings
+    for name in ("company_logo.png", "company_logo.jpg", "company_logo.jpeg", "company_logo.webp"):
+        cand = str(settings.DATA_DIR / "logos" / name)
+        if Path(cand).is_file():
+            return cand
     for base in (
         str(Path(getattr(sys, "_MEIPASS", "")) / "frontend"),
         str(Path(__file__).resolve().parents[3] / "frontend"),
@@ -402,7 +410,7 @@ def _tax_foot_rows(inv: dict, items, cell, cellR) -> list:
     return rows
 
 
-def render_invoice_pdf(inv: dict) -> bytes:
+def render_invoice_pdf(inv: dict, logo_path: str | None = None) -> bytes:
     """One sales tax invoice as PDF bytes, from the same dict the print view
     uses - so the file, the screen and the paper can never disagree."""
 
@@ -458,7 +466,7 @@ def render_invoice_pdf(inv: dict) -> bytes:
     )
 
     story = []
-    logo = _logo_path()
+    logo = _logo_path(logo_path or inv.get("logo_path"))
     if logo:
         with suppress(Exception):
             story.append(
@@ -472,9 +480,13 @@ def render_invoice_pdf(inv: dict) -> bytes:
     story.append(Paragraph(_esc(str(inv.get("company_name") or "")), h1))
     for line in (
         inv.get("company_address"),
+        inv.get("company.manufacturing_unit") or "",
         ("Phone: " + inv["company_phone"]) if inv.get("company_phone") else "",
         inv.get("company_email"),
+        inv.get("company.website") or "",
         ("GSTIN: " + inv["company_gstin"]) if inv.get("company_gstin") else "",
+        ("FSSAI: " + inv["company.fssai_license"]) if inv.get("company.fssai_license") else "",
+        ("MSME: " + inv["company.msme_udayam"]) if inv.get("company.msme_udayam") else "",
     ):
         if line:
             story.append(Paragraph(_esc(str(line)), sub))

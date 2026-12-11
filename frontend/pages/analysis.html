@@ -74,11 +74,11 @@
   --an-rule-inner: var(--color-primary);   /* Stock | Sale | BAL — follows brand color */
   --an-rule-group: #0f172a;   /* pack-size (weight) boundary */
 }
-#an-head-table { --an-u-stock: #0369a1; --an-u-sale: #b45309; --an-u-bal: #047857; }
+#an-head-table { --an-u-stock: #0369a1; --an-u-sale: #b45309; --an-u-bal: var(--color-primary); }
 [data-theme="dark"] #an-head-table, [data-theme="dark"] #an-body-table {
-  --an-rule-inner: #2dd4bf; --an-rule-group: #e2e8f0;
+  --an-rule-inner: var(--color-primary); --an-rule-group: #e2e8f0;
 }
-[data-theme="dark"] #an-head-table { --an-u-stock: #38bdf8; --an-u-sale: #fbbf24; --an-u-bal: #34d399; }
+[data-theme="dark"] #an-head-table { --an-u-stock: #38bdf8; --an-u-sale: #fbbf24; --an-u-bal: var(--color-primary); }
 /* One hue per pack size, applied by renderHead() as w0…w9 (index % 10, so the
    palette cannot run out however many sizes exist). Every entry is a light
    tint with its own dark ink, so all ten clear WCAG AA at 13px and none of
@@ -247,9 +247,9 @@ body[data-anstyle="groups"] #an-body-table td.grp-b:not(.neg):not(.col-bal) { ba
    the purchase-summary bar language: share of the visible max. Negative
    readiness shows no bar, red number only. */
 body[data-anstyle="sparks"] #an-body-table .spark-cell { position: relative; display: block; }
-body[data-anstyle="sparks"] #an-body-table .spark-fill { position: absolute; top: 0; bottom: 0; left: 0; background: #14b8a6; opacity: 0.45; }
+body[data-anstyle="sparks"] #an-body-table .spark-fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--color-primary); opacity: 0.45; }
 body[data-anstyle="sparks"] #an-body-table .spark-val { position: relative; z-index: 1; }
-[data-theme="dark"] body[data-anstyle="sparks"] #an-body-table .spark-fill { background: #0f766e; opacity: 0.85; }
+[data-theme="dark"] body[data-anstyle="sparks"] #an-body-table .spark-fill { background: var(--color-primary); opacity: 0.85; }
 @media print {
   body[data-anstyle="sparks"] #an-body-table .spark-fill {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
@@ -265,29 +265,29 @@ body[data-anstyle="sparks"] #an-body-table .spark-val { position: relative; z-in
    negatives get a red outline box. */
 body[data-anstyle="ink"] #an-head-table th.pill-stock { background: transparent; color: #0369a1; }
 body[data-anstyle="ink"] #an-head-table th.pill-sale { background: transparent; color: #b45309; }
-body[data-anstyle="ink"] #an-head-table th.pill-bal { background: transparent; color: #047857; }
+body[data-anstyle="ink"] #an-head-table th.pill-bal { background: transparent; color: var(--color-primary); }
 body[data-anstyle="ink"] #an-body-table tbody td.num { color: var(--color-text-muted); font-weight: 400; }
 body[data-anstyle="ink"] #an-body-table tbody td.ink-nz { font-weight: 700; color: var(--color-text); }
-body[data-anstyle="ink"] #an-body-table tbody td.ink-nz.col-bal { color: #047857; background: #d1fae5; border-radius: 6px; }
+body[data-anstyle="ink"] #an-body-table tbody td.ink-nz.col-bal { color: var(--color-success-darkest); background: var(--color-success-soft); border-radius: 6px; }
 body[data-anstyle="ink"] #an-body-table tbody td.ink-neg, body[data-anstyle="ink"] #an-body-table tbody td.ink-neg.col-bal { color: #be123c; font-weight: 700; }
 /* Value boxes in every style: nonzero figures sit in column-colored
    outlines, negatives in red. Zeros stay plain. */
 #an-body-table .ink-box { display: inline-block; border: 1.5px solid #f43f5e; border-radius: 6px; padding: 0 8px; background: #fff; }
 #an-body-table .ink-box.ink-stock { border-color: #0369a1; }
 #an-body-table .ink-box.ink-sale { border-color: #b45309; }
-#an-body-table .ink-box.ink-bal { border-color: #047857; }
-#an-body-table td.ink-nz.col-bal:not(.heat-cell) { color: #047857; font-weight: 700; }
+#an-body-table .ink-box.ink-bal { border-color: var(--color-primary); }
+#an-body-table td.ink-nz.col-bal:not(.heat-cell) { color: var(--color-primary); font-weight: 700; }
 [data-theme="dark"] #an-body-table .ink-box { background: #1c2536; }
 [data-theme="dark"] #an-body-table .ink-box.ink-stock { border-color: #38bdf8; }
 [data-theme="dark"] #an-body-table .ink-box.ink-sale { border-color: #fbbf24; }
-[data-theme="dark"] #an-body-table .ink-box.ink-bal { border-color: #34d399; }
+[data-theme="dark"] #an-body-table .ink-box.ink-bal { border-color: var(--color-primary); }
 [data-theme="dark"] #an-body-table .ink-box:not(.ink-stock):not(.ink-sale):not(.ink-bal) { border-color: #fb7185; }
-[data-theme="dark"] #an-body-table td.ink-nz.col-bal:not(.heat-cell) { color: #34d399; }
+[data-theme="dark"] #an-body-table td.ink-nz.col-bal:not(.heat-cell) { color: var(--color-primary); }
 [data-theme="dark"] body[data-anstyle="ink"] #an-head-table th.pill-stock { color: #38bdf8; }
 [data-theme="dark"] body[data-anstyle="ink"] #an-head-table th.pill-sale { color: #fbbf24; }
-[data-theme="dark"] body[data-anstyle="ink"] #an-head-table th.pill-bal { color: #34d399; }
+[data-theme="dark"] body[data-anstyle="ink"] #an-head-table th.pill-bal { color: var(--color-primary); }
 [data-theme="dark"] body[data-anstyle="ink"] #an-body-table tbody td.ink-neg { color: #fb7185; }
-[data-theme="dark"] body[data-anstyle="ink"] #an-body-table tbody td.ink-nz.col-bal { background: #07382c; color: #34d399; }
+[data-theme="dark"] body[data-anstyle="ink"] #an-body-table tbody td.ink-nz.col-bal { background: var(--color-success-soft); color: var(--color-primary); }
 @media print {
   .sidebar, .top-header, #toast-container, .btn, #an-modal,
   .card:first-child .form-row, #an-sizes { display: none !important; }

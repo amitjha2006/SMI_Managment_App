@@ -593,6 +593,12 @@
     const q = (search || "").trim().toLowerCase();
     let html = "";
     let shown = 0;
+    // Search input at top of archived results
+    html += `<div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;">`;
+    html += `<input id="archived-search" type="search" placeholder="Search archived records…" value="${escRep(search || '')}" oninput="window.renderArchived(this.value, '${entityFilter || ''}', '${targetId || 'archived-result'}')" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;">`;
+    html += `<button class="btn btn-secondary btn-sm" onclick="document.getElementById('archived-search').value='';window.renderArchived('', '${entityFilter || ''}', '${targetId || 'archived-result'}')">↺ Reset</button>`;
+    html += `</div>`;
+    let shown = 0;
     for (const [key, rows] of Object.entries(byEntity)) {
       if (entityFilter && key !== entityFilter) continue;
       let list = rows || [];

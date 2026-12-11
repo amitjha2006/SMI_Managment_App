@@ -834,12 +834,13 @@ body.sidebar-collapsed .main-wrapper {
 .auth-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .auth-color { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; font-size: 13px; color: var(--color-text-muted); }
 .auth-color-btn {
-  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--color-border);
-  background: var(--color-surface); cursor: pointer; display: flex; align-items: center; justify-content: center;
-  font-size: 16px; line-height: 1;
+  flex: 1; padding: 6px 10px; border-radius: 20px; border: 1px solid var(--color-border);
+  background: var(--color-surface); cursor: pointer; font-size: 12px; font-weight: 600;
+  color: var(--color-text-muted); transition: all var(--duration-fast);
+  white-space: nowrap;
 }
-.auth-color-btn.active { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-soft); }
-.auth-color-btn:hover { background: var(--color-surface-alt); }
+.auth-color-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.auth-color-btn:hover:not(.active) { background: var(--color-surface-alt); }
 .auth-hint { font-size: 12px; color: var(--color-text-muted); margin-top: 12px; text-align: center; }
 body.logged-out .sidebar, body.logged-out .main-wrapper { visibility: hidden; }
 

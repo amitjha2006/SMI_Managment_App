@@ -140,6 +140,12 @@ window.Auth = (function () {
          }, 0);
        }
        signalReady();
+        // Defer slow post-login fetches so the shell paints first. These are
+        // nice-to-have (backup dot, report nav) and must not block login.
+        setTimeout(() => {
+          try { if (window.App && window.App.refreshBackupStatus) window.App.refreshBackupStatus(); } catch (e) {}
+          try { if (window.App && window.App.refreshReportNav) window.App.refreshReportNav(); } catch (e) {}
+        }, 0);
      }
 
   function showLogin() {

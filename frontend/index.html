@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="page-title">Shresth Masala Industry — Management System</title>
-  <link rel="stylesheet" href="/frontend/css/style.css?v=17" />
+  <link rel="stylesheet" href="/frontend/css/style.css?v=18" />
   <link rel="icon" href="/frontend/assets/favicon.png" type="image/png" />
   <script>
     // Theme before first paint: applying after CSS loads would flash the
@@ -12,6 +12,9 @@
     try {
       if ((localStorage.getItem("mf_theme") || "light") === "dark") {
         document.documentElement.dataset.theme = "dark";
+      }
+      if (localStorage.getItem("mf_color") === "red") {
+        document.documentElement.dataset.color = "red";
       }
       // Same for the folded sidebar: no flash of the full menu.
       if (localStorage.getItem("mf_sidebar") === "1") {
@@ -136,6 +139,9 @@
         <button class="btn btn-secondary btn-sm" id="theme-toggle" type="button"
                 title="Switch between light and dark theme" aria-label="Toggle theme"
                 onclick="window.App && window.App.toggleTheme()">🌙 Dark</button>
+        <button class="btn btn-secondary btn-sm" id="color-toggle" type="button"
+                title="Switch brand color" aria-label="Toggle brand color"
+                onclick="window.App && window.App.toggleColor()">🟢 Green</button>
       </div>
       <div class="header-right">
         <div id="global-search-wrap" style="position:relative;">

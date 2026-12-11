@@ -1137,3 +1137,14 @@ body.editor-off .card [data-approve]:hover { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) {
   .scroll-floater button { transition: none; }
 }
+
+/* Brand color: red replaces the default green/teal primary.
+   Applied via data-color="red" on <html>. Dark mode overrides use
+   var(--color-*) so they follow the new primary automatically. */
+[data-color="red"] {
+  --color-primary: #dc2626;        /* red-600 — primary actions */
+  --color-primary-hover: #b91c1c;  /* red-700 */
+  --color-primary-soft: #fee2e2;   /* red-100 */
+  --color-primary-ring: rgba(220, 38, 38, 0.28);
+  --color-sidebar-accent: #fca5a5; /* red-300 — sidebar active state */
+}

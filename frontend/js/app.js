@@ -141,6 +141,7 @@ window.App = (function () {
 
   function init() {
     applyTheme(currentTheme());
+    applyColor(currentColor());
     // The server copy wins once the session is known, so the choice
     // follows the user across devices.
     whenAuthReady().then(syncThemeFromServer);
@@ -819,6 +820,34 @@ window.App = (function () {
   }
 
   /* ---------------------------------------------------------------------
+   * Brand color: green (default) or red. Stored as data-color on <html>
+   * and in localStorage; applied before first paint via the head script.
+   * ------------------------------------------------------------------- */
+  const COLOR_KEY = "mf_color";
+
+  function currentColor() {
+    try { return localStorage.getItem(COLOR_KEY) || "green"; }
+    catch (e) { return "green"; }
+  }
+
+  function paintColorButton() {
+    const btn = document.getElementById("color-toggle");
+    if (!btn) return;
+    btn.textContent = currentColor() === "red" ? "🟢 Green" : "🔴 Red";
+  }
+
+  function applyColor(color) {
+    if (color === "red") document.documentElement.dataset.color = "red";
+    else delete document.documentElement.dataset.color;
+    try { localStorage.setItem(COLOR_KEY, color); } catch (e) {}
+    paintColorButton();
+  }
+
+  function toggleColor() {
+    applyColor(currentColor() === "red" ? "green" : "red");
+  }
+
+  /* ---------------------------------------------------------------------
    * Smart auto-refresh
    *
    * Keeps the dashboard figures current without the user pressing Refresh. It
@@ -1005,6 +1034,7 @@ window.App = (function () {
            whenAuthReady, signalAuthReady, stopAutoRefresh, syncAutoRefresh,
            shouldAutoRefreshNow, autoRefreshTick, autoRefreshPauseReason,
            toggleTheme, applyTheme,
+           toggleColor, applyColor,
            refreshEditorMode: applyEditorMode, isEditorModeOn: editorModeOn };
 })();
 

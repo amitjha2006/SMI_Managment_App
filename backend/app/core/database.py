@@ -232,6 +232,8 @@ def _ensure_columns():
     # FK: deleting a footer must stay safe, and the frozen company_terms text
     # is the print source of truth, not this pointer.
     pending.append(("sales_challans", "footer_id", "INTEGER"))
+    # Same for invoices: an invoice freezes the challan's chosen print footer.
+    pending.append(("sales_invoices", "footer_id", "INTEGER"))
     # Spec 3/15: soft delete / archive for financial + inventory transactions.
     archived_tables = [
         "sales_challans",

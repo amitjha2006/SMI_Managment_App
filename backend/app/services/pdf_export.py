@@ -578,8 +578,9 @@ def render_invoice_pdf(inv: dict, logo_path: str | None = None) -> bytes:
     story.append(Paragraph(
         _esc("Total in words: " + str(inv.get("total_in_words") or "")), cell
     ))
-    if inv.get("company_terms"):
-        story.append(Paragraph(_esc("Terms: " + str(inv["company_terms"])), sub))
+    _terms = inv.get("footer_body") or inv.get("company_terms")
+    if _terms:
+        story.append(Paragraph(_esc("Terms: " + str(_terms)), sub))
 
     doc.build(story, onFirstPage=_page_furniture, onLaterPages=_page_furniture)
     buf.seek(0)

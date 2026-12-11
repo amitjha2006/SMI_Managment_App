@@ -165,6 +165,10 @@ class SalesInvoice(Base):
     company_email = Column(Text, nullable=True)
     company_terms = Column(Text, nullable=True)
     company_snapshot_at = Column(DateTime(timezone=True), nullable=True)
+    # Which print footer was picked for this invoice. Mirrors the challan:
+    # plain INTEGER, not a real FK - deleting a footer stays safe, and the
+    # frozen footer_body text is the print source of truth.
+    footer_id = Column(Integer, nullable=True)
 
     cust_company_name = Column(Text, nullable=True)
     cust_address = Column(Text, nullable=True)

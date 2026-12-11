@@ -1692,7 +1692,7 @@
           <div class="ip-sign">Received by</div>
         </div>
 
-        ${d.company_terms ? `<div class="ip-terms">${escP(d.company_terms)}</div>` : ""}
+        ${d.footer_body ? `<div class="ip-terms"><b>Terms:</b> ${escP(d.footer_body)}</div>` : (d.company_terms ? `<div class="ip-terms"><b>Terms:</b> ${escP(d.company_terms)}</div>` : "")}
 
         <div style="margin-top:14px; border-top:1px solid #ccc; padding-top:8px;">
           <button class="btn btn-sm" type="button" onclick="toggleInvHeaderEdit(${invoiceId})">Edit company header</button>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="page-title">Shresth Masala Industry — Management System</title>
-  <link rel="stylesheet" href="/frontend/css/style.css?v=19" />
+  <link rel="stylesheet" href="/frontend/css/style.css?v=20" />
   <link rel="icon" href="/frontend/assets/favicon.png" type="image/png" />
   <script>
     // Theme before first paint: applying after CSS loads would flash the
@@ -14,6 +14,13 @@
         document.documentElement.dataset.theme = "dark";
       }
       if (localStorage.getItem("mf_color") === "red") {
+        document.documentElement.dataset.color = "red";
+      }
+      // Default to red brand color; user's choice is saved in localStorage
+      const savedColor = localStorage.getItem("mf_color");
+      if (savedColor === "green") {
+        delete document.documentElement.dataset.color;
+      } else {
         document.documentElement.dataset.color = "red";
       }
       // Same for the folded sidebar: no flash of the full menu.
@@ -55,7 +62,7 @@
             updateButtons();
           };
           const updateButtons = () => {
-            const cur = localStorage.getItem(KEY) || "green";
+            const cur = localStorage.getItem(KEY) || "red";
             greenBtn.classList.toggle("active", cur === "green");
             redBtn.classList.toggle("active", cur === "red");
           };

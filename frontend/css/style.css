@@ -44,7 +44,7 @@
   --color-sidebar-mid: #0c2d3a;
   --color-sidebar-bot: #081f2d;
   --color-sidebar-grad: linear-gradient(180deg, #0f3d3e 0%, #0c2d3a 55%, #081f2d 100%);
-  --color-auth-grad: linear-gradient(135deg, #0f3d3e 0%, #0c2d3a 50%, #081f2d 100%);
+  --color-auth-grad: linear-gradient(135deg, #450a0a 0%, #370606 50%, #270404 100%);
   --color-sidebar-active: rgba(255, 255, 255, 0.12);
   --color-sidebar-accent: #2dd4bf; /* teal-300 */
 

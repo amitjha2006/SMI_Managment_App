@@ -826,8 +826,8 @@ window.App = (function () {
   const COLOR_KEY = "mf_color";
 
   function currentColor() {
-    try { return localStorage.getItem(COLOR_KEY) || "green"; }
-    catch (e) { return "green"; }
+    try { return localStorage.getItem(COLOR_KEY) || "red"; }
+    catch (e) { return "red"; }
   }
 
   function paintColorButton() {

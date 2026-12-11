@@ -20,6 +20,7 @@
   --color-primary-hover: #0f766e;  /* teal-700 */
   --color-primary-soft: #ccfbf1;   /* teal-100 */
   --color-primary-ring: rgba(13, 148, 136, 0.28);
+  --color-table-head: var(--color-primary);   /* report table headers — follows brand color */
   --color-primary-dark: #115e59;      /* teal-800 — primary hover end */
   --color-success-dark: #047857;      /* emerald-700 — success actions */
   --color-success-darkest: #065f46;   /* emerald-800 — success hover */
@@ -43,6 +44,7 @@
   --color-sidebar-mid: #0c2d3a;
   --color-sidebar-bot: #081f2d;
   --color-sidebar-grad: linear-gradient(180deg, #0f3d3e 0%, #0c2d3a 55%, #081f2d 100%);
+  --color-auth-grad: linear-gradient(135deg, #0f3d3e 0%, #0c2d3a 50%, #081f2d 100%);
   --color-sidebar-active: rgba(255, 255, 255, 0.12);
   --color-sidebar-accent: #2dd4bf; /* teal-300 */
 
@@ -808,7 +810,7 @@ body.sidebar-collapsed .main-wrapper {
 #auth-screen {
   position: fixed; inset: 0; z-index: 1000;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #0f3d3e 0%, #0c2d3a 50%, #081f2d 100%);
+  background: var(--color-auth-grad);
   padding: 24px;
 }
 .auth-card {
@@ -1164,4 +1166,5 @@ body.editor-off .card [data-approve]:hover { opacity: 0.4; }
   --color-sidebar-grad: linear-gradient(180deg, #450a0a 0%, #370606 55%, #270404 100%);
   --color-sidebar-active: rgba(255, 255, 255, 0.12);
   --color-sidebar-accent: #fca5a5; /* red-300 — sidebar active state */
+  --color-auth-grad: linear-gradient(135deg, #450a0a 0%, #370606 50%, #270404 100%);
 }
